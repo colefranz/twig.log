@@ -4,6 +4,7 @@ import {
   Entity,
   OneToMany,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { MealEntry } from './meal-entry.entity.js';
 import { Recipe } from './recipe.entity.js';
@@ -26,10 +27,10 @@ export class Person {
   targetCarbs: number;
 
   @OneToMany(() => Recipe, (recipe) => recipe.person)
-  recipes: Recipe[];
+  recipes: Relation<Recipe[]>;
 
   @OneToMany(() => MealEntry, (entry) => entry.person)
-  mealEntries: MealEntry[];
+  mealEntries: Relation<MealEntry[]>;
 
   @CreateDateColumn()
   createdAt: Date;

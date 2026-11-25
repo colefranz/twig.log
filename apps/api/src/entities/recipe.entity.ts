@@ -4,6 +4,7 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  type Relation,
 } from 'typeorm';
 import { Person } from './person.entity.js';
 
@@ -17,7 +18,7 @@ export class Recipe {
 
   @ManyToOne(() => Person, (person) => person.recipes, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'personId' })
-  person: Person;
+  person: Relation<Person>;
 
   @Column({ type: 'varchar' })
   name: string;
