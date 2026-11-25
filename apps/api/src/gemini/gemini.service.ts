@@ -1,8 +1,9 @@
 import {
   Injectable,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, type GenerateContentConfig } from '@google/genai';
 import {
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
@@ -13,6 +14,8 @@ import {
 import { z } from 'zod';
 import { type MealEntry } from '../entities/meal-entry.entity.js';
 import { type Recipe } from '../entities/recipe.entity.js';
+
+// ── Schemas ──────────────────────────────────────────────────────────
 
 const parsedMealItemSchema = z.object({
   name: z.string().min(1),
@@ -27,9 +30,23 @@ const parsedMealsOutputSchema = z.object({
 
 export type ParsedMealItem = z.infer<typeof parsedMealItemSchema>;
 
+// ── Request descriptor for the unified generate method ───────────────
+
+interface GenerateRequest<T> {
+  contents: string;
+  systemInstruction: string;
+  config: GenerateContentConfig;
+  parse: (raw: unknown) => T;
+}
+
+// ── Service ──────────────────────────────────────────────────────────
+
 @Injectable()
 export class GeminiService {
-  private readonly model = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  private readonly logger = new Logger(GeminiService.name);
+  private readonly primaryModel =
+    process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+  private readonly backupModel = process.env.GEMINI_BACKUP_MODEL;
   private client: GoogleGenAI | null = null;
 
   private getClient(): GoogleGenAI {
@@ -45,6 +62,50 @@ export class GeminiService {
     return this.client;
   }
 
+  // ── Core: single generate-with-retry method ────────────────────────
+
+  private async generate<T>(request: GenerateRequest<T>): Promise<T> {
+    const models = [this.primaryModel];
+    if (this.backupModel) {
+      models.push(this.backupModel);
+    }
+
+    let lastError: unknown;
+    for (const model of models) {
+      try {
+        const response = await this.getClient().models.generateContent({
+          model,
+          contents: request.contents,
+          config: {
+            ...request.config,
+            systemInstruction: request.systemInstruction,
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const text = response.text;
+        if (!text) {
+          throw new Error('Empty response from Gemini');
+        }
+
+        return request.parse(JSON.parse(text));
+      } catch (error) {
+        lastError = error;
+        const label = error instanceof Error ? error.message : String(error);
+        this.logger.warn(`Model ${model} failed: ${label}`);
+        if (model !== models[models.length - 1]) {
+          this.logger.log(`Retrying with backup model…`);
+        }
+      }
+    }
+
+    throw new InternalServerErrorException(
+      `All Gemini models failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
+    );
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────
+
   private formatRecipesContext(
     recipes: Pick<Recipe, 'name' | 'ingredients'>[],
   ): string {
@@ -55,53 +116,51 @@ export class GeminiService {
     return `Saved user recipes (use these exact compositions when mentioned):\n${lines.join('\n')}`;
   }
 
+  private jsonObjectSchema(
+    schema: GenerateContentConfig['responseSchema'],
+  ): GenerateContentConfig {
+    return { responseSchema: schema };
+  }
+
+  // ── Public API ─────────────────────────────────────────────────────
+
   async parseMeals(
     rawText: string,
     recipes: Pick<Recipe, 'name' | 'ingredients'>[],
   ): Promise<ParsedMealItem[]> {
-    const ai = this.getClient();
-    const systemInstruction = [
-      'You are a nutrition tracking assistant.',
-      'Parse the user plain-text food log into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
-      'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
-      this.formatRecipesContext(recipes),
-    ].join('\n\n');
+    const { Type } = await import('@google/genai');
 
-    const response = await ai.models.generateContent({
-      model: this.model,
+    const result = await this.generate({
       contents: rawText,
-      config: {
-        systemInstruction,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
+      systemInstruction: [
+        'You are a nutrition tracking assistant.',
+        'Parse the user plain-text food log into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
+        'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
+        this.formatRecipesContext(recipes),
+      ].join('\n\n'),
+      config: this.jsonObjectSchema({
+        type: Type.OBJECT,
+        properties: {
+          items: {
+            type: Type.ARRAY,
             items: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  name: { type: Type.STRING },
-                  calories: { type: Type.INTEGER },
-                  protein: { type: Type.INTEGER },
-                  carbs: { type: Type.INTEGER },
-                },
-                required: ['name', 'calories', 'protein', 'carbs'],
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                calories: { type: Type.INTEGER },
+                protein: { type: Type.INTEGER },
+                carbs: { type: Type.INTEGER },
               },
+              required: ['name', 'calories', 'protein', 'carbs'],
             },
           },
-          required: ['items'],
         },
-      },
+        required: ['items'],
+      }),
+      parse: (raw) => parsedMealsOutputSchema.parse(raw).items,
     });
 
-    const text = response.text;
-    if (!text) {
-      throw new InternalServerErrorException('Empty response from Gemini');
-    }
-
-    const parsed = parsedMealsOutputSchema.parse(JSON.parse(text));
-    return parsed.items;
+    return result;
   }
 
   async suggestMeals(
@@ -109,7 +168,8 @@ export class GeminiService {
     remaining: MacroTotals,
     recipes: Pick<Recipe, 'name' | 'ingredients'>[],
   ): Promise<SuggestionsResponse> {
-    const ai = this.getClient();
+    const { Type } = await import('@google/genai');
+
     const loggedSummary =
       entries.length === 0
         ? 'Nothing logged yet today.'
@@ -120,134 +180,111 @@ export class GeminiService {
             )
             .join('\n');
 
-    const systemInstruction = [
-      'You are a nutrition assistant suggesting 2 to 3 practical meals or snacks to finish the day.',
-      'Tailor suggestions to the remaining calorie, protein, and carb budget.',
-      this.formatRecipesContext(recipes),
-    ].join('\n\n');
-
-    const prompt = [
-      `Already logged today:\n${loggedSummary}`,
-      `Remaining macro budget: ${remaining.calories} kcal, ${remaining.protein}g protein, ${remaining.carbs}g carbs.`,
-      'Suggest 2-3 meals or snacks that fit well.',
-    ].join('\n\n');
-
-    const response = await ai.models.generateContent({
-      model: this.model,
-      contents: prompt,
-      config: {
-        systemInstruction,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            suggestions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  name: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  calories: { type: Type.INTEGER },
-                  protein: { type: Type.INTEGER },
-                  carbs: { type: Type.INTEGER },
-                },
-                required: [
-                  'name',
-                  'description',
-                  'calories',
-                  'protein',
-                  'carbs',
-                ],
+    return this.generate({
+      contents: [
+        `Already logged today:\n${loggedSummary}`,
+        `Remaining macro budget: ${remaining.calories} kcal, ${remaining.protein}g protein, ${remaining.carbs}g carbs.`,
+        'Suggest 2-3 meals or snacks that fit well.',
+      ].join('\n\n'),
+      systemInstruction: [
+        'You are a nutrition assistant suggesting 2 to 3 practical meals or snacks to finish the day.',
+        'Tailor suggestions to the remaining calorie, protein, and carb budget.',
+        this.formatRecipesContext(recipes),
+      ].join('\n\n'),
+      config: this.jsonObjectSchema({
+        type: Type.OBJECT,
+        properties: {
+          suggestions: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                description: { type: Type.STRING },
+                calories: { type: Type.INTEGER },
+                protein: { type: Type.INTEGER },
+                carbs: { type: Type.INTEGER },
               },
+              required: [
+                'name',
+                'description',
+                'calories',
+                'protein',
+                'carbs',
+              ],
             },
           },
-          required: ['suggestions'],
         },
+        required: ['suggestions'],
+      }),
+      parse: (raw) => {
+        const data = raw as {
+          suggestions: Array<{
+            name: string;
+            description: string;
+            calories: number;
+            protein: number;
+            carbs: number;
+          }>;
+        };
+        return suggestionsResponseSchema.parse({
+          suggestions: data.suggestions.map((s) => ({
+            name: s.name,
+            description: s.description,
+            calories: Math.max(0, Math.round(s.calories)),
+            protein: Math.max(0, Math.round(s.protein)),
+            carbs: Math.max(0, Math.round(s.carbs)),
+          })),
+        });
       },
-    });
-
-    const text = response.text;
-    if (!text) {
-      throw new InternalServerErrorException('Empty response from Gemini');
-    }
-
-    const raw = JSON.parse(text) as {
-      suggestions: Array<{
-        name: string;
-        description: string;
-        calories: number;
-        protein: number;
-        carbs: number;
-      }>;
-    };
-
-    return suggestionsResponseSchema.parse({
-      suggestions: raw.suggestions.map((s) => ({
-        name: s.name,
-        description: s.description,
-        calories: Math.max(0, Math.round(s.calories)),
-        protein: Math.max(0, Math.round(s.protein)),
-        carbs: Math.max(0, Math.round(s.carbs)),
-      })),
     });
   }
 
   async recommendTargets(
     profileText: string,
   ): Promise<RecommendedTargetsResponse> {
-    const ai = this.getClient();
-    const systemInstruction = [
-      'You are a nutrition and fitness coach.',
-      'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
-      'Return integer targets within realistic ranges: targetCalories 800-6000, targetProtein 20-500, targetCarbs 0-800.',
-      'Include a concise 1-2 sentence rationale explaining the numbers.',
-    ].join('\n\n');
-
-    const response = await ai.models.generateContent({
-      model: this.model,
-      contents: profileText,
-      config: {
-        systemInstruction,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            targetCalories: { type: Type.INTEGER },
-            targetProtein: { type: Type.INTEGER },
-            targetCarbs: { type: Type.INTEGER },
-            rationale: { type: Type.STRING },
-          },
-          required: [
-            'targetCalories',
-            'targetProtein',
-            'targetCarbs',
-            'rationale',
-          ],
-        },
-      },
-    });
-
-    const text = response.text;
-    if (!text) {
-      throw new InternalServerErrorException('Empty response from Gemini');
-    }
-
-    const raw = JSON.parse(text) as {
-      targetCalories: number;
-      targetProtein: number;
-      targetCarbs: number;
-      rationale: string;
-    };
+    const { Type } = await import('@google/genai');
 
     const clamp = (value: number, min: number, max: number) =>
       Math.min(max, Math.max(min, Math.round(value)));
 
-    return recommendedTargetsResponseSchema.parse({
-      targetCalories: clamp(raw.targetCalories, 800, 6000),
-      targetProtein: clamp(raw.targetProtein, 20, 500),
-      targetCarbs: clamp(raw.targetCarbs, 0, 800),
-      rationale: raw.rationale.trim(),
+    return this.generate({
+      contents: profileText,
+      systemInstruction: [
+        'You are a nutrition and fitness coach.',
+        'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
+        'Return integer targets within realistic ranges: targetCalories 800-6000, targetProtein 20-500, targetCarbs 0-800.',
+        'Include a concise 1-2 sentence rationale explaining the numbers.',
+      ].join('\n\n'),
+      config: this.jsonObjectSchema({
+        type: Type.OBJECT,
+        properties: {
+          targetCalories: { type: Type.INTEGER },
+          targetProtein: { type: Type.INTEGER },
+          targetCarbs: { type: Type.INTEGER },
+          rationale: { type: Type.STRING },
+        },
+        required: [
+          'targetCalories',
+          'targetProtein',
+          'targetCarbs',
+          'rationale',
+        ],
+      }),
+      parse: (raw) => {
+        const data = raw as {
+          targetCalories: number;
+          targetProtein: number;
+          targetCarbs: number;
+          rationale: string;
+        };
+        return recommendedTargetsResponseSchema.parse({
+          targetCalories: clamp(data.targetCalories, 800, 6000),
+          targetProtein: clamp(data.targetProtein, 20, 500),
+          targetCarbs: clamp(data.targetCarbs, 0, 800),
+          rationale: data.rationale.trim(),
+        });
+      },
     });
   }
 }

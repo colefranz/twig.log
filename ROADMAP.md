@@ -8,6 +8,7 @@ We have established the core tracking loop, user management, and frictionless re
 * **User & Target Management:** User selection/login flow, logout functionality, and a preferences view allowing users to manually edit or agent-generate their macro targets (with saved profile context).
 * **Reusable Food Catalog & Quick-Add Chips (`FoodItem`):** Logged meals are elevated into a canonical catalog (`/catalog`) with favorite pinning; top pinned/frequent items appear as one-click quick-add chips beneath the input on `/`.
 * **Recipe Management UI:** Create, edit, and delete saved `Recipe` definitions in `/preferences`.
+* **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 
 ---
 
