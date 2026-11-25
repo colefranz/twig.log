@@ -1,5 +1,22 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { createRecipeSchema, type CreateRecipeInput } from '@acme/contracts';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  createRecipeSchema,
+  updateRecipeSchema,
+  type CreateRecipeInput,
+  type UpdateRecipeInput,
+} from '@acme/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
 import { type Person } from '../entities/person.entity.js';
@@ -22,5 +39,23 @@ export class RecipesController {
     @Body({ schema: createRecipeSchema }) body: CreateRecipeInput,
   ): Promise<Recipe> {
     return this.recipesService.create(person, body);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentPerson() person: Person,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: updateRecipeSchema }) body: UpdateRecipeInput,
+  ): Promise<Recipe> {
+    return this.recipesService.update(person, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @CurrentPerson() person: Person,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.recipesService.remove(person, id);
   }
 }

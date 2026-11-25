@@ -114,3 +114,30 @@ export const recommendedTargetsResponseSchema = z.object({
 export type RecommendedTargetsResponse = z.infer<
   typeof recommendedTargetsResponseSchema
 >;
+
+export const updateRecipeSchema = createRecipeSchema;
+export type UpdateRecipeInput = z.infer<typeof updateRecipeSchema>;
+
+export const foodItemSchema = z.object({
+  id: z.string().uuid(),
+  personId: z.string().uuid(),
+  name: z.string(),
+  calories: z.number().int(),
+  protein: z.number().int(),
+  carbs: z.number().int(),
+  isFavorite: z.boolean(),
+  logCount: z.number().int(),
+  lastLoggedAt: z.string(),
+});
+export type FoodItem = z.infer<typeof foodItemSchema>;
+
+export const quickLogFoodItemSchema = z.object({
+  foodItemId: z.string().uuid(),
+  date: dateParamSchema,
+});
+export type QuickLogFoodItemInput = z.infer<typeof quickLogFoodItemSchema>;
+
+export const toggleFavoriteSchema = z.object({
+  isFavorite: z.boolean(),
+});
+export type ToggleFavoriteInput = z.infer<typeof toggleFavoriteSchema>;

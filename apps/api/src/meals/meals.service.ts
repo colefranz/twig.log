@@ -10,11 +10,13 @@ import {
   type MacroTotals,
   type MealEntry as MealEntryDto,
   type ParseMealsInput,
+  type QuickLogFoodItemInput,
   type SuggestionsResponse,
 } from '@acme/contracts';
 import { Repository } from 'typeorm';
 import { MealEntry } from '../entities/meal-entry.entity.js';
 import { type Person } from '../entities/person.entity.js';
+import { FoodItemsService } from '../food-items/food-items.service.js';
 import { GeminiService } from '../gemini/gemini.service.js';
 import { RecipesService } from '../recipes/recipes.service.js';
 
@@ -25,6 +27,7 @@ export class MealsService {
     private readonly mealRepo: Repository<MealEntry>,
     private readonly recipesService: RecipesService,
     private readonly geminiService: GeminiService,
+    private readonly foodItemsService: FoodItemsService,
   ) {}
 
   private validateDate(date?: string): string {
@@ -107,7 +110,32 @@ export class MealsService {
     );
 
     const saved = await this.mealRepo.save(entities);
+    await this.foodItemsService.recordLoggedMeals(person, parsedItems);
     return saved.map((e) => this.toDto(e));
+  }
+
+  async quickLog(
+    person: Person,
+    input: QuickLogFoodItemInput,
+  ): Promise<MealEntryDto> {
+    const loggedDate = this.validateDate(input.date);
+    const foodItem = await this.foodItemsService.findOneOrThrow(
+      person,
+      input.foodItemId,
+    );
+
+    const entry = this.mealRepo.create({
+      personId: person.id,
+      loggedDate,
+      name: foodItem.name,
+      calories: foodItem.calories,
+      protein: foodItem.protein,
+      carbs: foodItem.carbs,
+    });
+
+    const saved = await this.mealRepo.save(entry);
+    await this.foodItemsService.recordQuickLog(foodItem);
+    return this.toDto(saved);
   }
 
   async deleteEntry(person: Person, id: string): Promise<void> {

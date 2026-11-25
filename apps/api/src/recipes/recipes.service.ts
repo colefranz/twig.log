@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type CreateRecipeInput } from '@acme/contracts';
+import {
+  type CreateRecipeInput,
+  type UpdateRecipeInput,
+} from '@acme/contracts';
 import { Repository } from 'typeorm';
 import { type Person } from '../entities/person.entity.js';
 import { Recipe } from '../entities/recipe.entity.js';
@@ -26,5 +29,28 @@ export class RecipesService {
       ingredients: input.ingredients,
     });
     return this.recipeRepo.save(recipe);
+  }
+
+  async update(
+    person: Person,
+    id: string,
+    input: UpdateRecipeInput,
+  ): Promise<Recipe> {
+    const recipe = await this.recipeRepo.findOne({
+      where: { id, personId: person.id },
+    });
+    if (!recipe) {
+      throw new NotFoundException(`Recipe ${id} not found`);
+    }
+    recipe.name = input.name;
+    recipe.ingredients = input.ingredients;
+    return this.recipeRepo.save(recipe);
+  }
+
+  async remove(person: Person, id: string): Promise<void> {
+    const result = await this.recipeRepo.delete({ id, personId: person.id });
+    if (!result.affected) {
+      throw new NotFoundException(`Recipe ${id} not found`);
+    }
   }
 }

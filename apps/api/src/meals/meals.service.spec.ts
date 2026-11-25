@@ -27,6 +27,11 @@ describe('MealsService', () => {
     parseMeals: ReturnType<typeof vi.fn>;
     suggestMeals: ReturnType<typeof vi.fn>;
   };
+  let foodItemsService: {
+    recordLoggedMeals: ReturnType<typeof vi.fn>;
+    findOneOrThrow: ReturnType<typeof vi.fn>;
+    recordQuickLog: ReturnType<typeof vi.fn>;
+  };
   let service: MealsService;
 
   beforeEach(() => {
@@ -50,10 +55,16 @@ describe('MealsService', () => {
       parseMeals: vi.fn(),
       suggestMeals: vi.fn(),
     };
+    foodItemsService = {
+      recordLoggedMeals: vi.fn().mockResolvedValue(undefined),
+      findOneOrThrow: vi.fn(),
+      recordQuickLog: vi.fn(),
+    };
     service = new MealsService(
       mealRepo as never,
       recipesService as never,
       geminiService as never,
+      foodItemsService as never,
     );
   });
 
@@ -166,5 +177,43 @@ describe('MealsService', () => {
       expect.any(Array),
     );
     expect(res.suggestions).toHaveLength(1);
+  });
+
+  it('quick-logs a FoodItem without calling Gemini', async () => {
+    const now = new Date('2026-11-25T12:00:00Z');
+    const foodItem = {
+      id: 'f1',
+      personId: person.id,
+      name: 'Protein Shake',
+      normalizedName: 'protein shake',
+      calories: 200,
+      protein: 30,
+      carbs: 8,
+      isFavorite: true,
+      logCount: 5,
+      lastLoggedAt: now,
+      createdAt: now,
+    };
+    foodItemsService.findOneOrThrow.mockResolvedValue(foodItem);
+    mealRepo.save.mockResolvedValue({
+      id: 'm-quick',
+      personId: person.id,
+      loggedDate: '2026-11-25',
+      name: 'Protein Shake',
+      calories: 200,
+      protein: 30,
+      carbs: 8,
+      createdAt: now,
+    });
+
+    const entry = await service.quickLog(person, {
+      foodItemId: 'f1',
+      date: '2026-11-25',
+    });
+
+    expect(geminiService.parseMeals).not.toHaveBeenCalled();
+    expect(foodItemsService.recordQuickLog).toHaveBeenCalledWith(foodItem);
+    expect(entry.name).toBe('Protein Shake');
+    expect(entry.calories).toBe(200);
   });
 });

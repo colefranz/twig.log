@@ -1,12 +1,17 @@
 import type {
   CreatePersonInput,
+  CreateRecipeInput,
   DailyMealsResponse,
+  FoodItem,
   MealEntry,
   ParseMealsInput,
   PersonSummary,
+  QuickLogFoodItemInput,
+  Recipe,
   RecommendedTargetsResponse,
   RecommendTargetsInput,
   SuggestionsResponse,
+  UpdateRecipeInput,
   UpdateTargetsInput,
 } from '@acme/contracts';
 import { clearStoredUser, getStoredUser } from './auth';
@@ -100,6 +105,55 @@ export const mealsApi = {
     return requestJson<SuggestionsResponse>('/api/meals/suggest', {
       method: 'POST',
       body: JSON.stringify({ date }),
+    });
+  },
+
+  quickLogFoodItem(input: QuickLogFoodItemInput): Promise<MealEntry> {
+    return requestJson<MealEntry>('/api/meals/quick-log', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  getQuickAddChips(): Promise<FoodItem[]> {
+    return requestJson<FoodItem[]>('/api/food-items/chips');
+  },
+
+  getFoodCatalog(): Promise<FoodItem[]> {
+    return requestJson<FoodItem[]>('/api/food-items');
+  },
+
+  setFoodFavorite(id: string, isFavorite: boolean): Promise<FoodItem> {
+    return requestJson<FoodItem>(
+      `/api/food-items/${encodeURIComponent(id)}/favorite`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ isFavorite }),
+      },
+    );
+  },
+
+  getRecipes(): Promise<Recipe[]> {
+    return requestJson<Recipe[]>('/api/recipes');
+  },
+
+  createRecipe(input: CreateRecipeInput): Promise<Recipe> {
+    return requestJson<Recipe>('/api/recipes', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateRecipe(id: string, input: UpdateRecipeInput): Promise<Recipe> {
+    return requestJson<Recipe>(`/api/recipes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+
+  deleteRecipe(id: string): Promise<void> {
+    return requestJson<void>(`/api/recipes/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   },
 };

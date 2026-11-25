@@ -1,0 +1,46 @@
+# Product Roadmap: AI-Powered Calorie Tracker
+
+## Current State (Completed)
+We have established the core tracking loop, user management, and frictionless repeat logging:
+* **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries, and track progress against macro targets (calories, protein, carbs).
+* **Plain-Text Agent Logging:** Natural language input that parses multi-item meals into structured log entries, utilizing saved `Recipe` definitions as LLM context.
+* **Daily Meal Suggestions:** On-demand agent recommendations based on what has already been eaten that day and remaining macro targets.
+* **User & Target Management:** User selection/login flow, logout functionality, and a preferences view allowing users to manually edit or agent-generate their macro targets (with saved profile context).
+* **Reusable Food Catalog & Quick-Add Chips (`FoodItem`):** Logged meals are elevated into a canonical catalog (`/catalog`) with favorite pinning; top pinned/frequent items appear as one-click quick-add chips beneath the input on `/`.
+* **Recipe Management UI:** Create, edit, and delete saved `Recipe` definitions in `/preferences`.
+
+---
+
+## Phase 2: Frictionless Repeat Logging (Quick-Add Chips) — Completed
+**Product Goal:** Eliminate repetitive typing for recurring meals and snacks while keeping the interface minimal and fast.
+
+### Key Deliverables
+1. **Reusable Food Catalog (`FoodItem`)** — Done
+2. **One-Click Quick-Add Chips** — Done
+3. **Recipe Management UI** — Done
+
+---
+
+## Phase 3: Log Refinement & Input Flexibility
+**Product Goal:** Give users effortless control to fix agent mistakes, adjust portions, and log meals even faster.
+
+### Key Deliverables
+1. **Inline Editing & Portion Scaling**
+   * Allow users to click an existing `MealEntry` in the daily log to quickly adjust its name, macro numbers, or apply a quick multiplier (e.g., `0.5x`, `1.5x`, `2x`) without deleting and re-typing.
+2. **Copy / Move Entries Across Days**
+   * Add a quick action on any logged item (or an entire day's log) to "Copy to Today"—ideal for meal preppers eating the exact same lunch two days in a row.
+3. **Contextual Suggestion Logging**
+   * Upgrade the "What should I eat next?" suggestion cards so each recommended meal includes a direct **"Log This"** button, turning an agent suggestion into a `MealEntry` in one click.
+
+---
+
+## Phase 4: Historical Insights & Target Evolution
+**Product Goal:** Help users spot consistency trends and adapt their goals over time without corrupting past data.
+
+### Key Deliverables
+1. **Time-Versioned Macro Targets**
+   * Decouple active macro targets from the user profile so changing calorie/protein goals today does not retroactively alter how past weeks look against historical goals.
+2. **Weekly & Monthly Consistency View**
+   * Introduce a simple summary view showing 7-day and 30-day rolling averages for calories and protein alongside daily target hit-rates.
+3. **Agent Weekly Check-In**
+   * Add an optional weekly review prompt where the agent summarizes the past 7 days of eating patterns, highlights consistency wins, and suggests practical adjustments.

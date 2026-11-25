@@ -28,6 +28,7 @@ import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
+import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
@@ -64,12 +65,34 @@ export default function TrackerPage() {
     enabled: Boolean(user && selectedDate),
   });
 
+  const chipsQuery = useQuery({
+    queryKey: ['foodChips', user],
+    queryFn: () => mealsApi.getQuickAddChips(),
+    enabled: Boolean(user),
+  });
+
   const parseMutation = useMutation({
     mutationFn: (rawText: string) =>
       mealsApi.parseMeals({ date: selectedDate, rawText }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['foodChips', user],
+      });
+    },
+  });
+
+  const quickLogMutation = useMutation({
+    mutationFn: (foodItemId: string) =>
+      mealsApi.quickLogFoodItem({ foodItemId, date: selectedDate }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['meals', user, selectedDate],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['foodChips', user],
       });
     },
   });
@@ -110,6 +133,7 @@ export default function TrackerPage() {
   const errorMessage =
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
+    quickLogMutation.error?.message ??
     deleteMutation.error?.message ??
     suggestMutation.error?.message ??
     deleteUserMutation.error?.message;
@@ -174,8 +198,20 @@ export default function TrackerPage() {
 
         <QuickLogInput
           isPending={parseMutation.isPending || !selectedDate}
-          onSubmit={(rawText) => parseMutation.mutate(rawText)}
+          onSubmit={(rawText) => parseMutation.mutateAsync(rawText)}
         />
+
+        {chipsQuery.data && (
+          <QuickAddChips
+            items={chipsQuery.data}
+            pendingId={
+              quickLogMutation.isPending
+                ? quickLogMutation.variables
+                : undefined
+            }
+            onQuickAdd={(foodItemId) => quickLogMutation.mutate(foodItemId)}
+          />
+        )}
 
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
