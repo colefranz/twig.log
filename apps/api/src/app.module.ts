@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { AuthenticationModule } from '@nestjs/authentication';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -21,13 +20,6 @@ import { UsersModule } from './users/users.module.js';
         'postgresql://postgres:postgres@localhost:5432/calories',
       entities: [Person, Recipe, MealEntry],
       synchronize: true,
-    }),
-    AuthenticationModule.forRoot({
-      session: {
-        absoluteTtl: '14d',
-        idleTtl: '3d',
-        trustedOrigins: [process.env.WEB_ORIGIN ?? 'http://localhost:3000'],
-      },
     }),
     GeminiModule,
     UsersModule,

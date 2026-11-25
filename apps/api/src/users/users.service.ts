@@ -1,63 +1,47 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Person } from '../entities/person.entity.js';
-import { Recipe } from '../entities/recipe.entity.js';
+
+const DEFAULT_TARGETS = {
+  targetCalories: 2200,
+  targetProtein: 160,
+  targetCarbs: 220,
+} as const;
 
 @Injectable()
-export class UsersService implements OnModuleInit {
+export class UsersService {
   constructor(
     @InjectRepository(Person)
     private readonly personRepo: Repository<Person>,
-    @InjectRepository(Recipe)
-    private readonly recipeRepo: Repository<Recipe>,
   ) {}
 
-  async onModuleInit(): Promise<void> {
-    await this.seedIfEmpty();
+  async findAll(): Promise<Person[]> {
+    return this.personRepo.find({ order: { name: 'ASC' } });
   }
 
-  async seedIfEmpty(): Promise<Person> {
-    const existing = await this.personRepo.find({
-      order: { createdAt: 'ASC' },
-      take: 1,
-    });
-    if (existing.length > 0) {
-      return existing[0];
+  async findByName(name: string): Promise<Person | null> {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      return null;
+    }
+    return this.personRepo
+      .createQueryBuilder('person')
+      .where('LOWER(person.name) = LOWER(:name)', { name: trimmed })
+      .getOne();
+  }
+
+  async create(name: string): Promise<Person> {
+    const trimmed = name.trim();
+    const existing = await this.findByName(trimmed);
+    if (existing) {
+      throw new ConflictException(`User "${trimmed}" already exists`);
     }
 
-    const person = await this.personRepo.save(
-      this.personRepo.create({
-        name: 'Default User',
-        targetCalories: 2200,
-        targetProtein: 160,
-        targetCarbs: 220,
-      }),
-    );
-
-    await this.recipeRepo.save([
-      this.recipeRepo.create({
-        personId: person.id,
-        name: 'Overnight Oats',
-        ingredients:
-          '1/2 cup rolled oats, 1 scoop whey protein, 1 tbsp chia seeds, 1 cup unsweetened almond milk, 1/2 cup blueberries',
-      }),
-      this.recipeRepo.create({
-        personId: person.id,
-        name: 'Morning Coffee',
-        ingredients: '12 oz black coffee with 2 tbsp half-and-half',
-      }),
-      this.recipeRepo.create({
-        personId: person.id,
-        name: 'Protein Shake',
-        ingredients: '1 scoop whey protein isolate mixed with 10 oz 2% milk',
-      }),
-    ]);
-
-    return person;
-  }
-
-  async getDefaultPerson(): Promise<Person> {
-    return this.seedIfEmpty();
+    const person = this.personRepo.create({
+      name: trimmed,
+      ...DEFAULT_TARGETS,
+    });
+    return this.personRepo.save(person);
   }
 }

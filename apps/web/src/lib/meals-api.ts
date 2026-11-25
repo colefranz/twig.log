@@ -1,18 +1,28 @@
 import type {
+  CreatePersonInput,
   DailyMealsResponse,
   MealEntry,
   ParseMealsInput,
+  PersonSummary,
   SuggestionsResponse,
 } from '@acme/contracts';
+import { clearStoredUser, getStoredUser } from './auth';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const user = getStoredUser();
+  const headers = new Headers(init?.headers);
+  headers.set('Content-Type', 'application/json');
+  if (user) {
+    headers.set('x-user-name', user);
+  }
+
   const response = await fetch(url, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init?.headers,
-    },
+    headers,
   });
+  if (response.status === 401 && user) {
+    clearStoredUser();
+  }
   if (!response.ok) {
     const message = await response.text();
     throw new Error(message || `Request failed (${response.status})`);
@@ -24,6 +34,17 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const mealsApi = {
+  getUsers(): Promise<PersonSummary[]> {
+    return requestJson<PersonSummary[]>('/api/users');
+  },
+
+  createUser(input: CreatePersonInput): Promise<PersonSummary> {
+    return requestJson<PersonSummary>('/api/users', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
   getMeals(date: string): Promise<DailyMealsResponse> {
     return requestJson<DailyMealsResponse>(
       `/api/meals?date=${encodeURIComponent(date)}`,

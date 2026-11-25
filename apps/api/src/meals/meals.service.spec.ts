@@ -1,16 +1,19 @@
 import { NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Person } from '../entities/person.entity.js';
 import { MealsService } from './meals.service.js';
 
 describe('MealsService', () => {
   const person = {
     id: '00000000-0000-0000-0000-000000000001',
-    name: 'Default User',
-    targetCalories: 2200,
-    targetProtein: 160,
-    targetCarbs: 220,
+    name: 'cole',
+    targetCalories: 2400,
+    targetProtein: 180,
+    targetCarbs: 240,
+    recipes: [],
+    mealEntries: [],
     createdAt: new Date(),
-  };
+  } satisfies Person;
 
   let mealRepo: {
     find: ReturnType<typeof vi.fn>;
@@ -18,7 +21,6 @@ describe('MealsService', () => {
     save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
-  let usersService: { getDefaultPerson: ReturnType<typeof vi.fn> };
   let recipesService: { findAll: ReturnType<typeof vi.fn> };
   let geminiService: {
     parseMeals: ReturnType<typeof vi.fn>;
@@ -33,12 +35,14 @@ describe('MealsService', () => {
       save: vi.fn(),
       delete: vi.fn(),
     };
-    usersService = {
-      getDefaultPerson: vi.fn().mockResolvedValue(person),
-    };
     recipesService = {
       findAll: vi.fn().mockResolvedValue([
-        { id: 'r1', personId: person.id, name: 'Coffee', ingredients: '2 tbsp cream' },
+        {
+          id: 'r1',
+          personId: person.id,
+          name: 'Coffee',
+          ingredients: '2 tbsp cream',
+        },
       ]),
     };
     geminiService = {
@@ -47,7 +51,6 @@ describe('MealsService', () => {
     };
     service = new MealsService(
       mealRepo as never,
-      usersService as never,
       recipesService as never,
       geminiService as never,
     );
@@ -78,9 +81,13 @@ describe('MealsService', () => {
       },
     ]);
 
-    const result = await service.getDailyMeals('2026-11-24');
+    const result = await service.getDailyMeals(person, '2026-11-24');
     expect(result.totals).toEqual({ calories: 305, protein: 31, carbs: 35 });
-    expect(result.targets).toEqual({ calories: 2200, protein: 160, carbs: 220 });
+    expect(result.targets).toEqual({
+      calories: 2400,
+      protein: 180,
+      carbs: 240,
+    });
     expect(result.entries).toHaveLength(2);
   });
 
@@ -102,13 +109,18 @@ describe('MealsService', () => {
       },
     ]);
 
-    const saved = await service.parseAndLog({
+    const saved = await service.parseAndLog(person, {
       date: '2026-11-24',
       rawText: '2 coffees',
     });
 
     expect(geminiService.parseMeals).toHaveBeenCalledWith('2 coffees', [
-      { id: 'r1', personId: person.id, name: 'Coffee', ingredients: '2 tbsp cream' },
+      {
+        id: 'r1',
+        personId: person.id,
+        name: 'Coffee',
+        ingredients: '2 tbsp cream',
+      },
     ]);
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe('Coffee with cream (x2)');
@@ -116,7 +128,7 @@ describe('MealsService', () => {
 
   it('throws NotFoundException when deleting missing entry', async () => {
     mealRepo.delete.mockResolvedValue({ affected: 0 });
-    await expect(service.deleteEntry('m-missing')).rejects.toThrow(
+    await expect(service.deleteEntry(person, 'm-missing')).rejects.toThrow(
       NotFoundException,
     );
   });
@@ -146,10 +158,10 @@ describe('MealsService', () => {
       ],
     });
 
-    const res = await service.suggestMeals('2026-11-24');
+    const res = await service.suggestMeals(person, '2026-11-24');
     expect(geminiService.suggestMeals).toHaveBeenCalledWith(
       expect.any(Array),
-      { calories: 1500, protein: 100, carbs: 150 },
+      { calories: 1700, protein: 120, carbs: 170 },
       expect.any(Array),
     );
     expect(res.suggestions).toHaveLength(1);

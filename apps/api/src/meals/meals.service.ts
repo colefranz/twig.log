@@ -14,16 +14,15 @@ import {
 } from '@acme/contracts';
 import { Repository } from 'typeorm';
 import { MealEntry } from '../entities/meal-entry.entity.js';
+import { type Person } from '../entities/person.entity.js';
 import { GeminiService } from '../gemini/gemini.service.js';
 import { RecipesService } from '../recipes/recipes.service.js';
-import { UsersService } from '../users/users.service.js';
 
 @Injectable()
 export class MealsService {
   constructor(
     @InjectRepository(MealEntry)
     private readonly mealRepo: Repository<MealEntry>,
-    private readonly usersService: UsersService,
     private readonly recipesService: RecipesService,
     private readonly geminiService: GeminiService,
   ) {}
@@ -61,9 +60,11 @@ export class MealsService {
     );
   }
 
-  async getDailyMeals(date?: string): Promise<DailyMealsResponse> {
+  async getDailyMeals(
+    person: Person,
+    date?: string,
+  ): Promise<DailyMealsResponse> {
     const loggedDate = this.validateDate(date);
-    const person = await this.usersService.getDefaultPerson();
     const entries = await this.mealRepo.find({
       where: { personId: person.id, loggedDate },
       order: { createdAt: 'ASC' },
@@ -80,9 +81,11 @@ export class MealsService {
     };
   }
 
-  async parseAndLog(input: ParseMealsInput): Promise<MealEntryDto[]> {
-    const person = await this.usersService.getDefaultPerson();
-    const recipes = await this.recipesService.findAll();
+  async parseAndLog(
+    person: Person,
+    input: ParseMealsInput,
+  ): Promise<MealEntryDto[]> {
+    const recipes = await this.recipesService.findAll(person);
     const parsedItems = await this.geminiService.parseMeals(
       input.rawText,
       recipes,
@@ -107,22 +110,24 @@ export class MealsService {
     return saved.map((e) => this.toDto(e));
   }
 
-  async deleteEntry(id: string): Promise<void> {
-    const result = await this.mealRepo.delete({ id });
+  async deleteEntry(person: Person, id: string): Promise<void> {
+    const result = await this.mealRepo.delete({ id, personId: person.id });
     if (!result.affected) {
       throw new NotFoundException(`MealEntry ${id} not found`);
     }
   }
 
-  async suggestMeals(date: string): Promise<SuggestionsResponse> {
+  async suggestMeals(
+    person: Person,
+    date: string,
+  ): Promise<SuggestionsResponse> {
     const loggedDate = this.validateDate(date);
-    const person = await this.usersService.getDefaultPerson();
     const [entries, recipes] = await Promise.all([
       this.mealRepo.find({
         where: { personId: person.id, loggedDate },
         order: { createdAt: 'ASC' },
       }),
-      this.recipesService.findAll(),
+      this.recipesService.findAll(person),
     ]);
 
     const totals = this.sumTotals(entries);

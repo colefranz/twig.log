@@ -15,7 +15,7 @@ export class Recipe {
   @Column({ type: 'uuid' })
   personId: string;
 
-  @ManyToOne(() => Person, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Person, (person) => person.recipes, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'personId' })
   person: Person;
 

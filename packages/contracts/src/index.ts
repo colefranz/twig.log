@@ -76,3 +76,17 @@ export const recipeSchema = createRecipeSchema.extend({
   personId: z.string().uuid(),
 });
 export type Recipe = z.infer<typeof recipeSchema>;
+
+export const createPersonSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+});
+export type CreatePersonInput = z.infer<typeof createPersonSchema>;
+
+export const personSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  targetCalories: z.number().int(),
+  targetProtein: z.number().int(),
+  targetCarbs: z.number().int(),
+});
+export type PersonSummary = z.infer<typeof personSchema>;

@@ -6,8 +6,8 @@ async function seed() {
   const app = await NestFactory.createApplicationContext(AppModule);
   try {
     const usersService = app.get(UsersService);
-    const person = await usersService.seedIfEmpty();
-    console.log(`Seeded person ${person.id} (${person.name})`);
+    const people = await usersService.findAll();
+    console.log(`Existing people: ${people.length}`);
   } finally {
     await app.close();
   }
