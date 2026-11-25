@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+export const createOrderSchema = z.object({
+  productId: z.string().min(1),
+  quantity: z.number().int().min(1).max(20),
+});
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+
+export const orderSchema = createOrderSchema.extend({
+  id: z.string(),
+  status: z.enum(['pending', 'paid', 'shipped']),
+});
+export type Order = z.infer<typeof orderSchema>;
+
+export const dateParamSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
+
+export const macroTotalsSchema = z.object({
+  calories: z.number().int(),
+  protein: z.number().int(),
+  carbs: z.number().int(),
+});
+export type MacroTotals = z.infer<typeof macroTotalsSchema>;
+
+export const mealEntrySchema = z.object({
+  id: z.string().uuid(),
+  personId: z.string().uuid(),
+  loggedDate: dateParamSchema,
+  name: z.string(),
+  calories: z.number().int(),
+  protein: z.number().int(),
+  carbs: z.number().int(),
+  createdAt: z.string(),
+});
+export type MealEntry = z.infer<typeof mealEntrySchema>;
+
+export const dailyMealsResponseSchema = z.object({
+  entries: z.array(mealEntrySchema),
+  totals: macroTotalsSchema,
+  targets: macroTotalsSchema,
+});
+export type DailyMealsResponse = z.infer<typeof dailyMealsResponseSchema>;
+
+export const parseMealsSchema = z.object({
+  date: dateParamSchema,
+  rawText: z.string().trim().min(1).max(2000),
+});
+export type ParseMealsInput = z.infer<typeof parseMealsSchema>;
+
+export const suggestMealsSchema = z.object({
+  date: dateParamSchema,
+});
+export type SuggestMealsInput = z.infer<typeof suggestMealsSchema>;
+
+export const mealSuggestionSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  calories: z.number().int(),
+  protein: z.number().int(),
+  carbs: z.number().int(),
+});
+export type MealSuggestion = z.infer<typeof mealSuggestionSchema>;
+
+export const suggestionsResponseSchema = z.object({
+  suggestions: z.array(mealSuggestionSchema),
+});
+export type SuggestionsResponse = z.infer<typeof suggestionsResponseSchema>;
+
+export const createRecipeSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  ingredients: z.string().trim().min(1).max(2000),
+});
+export type CreateRecipeInput = z.infer<typeof createRecipeSchema>;
+
+export const recipeSchema = createRecipeSchema.extend({
+  id: z.string().uuid(),
+  personId: z.string().uuid(),
+});
+export type Recipe = z.infer<typeof recipeSchema>;
