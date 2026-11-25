@@ -26,6 +26,9 @@ export class Person {
   @Column({ type: 'int' })
   targetCarbs: number;
 
+  @Column({ type: 'text', nullable: true })
+  macroProfile: string | null;
+
   @OneToMany(() => Recipe, (recipe) => recipe.person)
   recipes: Relation<Recipe[]>;
 

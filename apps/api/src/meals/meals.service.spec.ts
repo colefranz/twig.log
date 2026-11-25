@@ -10,6 +10,7 @@ describe('MealsService', () => {
     targetCalories: 2400,
     targetProtein: 180,
     targetCarbs: 240,
+    macroProfile: null,
     recipes: [],
     mealEntries: [],
     createdAt: new Date(),

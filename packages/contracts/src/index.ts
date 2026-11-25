@@ -88,5 +88,29 @@ export const personSchema = z.object({
   targetCalories: z.number().int(),
   targetProtein: z.number().int(),
   targetCarbs: z.number().int(),
+  macroProfile: z.string().nullable(),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
+
+export const updateTargetsSchema = z.object({
+  targetCalories: z.number().int().min(800).max(6000),
+  targetProtein: z.number().int().min(20).max(500),
+  targetCarbs: z.number().int().min(0).max(800),
+  macroProfile: z.string().trim().max(2000).nullable().optional(),
+});
+export type UpdateTargetsInput = z.infer<typeof updateTargetsSchema>;
+
+export const recommendTargetsSchema = z.object({
+  profileText: z.string().trim().min(1).max(2000),
+});
+export type RecommendTargetsInput = z.infer<typeof recommendTargetsSchema>;
+
+export const recommendedTargetsResponseSchema = z.object({
+  targetCalories: z.number().int(),
+  targetProtein: z.number().int(),
+  targetCarbs: z.number().int(),
+  rationale: z.string(),
+});
+export type RecommendedTargetsResponse = z.infer<
+  typeof recommendedTargetsResponseSchema
+>;

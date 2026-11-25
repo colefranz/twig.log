@@ -2,6 +2,7 @@
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { existsSync } from 'node:fs';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

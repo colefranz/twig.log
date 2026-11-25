@@ -1,11 +1,22 @@
 'use client';
 
-import { Logout as LogoutIcon } from '@mui/icons-material';
+import {
+  Logout as LogoutIcon,
+  MoreVert as MoreVertIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Button,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  IconButton,
+  Menu,
+  MenuItem,
   Stack,
   Typography,
 } from '@mui/material';
@@ -36,6 +47,8 @@ export default function TrackerPage() {
   const [selectedDateOverride, setSelectedDateOverride] = useState<
     string | null
   >(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const selectedDate = selectedDateOverride ?? today;
   const queryClient = useQueryClient();
 
@@ -74,6 +87,16 @@ export default function TrackerPage() {
     mutationFn: () => mealsApi.suggestMeals(selectedDate),
   });
 
+  const deleteUserMutation = useMutation({
+    mutationFn: () => mealsApi.deleteCurrentUser(),
+    onSuccess: () => {
+      setConfirmDeleteOpen(false);
+      clearStoredUser();
+      queryClient.clear();
+      router.replace('/sign-in');
+    },
+  });
+
   if (!user) {
     return null;
   }
@@ -88,7 +111,8 @@ export default function TrackerPage() {
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
     deleteMutation.error?.message ??
-    suggestMutation.error?.message;
+    suggestMutation.error?.message ??
+    deleteUserMutation.error?.message;
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -104,14 +128,39 @@ export default function TrackerPage() {
           >
             Signed in as {user}
           </Typography>
-          <Button
-            size="small"
-            startIcon={<LogoutIcon />}
-            onClick={handleLogout}
-          >
-            Logout
-          </Button>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+            <Button
+              size="small"
+              startIcon={<LogoutIcon />}
+              onClick={handleLogout}
+            >
+              Logout
+            </Button>
+            <IconButton
+              size="small"
+              aria-label="User actions"
+              onClick={(e) => setMenuAnchor(e.currentTarget)}
+            >
+              <MoreVertIcon fontSize="small" />
+            </IconButton>
+          </Stack>
         </Stack>
+
+        <Menu
+          anchorEl={menuAnchor}
+          open={Boolean(menuAnchor)}
+          onClose={() => setMenuAnchor(null)}
+        >
+          <MenuItem
+            sx={{ color: 'error.main' }}
+            onClick={() => {
+              setMenuAnchor(null);
+              setConfirmDeleteOpen(true);
+            }}
+          >
+            Delete user
+          </MenuItem>
+        </Menu>
 
         {selectedDate && (
           <DateNavigatorHeader
@@ -156,6 +205,41 @@ export default function TrackerPage() {
           onSuggest={() => suggestMutation.mutate()}
         />
       </Stack>
+
+      <Dialog
+        open={confirmDeleteOpen}
+        onClose={() => {
+          if (!deleteUserMutation.isPending) {
+            setConfirmDeleteOpen(false);
+          }
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Delete user</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Delete &ldquo;{user}&rdquo; and all of their logged meals and
+            recipes? This cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setConfirmDeleteOpen(false)}
+            disabled={deleteUserMutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteUserMutation.isPending}
+            onClick={() => deleteUserMutation.mutate()}
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }

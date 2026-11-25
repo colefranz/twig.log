@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { type UpdateTargetsInput } from '@acme/contracts';
 import { Repository } from 'typeorm';
 import { Person } from '../entities/person.entity.js';
 
@@ -43,5 +44,30 @@ export class UsersService {
       ...DEFAULT_TARGETS,
     });
     return this.personRepo.save(person);
+  }
+
+  async updateTargets(
+    person: Person,
+    input: UpdateTargetsInput,
+  ): Promise<Person> {
+    person.targetCalories = input.targetCalories;
+    person.targetProtein = input.targetProtein;
+    person.targetCarbs = input.targetCarbs;
+    if (input.macroProfile !== undefined) {
+      person.macroProfile = input.macroProfile || null;
+    }
+    return this.personRepo.save(person);
+  }
+
+  async updateMacroProfile(
+    person: Person,
+    profileText: string,
+  ): Promise<Person> {
+    person.macroProfile = profileText.trim() || null;
+    return this.personRepo.save(person);
+  }
+
+  async deletePerson(person: Person): Promise<void> {
+    await this.personRepo.delete({ id: person.id });
   }
 }

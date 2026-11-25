@@ -1,14 +1,18 @@
 'use client';
 
 import type { MacroTotals } from '@acme/contracts';
+import { Settings as SettingsIcon } from '@mui/icons-material';
 import {
   Box,
   Card,
   CardContent,
+  IconButton,
   LinearProgress,
   Stack,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import Link from 'next/link';
 
 interface MacroSummaryCardProps {
   totals: MacroTotals;
@@ -51,6 +55,24 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
     <Card variant="outlined">
       <CardContent>
         <Stack spacing={2}>
+          <Stack
+            direction="row"
+            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
+          >
+            <Typography variant="subtitle2" color="text.secondary">
+              Daily Targets
+            </Typography>
+            <Tooltip title="User preferences">
+              <IconButton
+                component={Link}
+                href="/preferences"
+                size="small"
+                aria-label="User preferences"
+              >
+                <SettingsIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Stack>
           <MacroRow
             label="Calories"
             current={totals.calories}

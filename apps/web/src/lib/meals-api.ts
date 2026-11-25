@@ -4,7 +4,10 @@ import type {
   MealEntry,
   ParseMealsInput,
   PersonSummary,
+  RecommendedTargetsResponse,
+  RecommendTargetsInput,
   SuggestionsResponse,
+  UpdateTargetsInput,
 } from '@acme/contracts';
 import { clearStoredUser, getStoredUser } from './auth';
 
@@ -38,10 +41,39 @@ export const mealsApi = {
     return requestJson<PersonSummary[]>('/api/users');
   },
 
+  getCurrentUser(): Promise<PersonSummary> {
+    return requestJson<PersonSummary>('/api/users/me');
+  },
+
   createUser(input: CreatePersonInput): Promise<PersonSummary> {
     return requestJson<PersonSummary>('/api/users', {
       method: 'POST',
       body: JSON.stringify(input),
+    });
+  },
+
+  updateTargets(input: UpdateTargetsInput): Promise<PersonSummary> {
+    return requestJson<PersonSummary>('/api/users/me/targets', {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+
+  recommendTargets(
+    input: RecommendTargetsInput,
+  ): Promise<RecommendedTargetsResponse> {
+    return requestJson<RecommendedTargetsResponse>(
+      '/api/users/me/targets/recommend',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      },
+    );
+  },
+
+  deleteCurrentUser(): Promise<void> {
+    return requestJson<void>('/api/users/me', {
+      method: 'DELETE',
     });
   },
 

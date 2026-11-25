@@ -4,8 +4,10 @@ import {
 } from '@nestjs/common';
 import { GoogleGenAI, Type } from '@google/genai';
 import {
+  recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
   type MacroTotals,
+  type RecommendedTargetsResponse,
   type SuggestionsResponse,
 } from '@acme/contracts';
 import { z } from 'zod';
@@ -188,6 +190,64 @@ export class GeminiService {
         protein: Math.max(0, Math.round(s.protein)),
         carbs: Math.max(0, Math.round(s.carbs)),
       })),
+    });
+  }
+
+  async recommendTargets(
+    profileText: string,
+  ): Promise<RecommendedTargetsResponse> {
+    const ai = this.getClient();
+    const systemInstruction = [
+      'You are a nutrition and fitness coach.',
+      'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
+      'Return integer targets within realistic ranges: targetCalories 800-6000, targetProtein 20-500, targetCarbs 0-800.',
+      'Include a concise 1-2 sentence rationale explaining the numbers.',
+    ].join('\n\n');
+
+    const response = await ai.models.generateContent({
+      model: this.model,
+      contents: profileText,
+      config: {
+        systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            targetCalories: { type: Type.INTEGER },
+            targetProtein: { type: Type.INTEGER },
+            targetCarbs: { type: Type.INTEGER },
+            rationale: { type: Type.STRING },
+          },
+          required: [
+            'targetCalories',
+            'targetProtein',
+            'targetCarbs',
+            'rationale',
+          ],
+        },
+      },
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new InternalServerErrorException('Empty response from Gemini');
+    }
+
+    const raw = JSON.parse(text) as {
+      targetCalories: number;
+      targetProtein: number;
+      targetCarbs: number;
+      rationale: string;
+    };
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, Math.round(value)));
+
+    return recommendedTargetsResponseSchema.parse({
+      targetCalories: clamp(raw.targetCalories, 800, 6000),
+      targetProtein: clamp(raw.targetProtein, 20, 500),
+      targetCarbs: clamp(raw.targetCarbs, 0, 800),
+      rationale: raw.rationale.trim(),
     });
   }
 }
