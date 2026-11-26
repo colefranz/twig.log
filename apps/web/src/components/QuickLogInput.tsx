@@ -3,6 +3,7 @@
 import {
   AddAPhoto as AddAPhotoIcon,
   Close as CloseIcon,
+  Send as SendIcon,
 } from '@mui/icons-material';
 import {
   Box,
@@ -156,14 +157,24 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
                 {isPending ? (
                   <CircularProgress size={20} />
                 ) : (
-                  <IconButton
-                    size="small"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={staged.length >= MAX_IMAGES}
-                    edge="end"
-                  >
-                    <AddAPhotoIcon fontSize="small" />
-                  </IconButton>
+                  <>
+                    <IconButton
+                      size="small"
+                      onClick={() => fileRef.current?.click()}
+                      disabled={staged.length >= MAX_IMAGES}
+                    >
+                      <AddAPhotoIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={submit}
+                      disabled={!canSubmit}
+                      color="primary"
+                      edge="end"
+                    >
+                      <SendIcon fontSize="small" />
+                    </IconButton>
+                  </>
                 )}
               </InputAdornment>
             ),
