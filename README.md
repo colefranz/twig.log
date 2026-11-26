@@ -57,17 +57,20 @@ All in `apps/api/.env` (copy from `.env.example`):
 
 The web app reads `API_URL` (default `http://localhost:3001`) for the rewrite proxy target.
 
-## Quick Start (Local)
+## Quick Start (Dev)
 
 ```bash
 npm install
-docker compose up -d          # PostgreSQL
+docker compose up -d postgres
 cp apps/api/.env.example apps/api/.env
 # Set GEMINI_API_KEY in apps/api/.env
 npm run dev                   # contracts + api (:3001) + web (:3000)
 ```
 
 Open `http://localhost:3000`. A default user and starter recipes are seeded automatically on first API startup.
+
+## Production Locally
+docker compose up -d --build       
 
 ## Production Build
 
