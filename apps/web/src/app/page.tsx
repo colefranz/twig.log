@@ -32,6 +32,7 @@ import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
+import type { ImageAttachment } from '@acme/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
@@ -72,8 +73,8 @@ export default function TrackerPage() {
   });
 
   const parseMutation = useMutation({
-    mutationFn: (rawText: string) =>
-      mealsApi.parseMeals({ date: selectedDate, rawText }),
+    mutationFn: ({ rawText, images }: { rawText: string; images: ImageAttachment[] }) =>
+      mealsApi.parseMeals(selectedDate, rawText, images),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
@@ -198,7 +199,7 @@ export default function TrackerPage() {
 
         <QuickLogInput
           isPending={parseMutation.isPending || !selectedDate}
-          onSubmit={(rawText) => parseMutation.mutateAsync(rawText)}
+          onSubmit={(rawText, images) => parseMutation.mutateAsync({ rawText, images })}
         />
 
         {chipsQuery.data && (

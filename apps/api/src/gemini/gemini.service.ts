@@ -3,7 +3,11 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import { GoogleGenAI, type GenerateContentConfig } from '@google/genai';
+import {
+  GoogleGenAI,
+  type GenerateContentConfig,
+  type Part,
+} from '@google/genai';
 import {
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
@@ -12,6 +16,7 @@ import {
   type SuggestionsResponse,
 } from '@acme/contracts';
 import { z } from 'zod';
+import { type ImageAttachment } from '@acme/contracts';
 import { type MealEntry } from '../entities/meal-entry.entity.js';
 import { type Recipe } from '../entities/recipe.entity.js';
 
@@ -33,7 +38,7 @@ export type ParsedMealItem = z.infer<typeof parsedMealItemSchema>;
 // ── Request descriptor for the unified generate method ───────────────
 
 interface GenerateRequest<T> {
-  contents: string;
+  contents: string | Part[];
   systemInstruction: string;
   config: GenerateContentConfig;
   parse: (raw: unknown) => T;
@@ -124,17 +129,36 @@ export class GeminiService {
 
   // ── Public API ─────────────────────────────────────────────────────
 
+  private buildParseMealContents(
+    rawText: string,
+    images: ImageAttachment[],
+  ): string | Part[] {
+    if (images.length === 0) {
+      return rawText;
+    }
+    const parts: Part[] = images.map((img) => ({
+      inlineData: { data: img.data, mimeType: img.mimeType },
+    }));
+    if (rawText) {
+      parts.push({ text: rawText });
+    }
+    return parts;
+  }
+
   async parseMeals(
     rawText: string,
     recipes: Pick<Recipe, 'name' | 'ingredients'>[],
+    images: ImageAttachment[] = [],
   ): Promise<ParsedMealItem[]> {
     const { Type } = await import('@google/genai');
 
     const result = await this.generate({
-      contents: rawText,
+      contents: this.buildParseMealContents(rawText, images),
       systemInstruction: [
         'You are a nutrition tracking assistant.',
-        'Parse the user plain-text food log into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
+        'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
+        'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
+        'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
         'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
         this.formatRecipesContext(recipes),
       ].join('\n\n'),

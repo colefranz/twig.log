@@ -3,8 +3,8 @@ import type {
   CreateRecipeInput,
   DailyMealsResponse,
   FoodItem,
+  ImageAttachment,
   MealEntry,
-  ParseMealsInput,
   PersonSummary,
   QuickLogFoodItemInput,
   Recipe,
@@ -88,10 +88,10 @@ export const mealsApi = {
     );
   },
 
-  parseMeals(input: ParseMealsInput): Promise<MealEntry[]> {
+  parseMeals(date: string, rawText: string, images: ImageAttachment[] = []): Promise<MealEntry[]> {
     return requestJson<MealEntry[]>('/api/meals/parse', {
       method: 'POST',
-      body: JSON.stringify(input),
+      body: JSON.stringify({ date, rawText, images }),
     });
   },
 

@@ -124,6 +124,7 @@ describe('MealsService', () => {
     const saved = await service.parseAndLog(person, {
       date: '2026-11-24',
       rawText: '2 coffees',
+      images: [],
     });
 
     expect(geminiService.parseMeals).toHaveBeenCalledWith('2 coffees', [
@@ -133,7 +134,7 @@ describe('MealsService', () => {
         name: 'Coffee',
         ingredients: '2 tbsp cream',
       },
-    ]);
+    ], []);
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe('Coffee with cream (x2)');
   });

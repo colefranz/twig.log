@@ -92,6 +92,7 @@ export class MealsService {
     const parsedItems = await this.geminiService.parseMeals(
       input.rawText,
       recipes,
+      input.images,
     );
 
     if (parsedItems.length === 0) {

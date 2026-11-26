@@ -9,6 +9,7 @@ We have established the core tracking loop, user management, and frictionless re
 * **Reusable Food Catalog & Quick-Add Chips (`FoodItem`):** Logged meals are elevated into a canonical catalog (`/catalog`) with favorite pinning; top pinned/frequent items appear as one-click quick-add chips beneath the input on `/`.
 * **Recipe Management UI:** Create, edit, and delete saved `Recipe` definitions in `/preferences`.
 * **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
+* **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
 
 ---
 
@@ -20,22 +21,52 @@ We have established the core tracking loop, user management, and frictionless re
 2. **One-Click Quick-Add Chips** — Done
 3. **Recipe Management UI** — Done
 
+## Phase 3: Public hosting
+## Hosting Considerations
+
+### What you need in production
+
+1. **PostgreSQL instance** — any managed Postgres (Supabase, Neon, Railway, Cloud SQL, RDS). Point `DATABASE_URL` at it.
+2. **API server** — a Node.js runtime for the NestJS app. Needs outbound HTTPS to `generativelanguage.googleapis.com`.
+3. **Web server** — a Node.js runtime for Next.js (SSR), or static export if you switch to `output: 'export'`.
+4. **Gemini API key** — set as a secret/env var on the API server.
+
+### What to address before going public
+
+| Item | Status | Notes |
+|------|--------|-------|
+| TypeORM migrations | ❌ | Replace `synchronize: true` with generated migrations for safe schema changes |
+| Auth | ❌ | Currently header-based person selection (`X-Person-Id`); needs real auth (e.g., OAuth, passkeys) |
+| HTTPS / TLS | ❌ | Terminate at load balancer or platform |
+| Rate limiting | ❌ | Protect Gemini API costs with NestJS throttler |
+| Env var management | ❌ | Move secrets to platform secret store |
+| Health check endpoint | ❌ | Add `/api/health` for load balancer probes |
+
+### Platform options
+
+| Platform | API | Web | DB | Notes |
+|----------|-----|-----|----|-------|
+| **Railway** | Node service | Node service | Postgres plugin | Simplest monorepo deploy; native Postgres |
+| **Fly.io** | Dockerfile | Dockerfile | Fly Postgres | Good for multi-region if needed |
+| **Render** | Web service | Static site or web service | Managed Postgres | Free tier available |
+| **Vercel + separate API** | External (Railway/Fly) | Vercel | External | Best Next.js DX but API must live elsewhere |
+| **VPS (Coolify/Dokku)** | Docker | Docker | Docker Postgres | Full control; self-hosted PaaS |
+
+
+# Future named phases in no particular order:
+
 ---
 
-## Phase 3: Log Refinement & Input Flexibility
+## Phase Potato: Log Refinement & Input Flexibility
 **Product Goal:** Give users effortless control to fix agent mistakes, adjust portions, and log meals even faster.
 
 ### Key Deliverables
-1. **Inline Editing & Portion Scaling**
-   * Allow users to click an existing `MealEntry` in the daily log to quickly adjust its name, macro numbers, or apply a quick multiplier (e.g., `0.5x`, `1.5x`, `2x`) without deleting and re-typing.
-2. **Copy / Move Entries Across Days**
-   * Add a quick action on any logged item (or an entire day's log) to "Copy to Today"—ideal for meal preppers eating the exact same lunch two days in a row.
 3. **Contextual Suggestion Logging**
    * Upgrade the "What should I eat next?" suggestion cards so each recommended meal includes a direct **"Log This"** button, turning an agent suggestion into a `MealEntry` in one click.
 
 ---
 
-## Phase 4: Historical Insights & Target Evolution
+## Phase Vegetable: Historical Insights & Target Evolution
 **Product Goal:** Help users spot consistency trends and adapt their goals over time without corrupting past data.
 
 ### Key Deliverables

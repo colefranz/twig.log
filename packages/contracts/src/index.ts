@@ -40,10 +40,21 @@ export const dailyMealsResponseSchema = z.object({
 });
 export type DailyMealsResponse = z.infer<typeof dailyMealsResponseSchema>;
 
-export const parseMealsSchema = z.object({
-  date: dateParamSchema,
-  rawText: z.string().trim().min(1).max(2000),
+export const imageAttachmentSchema = z.object({
+  data: z.string().min(1),
+  mimeType: z.string().regex(/^image\//),
 });
+export type ImageAttachment = z.infer<typeof imageAttachmentSchema>;
+
+export const parseMealsSchema = z
+  .object({
+    date: dateParamSchema,
+    rawText: z.string().trim().max(2000).optional().default(''),
+    images: z.array(imageAttachmentSchema).max(5).optional().default([]),
+  })
+  .refine((v) => v.rawText.length > 0 || v.images.length > 0, {
+    message: 'Provide text, images, or both',
+  });
 export type ParseMealsInput = z.infer<typeof parseMealsSchema>;
 
 export const suggestMealsSchema = z.object({
