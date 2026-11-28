@@ -13,7 +13,7 @@ import type {
   SuggestionsResponse,
   UpdateRecipeInput,
   UpdateTargetsInput,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import { clearStoredUser, getStoredUser } from './auth';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {

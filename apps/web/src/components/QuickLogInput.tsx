@@ -13,7 +13,7 @@ import {
   TextField,
 } from '@mui/material';
 import { useRef, useState, type FormEvent } from 'react';
-import type { ImageAttachment } from '@acme/contracts';
+import type { ImageAttachment } from '@branz/contracts';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;

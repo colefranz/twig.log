@@ -11,9 +11,9 @@ Plain-text calorie and macro tracker powered by Google Gemini. Log meals in natu
 | **Backend** | NestJS 12 | TypeORM, `@nestjs/config`, Standard Schema validation |
 | **Database** | PostgreSQL 16 | Docker Compose for local dev; TypeORM `synchronize: true` (no migrations yet) |
 | **AI** | Google Gemini (`@google/genai`) | Primary + backup model failover via env vars |
-| **Shared** | `@acme/contracts` | Zod 4 schemas and TypeScript types shared across API and web |
+| **Shared** | `@branz/contracts` | Zod 4 schemas and TypeScript types shared across API and web |
 | **Language** | TypeScript 6 (API), TypeScript 5 (Web) | ESM throughout |
-| **Testing** | Vitest | Unit and e2e test configs in API |
+| **Testing** | Vitest | Unit tests in API |
 | **Linting** | oxlint (API), ESLint (Web) | |
 
 ## Architecture

@@ -32,7 +32,7 @@ import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
-import type { ImageAttachment } from '@acme/contracts';
+import type { ImageAttachment } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');

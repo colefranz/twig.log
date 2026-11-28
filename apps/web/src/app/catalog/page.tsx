@@ -1,6 +1,6 @@
 'use client';
 
-import type { FoodItem } from '@acme/contracts';
+import type { FoodItem } from '@branz/contracts';
 import {
   ArrowBack as ArrowBackIcon,
   Star as StarIcon,

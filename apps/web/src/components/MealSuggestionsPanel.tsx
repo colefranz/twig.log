@@ -1,6 +1,6 @@
 'use client';
 
-import type { MealSuggestion } from '@acme/contracts';
+import type { MealSuggestion } from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Button,

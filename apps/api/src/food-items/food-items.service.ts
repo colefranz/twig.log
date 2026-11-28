@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type FoodItem as FoodItemDto } from '@acme/contracts';
+import { type FoodItem as FoodItemDto } from '@branz/contracts';
 import { In, Repository } from 'typeorm';
 import { FoodItem } from '../entities/food-item.entity.js';
 import { type Person } from '../entities/person.entity.js';

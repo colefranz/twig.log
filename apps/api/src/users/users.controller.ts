@@ -18,7 +18,7 @@ import {
   type RecommendedTargetsResponse,
   type RecommendTargetsInput,
   type UpdateTargetsInput,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
 import { type Person } from '../entities/person.entity.js';

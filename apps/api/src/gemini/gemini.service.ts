@@ -14,9 +14,9 @@ import {
   type MacroTotals,
   type RecommendedTargetsResponse,
   type SuggestionsResponse,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import { z } from 'zod';
-import { type ImageAttachment } from '@acme/contracts';
+import { type ImageAttachment } from '@branz/contracts';
 import { type MealEntry } from '../entities/meal-entry.entity.js';
 import { type Recipe } from '../entities/recipe.entity.js';
 

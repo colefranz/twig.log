@@ -1,6 +1,6 @@
 'use client';
 
-import type { PersonSummary, UpdateTargetsInput } from '@acme/contracts';
+import type { PersonSummary, UpdateTargetsInput } from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Alert,

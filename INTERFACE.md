@@ -1,6 +1,6 @@
 # UI Interface Summary
 
-Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and a shared API client ([meals-api.ts](file:///home/cole/calories/apps/web/src/lib/meals-api.ts)) backed by `@acme/contracts`.
+Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and a shared API client ([meals-api.ts](file:///home/cole/calories/apps/web/src/lib/meals-api.ts)) backed by `@branz/contracts`.
 
 ## Routes
 

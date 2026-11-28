@@ -4,7 +4,7 @@ import type {
   CreateRecipeInput,
   Recipe,
   UpdateRecipeInput,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import {
   Add as AddIcon,
   Delete as DeleteIcon,

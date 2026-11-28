@@ -1,6 +1,6 @@
 'use client';
 
-import type { MealEntry } from '@acme/contracts';
+import type { MealEntry } from '@branz/contracts';
 import { DeleteOutlined as DeleteOutlineIcon } from '@mui/icons-material';
 import {
   Card,

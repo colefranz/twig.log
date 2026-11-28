@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type UpdateTargetsInput } from '@acme/contracts';
+import { type UpdateTargetsInput } from '@branz/contracts';
 import { Repository } from 'typeorm';
 import { Person } from '../entities/person.entity.js';
 

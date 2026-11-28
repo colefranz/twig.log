@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   type CreateRecipeInput,
   type UpdateRecipeInput,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import { Repository } from 'typeorm';
 import { type Person } from '../entities/person.entity.js';
 import { Recipe } from '../entities/recipe.entity.js';

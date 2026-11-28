@@ -1,6 +1,6 @@
 'use client';
 
-import type { MacroTotals } from '@acme/contracts';
+import type { MacroTotals } from '@branz/contracts';
 import { Settings as SettingsIcon } from '@mui/icons-material';
 import {
   Box,

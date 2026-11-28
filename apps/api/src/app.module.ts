@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { FoodItem } from './entities/food-item.entity.js';
 import { MealEntry } from './entities/meal-entry.entity.js';
 import { Person } from './entities/person.entity.js';
@@ -9,7 +7,6 @@ import { Recipe } from './entities/recipe.entity.js';
 import { FoodItemsModule } from './food-items/food-items.module.js';
 import { GeminiModule } from './gemini/gemini.module.js';
 import { MealsModule } from './meals/meals.module.js';
-import { OrdersModule } from './orders/orders.module.js';
 import { RecipesModule } from './recipes/recipes.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ConfigModule } from '@nestjs/config';
@@ -35,9 +32,6 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
     UsersModule,
     RecipesModule,
     MealsModule,
-    OrdersModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

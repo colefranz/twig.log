@@ -12,7 +12,7 @@ import {
   type ParseMealsInput,
   type QuickLogFoodItemInput,
   type SuggestionsResponse,
-} from '@acme/contracts';
+} from '@branz/contracts';
 import { Repository } from 'typeorm';
 import { MealEntry } from '../entities/meal-entry.entity.js';
 import { type Person } from '../entities/person.entity.js';

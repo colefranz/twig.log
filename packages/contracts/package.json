@@ -1,6 +1,6 @@
 
 {
-  "name": "@acme/contracts",
+  "name": "@branz/contracts",
   "private": true,
   "type": "module",
   "exports": {
