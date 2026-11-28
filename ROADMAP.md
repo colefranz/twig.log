@@ -78,7 +78,7 @@ We have established the core tracking loop, user management, and frictionless re
 
 ---
 
-## NEXT: Phase Potato — Log Refinement, Trust & Input Flexibility
+## Phase Potato — Log Refinement, Trust & Input Flexibility -- Completed
 
 **Product Goal:** improved UX around food items.
 **Instruction:** stop after each step (e.g. stop after 0.step1, stop after 0.step2, ...)

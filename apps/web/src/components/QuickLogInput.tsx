@@ -3,6 +3,7 @@
 import {
   AddAPhoto as AddAPhotoIcon,
   Close as CloseIcon,
+  PhotoLibrary as PhotoLibraryIcon,
   Send as SendIcon,
 } from '@mui/icons-material';
 import {
@@ -10,10 +11,20 @@ import {
   CircularProgress,
   IconButton,
   InputAdornment,
+  ListItemIcon,
+  Menu,
+  MenuItem,
   TextField,
 } from '@mui/material';
-import { useRef, useState, type FormEvent } from 'react';
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type MouseEvent,
+} from 'react';
 import type { ImageAttachment } from '@branz/contracts';
+import { usePlatform } from '@/hooks/usePlatform';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
@@ -55,9 +66,14 @@ interface QuickLogInputProps {
 }
 
 export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
+  const platform = usePlatform();
   const [value, setValue] = useState('');
   const [staged, setStaged] = useState<StagedImage[]>([]);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [attachMenuAnchor, setAttachMenuAnchor] = useState<HTMLElement | null>(
+    null,
+  );
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const canSubmit =
     (value.trim().length > 0 || staged.length > 0) && !isPending;
@@ -101,6 +117,29 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     void submit();
+  };
+
+  const handleAttachClick = (event: MouseEvent<HTMLElement>) => {
+    if (platform === 'android') {
+      setAttachMenuAnchor(event.currentTarget);
+      return;
+    }
+    galleryInputRef.current?.click();
+  };
+
+  const chooseCamera = () => {
+    setAttachMenuAnchor(null);
+    cameraInputRef.current?.click();
+  };
+
+  const chooseGallery = () => {
+    setAttachMenuAnchor(null);
+    galleryInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    void addFiles(event.target.files);
+    event.target.value = '';
   };
 
   return (
@@ -167,7 +206,7 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
                   <>
                     <IconButton
                       size="small"
-                      onClick={() => fileRef.current?.click()}
+                      onClick={handleAttachClick}
                       disabled={staged.length >= MAX_IMAGES}
                     >
                       <AddAPhotoIcon fontSize="small" />
@@ -189,16 +228,40 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
         }}
       />
 
+      <Menu
+        anchorEl={attachMenuAnchor}
+        open={Boolean(attachMenuAnchor)}
+        onClose={() => setAttachMenuAnchor(null)}
+      >
+        <MenuItem onClick={chooseCamera}>
+          <ListItemIcon>
+            <AddAPhotoIcon fontSize="small" />
+          </ListItemIcon>
+          Take photo
+        </MenuItem>
+        <MenuItem onClick={chooseGallery}>
+          <ListItemIcon>
+            <PhotoLibraryIcon fontSize="small" />
+          </ListItemIcon>
+          Choose from gallery
+        </MenuItem>
+      </Menu>
+
       <input
-        ref={fileRef}
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={handleFileChange}
+      />
+      <input
+        ref={galleryInputRef}
         type="file"
         accept="image/*"
         multiple
         hidden
-        onChange={(e) => {
-          void addFiles(e.target.files);
-          e.target.value = '';
-        }}
+        onChange={handleFileChange}
       />
     </form>
   );
