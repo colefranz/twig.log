@@ -3,7 +3,9 @@
 import type { CatalogItem } from '@branz/contracts';
 import {
   ArrowBack as ArrowBackIcon,
+  Close as CloseIcon,
   EditOutlined as EditOutlineIcon,
+  Search as SearchIcon,
   Star as StarIcon,
   StarBorder as StarBorderIcon,
 } from '@mui/icons-material';
@@ -17,10 +19,12 @@ import {
   Container,
   Divider,
   IconButton,
+  InputAdornment,
   List,
   ListItem,
   ListItemText,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,6 +43,7 @@ export default function CatalogPage() {
   const user = useActiveUser();
   const queryClient = useQueryClient();
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (user === null) {
@@ -94,6 +99,12 @@ export default function CatalogPage() {
     updateItemMutation.error?.message ??
     duplicateItemMutation.error?.message;
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleItems =
+    catalogQuery.data?.filter((item) =>
+      item.name.toLowerCase().includes(normalizedQuery),
+    ) ?? [];
+
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
@@ -123,11 +134,42 @@ export default function CatalogPage() {
             Food Catalog
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Star items to pin them to your quick-add chips.
+            Here are all the foods you've logged! Star items to pin them to your
+            quick-add chips.
           </Typography>
         </Box>
 
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+
+        <TextField
+          fullWidth
+          size="small"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search foods"
+          slotProps={{
+            htmlInput: { 'aria-label': 'Search catalog' },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
 
         {catalogQuery.isLoading ? (
           <Stack sx={{ alignItems: 'center', py: 4 }}>
@@ -137,61 +179,67 @@ export default function CatalogPage() {
           <Card variant="outlined">
             <CardContent>
               {catalogQuery.data && catalogQuery.data.length > 0 ? (
-                <List disablePadding>
-                  {catalogQuery.data.map((item, index) => (
-                    <Box key={item.id}>
-                      {index > 0 && <Divider />}
-                      <ListItem
-                        disableGutters
-                        secondaryAction={
-                          <Stack direction="row" spacing={0.5}>
-                            <IconButton
-                              edge="end"
-                              aria-label={`Edit ${item.name}`}
-                              onClick={() => {
-                                updateItemMutation.reset();
-                                duplicateItemMutation.reset();
-                                setEditingItem(item);
-                              }}
-                            >
-                              <EditOutlineIcon />
-                            </IconButton>
-                            <IconButton
-                              edge="end"
-                              aria-label={
-                                item.isFavorite
-                                  ? `Unpin ${item.name}`
-                                  : `Pin ${item.name}`
-                              }
-                              color={item.isFavorite ? 'primary' : 'default'}
-                              disabled={
-                                favoriteMutation.isPending &&
-                                favoriteMutation.variables.id === item.id
-                              }
-                              onClick={() =>
-                                favoriteMutation.mutate({
-                                  id: item.id,
-                                  isFavorite: !item.isFavorite,
-                                })
-                              }
-                            >
-                              {item.isFavorite ? (
-                                <StarIcon />
-                              ) : (
-                                <StarBorderIcon />
-                              )}
-                            </IconButton>
-                          </Stack>
-                        }
-                      >
-                        <ListItemText
-                          primary={item.name}
-                          secondary={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
-                        />
-                      </ListItem>
-                    </Box>
-                  ))}
-                </List>
+                visibleItems.length > 0 ? (
+                  <List disablePadding>
+                    {visibleItems.map((item, index) => (
+                      <Box key={item.id}>
+                        {index > 0 && <Divider />}
+                        <ListItem
+                          disableGutters
+                          secondaryAction={
+                            <Stack direction="row" spacing={0.5}>
+                              <IconButton
+                                edge="end"
+                                aria-label={`Edit ${item.name}`}
+                                onClick={() => {
+                                  updateItemMutation.reset();
+                                  duplicateItemMutation.reset();
+                                  setEditingItem(item);
+                                }}
+                              >
+                                <EditOutlineIcon />
+                              </IconButton>
+                              <IconButton
+                                edge="end"
+                                aria-label={
+                                  item.isFavorite
+                                    ? `Unpin ${item.name}`
+                                    : `Pin ${item.name}`
+                                }
+                                color={item.isFavorite ? 'primary' : 'default'}
+                                disabled={
+                                  favoriteMutation.isPending &&
+                                  favoriteMutation.variables.id === item.id
+                                }
+                                onClick={() =>
+                                  favoriteMutation.mutate({
+                                    id: item.id,
+                                    isFavorite: !item.isFavorite,
+                                  })
+                                }
+                              >
+                                {item.isFavorite ? (
+                                  <StarIcon />
+                                ) : (
+                                  <StarBorderIcon />
+                                )}
+                              </IconButton>
+                            </Stack>
+                          }
+                        >
+                          <ListItemText
+                            primary={item.name}
+                            secondary={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
+                          />
+                        </ListItem>
+                      </Box>
+                    ))}
+                  </List>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    No foods match “{searchQuery.trim()}”.
+                  </Typography>
+                )
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Log meals to build your reusable food catalog.

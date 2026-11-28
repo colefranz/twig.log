@@ -31,7 +31,7 @@ General user controls page with a back link to `/`.
 
 ### `/catalog` — Food Catalog ([page.tsx](./calories/apps/web/src/app/catalog/page.tsx))
 
-List of canonical `CatalogItem`s elevated from logged meals (`GET /api/catalog-items`), showing locked-in macros and log counts. Users can star/unstar items (`PATCH /api/catalog-items/:id/favorite`) to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** (`PATCH /api/catalog-items/:id`) with **Save as duplicate** (`POST /api/catalog-items`).
+List of canonical `CatalogItem`s elevated from logged meals (`GET /api/catalog-items`), showing locked-in macros and log counts, with a search bar filtering the list by name. Users can star/unstar items (`PATCH /api/catalog-items/:id/favorite`) to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** (`PATCH /api/catalog-items/:id`) with **Save as duplicate** (`POST /api/catalog-items`).
 
 ### `/sign-in` — User Selection ([page.tsx](./calories/apps/web/src/app/sign-in/page.tsx))
 

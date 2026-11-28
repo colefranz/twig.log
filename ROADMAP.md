@@ -93,7 +93,7 @@ We have established the core tracking loop, user management, and frictionless re
    - Step 2 is reusing this interface to allow editing for both meal entries and food items. Those should be the same component, and the component is a specialized component that renders the basic version from step 1. Save options are "save" and "save as duplicate" for FoodItems and "save" and "log as new item" or something for meal entry. The specialized component renders in the overlay component --Completed
    - Step 3 is includes adding quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`) for the specialized component which automatically adjust the sliders. --Completed
 2. **Catalog Search & Filter Bar**
-   - Add search to to `/catalog` to improve filtering as logged food history grows.
+   - Add search to to `/catalog` to improve filtering as logged food history grows. --Completed
 
 ---
 
