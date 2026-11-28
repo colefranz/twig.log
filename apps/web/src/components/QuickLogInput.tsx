@@ -8,7 +8,6 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
-  Chip,
   CircularProgress,
   IconButton,
   InputBase,
@@ -26,6 +25,7 @@ import {
   type MouseEvent,
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
+import { CatalogItemChip } from '@/components/CatalogItemChip';
 import { usePlatform } from '@/hooks/usePlatform';
 
 const MAX_DIMENSION = 1536;
@@ -245,11 +245,10 @@ export function QuickLogInput({
             }}
           >
             {chipAttachments.map((item) => (
-              <Chip
+              <CatalogItemChip
                 key={item.id}
-                label={`${item.name} · ${item.calories}`}
-                color="primary"
-                size="small"
+                item={item}
+                highlighted
                 onDelete={
                   isPending ? undefined : () => onRemoveChipAttachment(item.id)
                 }

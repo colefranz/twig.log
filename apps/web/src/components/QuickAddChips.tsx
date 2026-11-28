@@ -1,12 +1,10 @@
 'use client';
 
 import type { CatalogItem } from '@branz/contracts';
-import {
-  MenuBook as MenuBookIcon,
-  Star as StarIcon,
-} from '@mui/icons-material';
-import { Button, Chip, Stack, Typography } from '@mui/material';
+import { MenuBook as MenuBookIcon } from '@mui/icons-material';
+import { Button, Stack, Typography } from '@mui/material';
 import Link from 'next/link';
+import { CatalogItemChip } from '@/components/CatalogItemChip';
 
 interface QuickAddChipsProps {
   items: CatalogItem[];
@@ -48,12 +46,9 @@ export function QuickAddChips({
       </Stack>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
         {available.map((item) => (
-          <Chip
+          <CatalogItemChip
             key={item.id}
-            label={`${item.name} · ${item.calories}`}
-            icon={item.isFavorite ? <StarIcon fontSize="small" /> : undefined}
-            variant="outlined"
-            clickable
+            item={item}
             disabled={disabled}
             onClick={() => onSelect(item.id)}
           />
