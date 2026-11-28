@@ -1,21 +1,28 @@
 'use client';
 
 import type { MacroTotals } from '@branz/contracts';
-import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
+import {
+  Add as AddIcon,
+  AutoAwesome as AutoAwesomeIcon,
+  Remove as RemoveIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
   Button,
+  ButtonGroup,
+  Chip,
   CircularProgress,
   Divider,
-  Slider,
+  IconButton,
+  InputAdornment,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
-export interface MacroFieldConfig {
+interface MacroFieldConfig {
   key: keyof MacroTotals;
   label: string;
   unit: string;
@@ -25,7 +32,7 @@ export interface MacroFieldConfig {
   color: 'primary' | 'success' | 'warning';
 }
 
-export const targetMacroFields: readonly MacroFieldConfig[] = [
+const targetFields: readonly MacroFieldConfig[] = [
   {
     key: 'calories',
     label: 'Calories',
@@ -55,9 +62,49 @@ export const targetMacroFields: readonly MacroFieldConfig[] = [
   },
 ];
 
+const itemFields: readonly MacroFieldConfig[] = [
+  {
+    key: 'calories',
+    label: 'Calories',
+    unit: 'kcal',
+    min: 0,
+    max: 6000,
+    step: 1,
+    color: 'primary',
+  },
+  {
+    key: 'protein',
+    label: 'Protein',
+    unit: 'g',
+    min: 0,
+    max: 500,
+    step: 1,
+    color: 'success',
+  },
+  {
+    key: 'carbs',
+    label: 'Carbs',
+    unit: 'g',
+    min: 0,
+    max: 800,
+    step: 1,
+    color: 'warning',
+  },
+];
+
+const portionMultipliers = [
+  { value: 0.5, label: '0.5x' },
+  { value: 1, label: '1x' },
+  { value: 1.5, label: '1.5x' },
+  { value: 2, label: '2x' },
+] as const;
+
+const tapSteps = [10, 50, 100] as const;
+
 interface MacroEditorProps {
+  withScale?: boolean;
   macros: MacroTotals;
-  fields?: readonly MacroFieldConfig[];
+  baseline?: MacroTotals;
   prompt: string;
   promptPlaceholder: string;
   submitLabel: string;
@@ -70,8 +117,9 @@ interface MacroEditorProps {
 }
 
 export function MacroEditor({
+  withScale = false,
   macros,
-  fields = targetMacroFields,
+  baseline,
   prompt,
   promptPlaceholder,
   submitLabel,
@@ -82,6 +130,31 @@ export function MacroEditor({
   rationale,
   error,
 }: MacroEditorProps) {
+  const updateField = (key: keyof MacroTotals, value: number) => {
+    onMacrosChange({ ...macros, [key]: value });
+  };
+
+  const scaleFromBaseline = (multiplier: number) => {
+    const source = baseline ?? macros;
+    onMacrosChange({
+      calories: clamp(
+        source.calories * multiplier,
+        itemFields[0].min,
+        itemFields[0].max,
+      ),
+      protein: clamp(
+        source.protein * multiplier,
+        itemFields[1].min,
+        itemFields[1].max,
+      ),
+      carbs: clamp(
+        source.carbs * multiplier,
+        itemFields[2].min,
+        itemFields[2].max,
+      ),
+    });
+  };
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     onSubmitPrompt();
@@ -122,40 +195,164 @@ export function MacroEditor({
       {rationale && <Alert severity="info">{rationale}</Alert>}
 
       <Divider />
-
-      <Stack spacing={2.5}>
-        {fields.map((field) => (
-          <Box key={field.key}>
-            <Stack
-              direction="row"
-              sx={{ justifyContent: 'space-between', mb: 0.5 }}
-            >
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {field.label}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {macros[field.key]} {field.unit}
-              </Typography>
-            </Stack>
-            <Slider
+      <Stack spacing={1.5}>
+        {withScale && (
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+            {portionMultipliers.map((multiplier) => (
+              <Chip
+                key={multiplier.label}
+                label={multiplier.label}
+                variant="outlined"
+                size="small"
+                onClick={() => scaleFromBaseline(multiplier.value)}
+              />
+            ))}
+          </Stack>
+        )}
+        <Stack divider={<Divider />} spacing={1.5}>
+          {itemFields.map((field) => (
+            <ItemMacroField
+              key={field.key}
+              field={field}
               value={macros[field.key]}
-              min={field.min}
-              max={field.max}
-              step={field.step}
-              color={field.color}
-              valueLabelDisplay="auto"
-              aria-label={field.label}
-              onChange={(_, value) => {
-                if (typeof value === 'number') {
-                  onMacrosChange({ ...macros, [field.key]: value });
-                }
-              }}
+              onChange={(value) => updateField(field.key, value)}
             />
-          </Box>
-        ))}
+          ))}
+        </Stack>
       </Stack>
 
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
   );
+}
+
+interface MacroFieldProps {
+  field: MacroFieldConfig;
+  value: number;
+  onChange: (value: number) => void;
+}
+
+function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
+  const { text, handleChange, commit, adjust } = useNumericDraft({
+    value,
+    min: field.min,
+    max: field.max,
+    onChange,
+  });
+
+  const renderStepButton = (delta: number) => (
+    <Button
+      key={delta}
+      color={field.color}
+      onClick={() => adjust(delta)}
+      disabled={clamp(value + delta, field.min, field.max) === value}
+      sx={{
+        flex: { xs: 1, sm: '0 0 auto' },
+        minWidth: { xs: 0, sm: 44 },
+        px: { xs: 0.5, sm: 1 },
+      }}
+    >
+      {delta > 0 ? `+${delta}` : delta}
+    </Button>
+  );
+
+  const negativeDeltas = [...tapSteps].reverse().map((s) => -s);
+  const positiveDeltas = tapSteps.map((s) => s);
+
+  return (
+    <Stack
+      direction={{ xs: 'column', sm: 'row' }}
+      spacing={1}
+      sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+    >
+      <ButtonGroup
+        size="small"
+        color={field.color}
+        aria-label={`Subtract from ${field.label}`}
+        sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+      >
+        {negativeDeltas.map(renderStepButton)}
+      </ButtonGroup>
+
+      <TextField
+        fullWidth
+        size="small"
+        color={field.color}
+        label={`${field.label} (${field.unit})`}
+        value={text}
+        onChange={(event) => handleChange(event.target.value)}
+        onBlur={commit}
+        slotProps={{
+          htmlInput: {
+            inputMode: 'numeric',
+            'aria-label': `${field.label} (${field.unit})`,
+          },
+        }}
+        sx={{
+          '& .MuiInputLabel-root': { color: `${field.color}.main` },
+          '& .MuiOutlinedInput-notchedOutline': {
+            borderColor: `${field.color}.main`,
+          },
+        }}
+      />
+
+      <ButtonGroup
+        size="small"
+        color={field.color}
+        aria-label={`Add to ${field.label}`}
+        sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+      >
+        {positiveDeltas.map(renderStepButton)}
+      </ButtonGroup>
+
+      <ButtonGroup
+        fullWidth
+        size="small"
+        color={field.color}
+        aria-label={`Adjust ${field.label}`}
+        sx={{ display: { xs: 'flex', sm: 'none' } }}
+      >
+        {[...negativeDeltas, ...positiveDeltas].map(renderStepButton)}
+      </ButtonGroup>
+    </Stack>
+  );
+}
+
+interface NumericDraftOptions {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}
+
+function useNumericDraft({ value, min, max, onChange }: NumericDraftOptions) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? String(value);
+
+  const handleChange = (raw: string) => {
+    if (!/^\d*$/.test(raw)) return;
+    setDraft(raw);
+    if (raw !== '') {
+      onChange(clamp(Number(raw), min, max));
+    }
+  };
+
+  const commit = () => {
+    if (draft === null) return;
+    if (draft !== '') {
+      onChange(clamp(Number(draft), min, max));
+    }
+    setDraft(null);
+  };
+
+  const adjust = (delta: number) => {
+    setDraft(null);
+    onChange(clamp(value + delta, min, max));
+  };
+
+  return { text, handleChange, commit, adjust };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
 }

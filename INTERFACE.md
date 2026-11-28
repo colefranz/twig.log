@@ -22,12 +22,12 @@ General user controls page with a back link to `/`.
 
 - **Daily Macro Targets** ([MacroTargetsEditor.tsx](./calories/apps/web/src/components/MacroTargetsEditor.tsx)):
   - AI target assistant input (`POST /api/users/me/targets/recommend`) that auto-fills from and saves `Person.macroProfile`, then sets the sliders without auto-saving.
-  - Manual sliders for Calories (`800–6000`), Protein (`20–500`), and Carbs (`0–800`) with an explicit **Save** button (`PATCH /api/users/me/targets`).
+  - Manual numeric inputs with mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons, with an explicit **Save** button (`PATCH /api/users/me/targets`).
 
 ### Shared Components
 
-- **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt, configurable submit label, and calorie/protein/carb sliders over a `MacroTotals` value. Specialized editors supply their own save actions.
-- **Food Editor Sheet** ([FoodEditorSheet.tsx](./calories/apps/web/src/components/FoodEditorSheet.tsx)): Shared editable food form rendered in `ResponsiveSheet` with name, macros, and an AI prompt (`POST /api/macros/recalculate`) that revises the sliders. Callers supply the primary save action and a secondary label for duplicate/log-anew behavior.
+- **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt and configurable submit label. Calorie/protein/carb inputs have mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons color-matched to each macro, collapsing to a single adjustment row on small screens. `withScale` adds portion multiplier pills recalculated from a baseline. Specialized editors supply their own save actions.
+- **Food Editor Sheet** ([FoodEditorSheet.tsx](./calories/apps/web/src/components/FoodEditorSheet.tsx)): Shared editable food form rendered in `ResponsiveSheet` with name, macros, and an AI prompt (`POST /api/macros/recalculate`) that revises the numeric fields. Callers supply the primary save action and a secondary label for duplicate/log-anew behavior.
 
 ### `/catalog` — Food Catalog ([page.tsx](./calories/apps/web/src/app/catalog/page.tsx))
 

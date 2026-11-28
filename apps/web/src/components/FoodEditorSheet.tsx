@@ -4,43 +4,13 @@ import type { MacroTotals } from '@branz/contracts';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { MacroEditor, type MacroFieldConfig } from '@/components/MacroEditor';
+import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { mealsApi } from '@/lib/meals-api';
 
 export interface FoodEditorValue extends MacroTotals {
   name: string;
 }
-
-const foodMacroFields: readonly MacroFieldConfig[] = [
-  {
-    key: 'calories',
-    label: 'Calories',
-    unit: 'kcal',
-    min: 0,
-    max: 6000,
-    step: 5,
-    color: 'primary',
-  },
-  {
-    key: 'protein',
-    label: 'Protein',
-    unit: 'g',
-    min: 0,
-    max: 500,
-    step: 1,
-    color: 'success',
-  },
-  {
-    key: 'carbs',
-    label: 'Carbs',
-    unit: 'g',
-    min: 0,
-    max: 800,
-    step: 1,
-    color: 'warning',
-  },
-];
 
 interface FoodEditorSheetProps {
   open: boolean;
@@ -143,8 +113,13 @@ export function FoodEditorSheet({
           disabled={isBusy}
         />
         <MacroEditor
+          withScale
           macros={macros}
-          fields={foodMacroFields}
+          baseline={{
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+          }}
           prompt={prompt}
           promptPlaceholder="Describe changes (portion, ingredients, preparation)..."
           submitLabel="Recalculate"
