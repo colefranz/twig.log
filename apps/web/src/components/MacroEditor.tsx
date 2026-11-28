@@ -99,7 +99,7 @@ const portionMultipliers = [
   { value: 2, label: '2x' },
 ] as const;
 
-const tapSteps = [10, 50, 100] as const;
+const tapSteps = [10, 100] as const;
 
 interface MacroEditorProps {
   withScale?: boolean;
@@ -260,16 +260,12 @@ function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
   const positiveDeltas = tapSteps.map((s) => s);
 
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={1}
-      sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
-    >
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <ButtonGroup
         size="small"
         color={field.color}
         aria-label={`Subtract from ${field.label}`}
-        sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+        sx={{ flexShrink: 0 }}
       >
         {negativeDeltas.map(renderStepButton)}
       </ButtonGroup>
@@ -289,6 +285,7 @@ function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
           },
         }}
         sx={{
+          minWidth: 0,
           '& .MuiInputLabel-root': { color: `${field.color}.main` },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: `${field.color}.main`,
@@ -300,19 +297,9 @@ function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
         size="small"
         color={field.color}
         aria-label={`Add to ${field.label}`}
-        sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+        sx={{ flexShrink: 0 }}
       >
         {positiveDeltas.map(renderStepButton)}
-      </ButtonGroup>
-
-      <ButtonGroup
-        fullWidth
-        size="small"
-        color={field.color}
-        aria-label={`Adjust ${field.label}`}
-        sx={{ display: { xs: 'flex', sm: 'none' } }}
-      >
-        {[...negativeDeltas, ...positiveDeltas].map(renderStepButton)}
       </ButtonGroup>
     </Stack>
   );
