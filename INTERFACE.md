@@ -26,7 +26,7 @@ General user controls page with a back link to `/`.
 
 ### Shared Components
 
-- **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt and configurable submit label. Calorie/protein/carb inputs have mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons color-matched to each macro, collapsing to a single adjustment row on small screens. `withScale` adds portion multiplier pills recalculated from a baseline. Specialized editors supply their own save actions.
+- **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt and configurable submit label. Calorie/protein/carb inputs have mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons color-matched to each macro, collapsing to a single adjustment row on small screens. `withScale` adds portion multiplier pills recalculated from a baseline, with the applied multiplier highlighted. Specialized editors supply their own save actions.
 - **Food Editor Sheet** ([FoodEditorSheet.tsx](./calories/apps/web/src/components/FoodEditorSheet.tsx)): Shared editable food form rendered in `ResponsiveSheet` with name, macros, and an AI prompt (`POST /api/macros/recalculate`) that revises the numeric fields. Callers supply the primary save action and a secondary label for duplicate/log-anew behavior.
 
 ### `/catalog` — Food Catalog ([page.tsx](./calories/apps/web/src/app/catalog/page.tsx))

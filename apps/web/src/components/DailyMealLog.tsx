@@ -42,34 +42,29 @@ export function DailyMealLog({
     <Card variant="outlined">
       <List disablePadding>
         {entries.map((entry, idx) => (
-          <ListItem
-            key={entry.id}
-            divider={idx < entries.length - 1}
-            secondaryAction={
-              <Stack direction="row" spacing={0.5}>
-                <IconButton
-                  edge="end"
-                  aria-label={`Edit ${entry.name}`}
-                  disabled={deletingId === entry.id}
-                  onClick={() => onEdit(entry)}
-                >
-                  <EditOutlineIcon />
-                </IconButton>
-                <IconButton
-                  edge="end"
-                  aria-label={`Delete ${entry.name}`}
-                  disabled={deletingId === entry.id}
-                  onClick={() => onDelete(entry.id)}
-                >
-                  <DeleteOutlineIcon />
-                </IconButton>
-              </Stack>
-            }
-          >
+          <ListItem key={entry.id} divider={idx < entries.length - 1}>
             <ListItemText
               primary={entry.name}
               secondary={`${entry.calories} kcal · ${entry.protein}g protein · ${entry.carbs}g carbs`}
             />
+            <Stack direction="row">
+              <IconButton
+                edge="end"
+                aria-label={`Edit ${entry.name}`}
+                disabled={deletingId === entry.id}
+                onClick={() => onEdit(entry)}
+              >
+                <EditOutlineIcon />
+              </IconButton>
+              <IconButton
+                edge="end"
+                aria-label={`Delete ${entry.name}`}
+                disabled={deletingId === entry.id}
+                onClick={() => onDelete(entry.id)}
+              >
+                <DeleteOutlineIcon />
+              </IconButton>
+            </Stack>
           </ListItem>
         ))}
       </List>

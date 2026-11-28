@@ -1,26 +1,20 @@
 'use client';
 
 import type { MacroTotals } from '@branz/contracts';
-import {
-  Add as AddIcon,
-  AutoAwesome as AutoAwesomeIcon,
-  Remove as RemoveIcon,
-} from '@mui/icons-material';
+import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Alert,
-  Box,
   Button,
   ButtonGroup,
   Chip,
   CircularProgress,
   Divider,
-  IconButton,
-  InputAdornment,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { useState, type FormEvent } from 'react';
+import { SubmitEventHandler } from 'react';
+import { useState } from 'react';
 
 interface MacroFieldConfig {
   key: keyof MacroTotals;
@@ -134,28 +128,35 @@ export function MacroEditor({
     onMacrosChange({ ...macros, [key]: value });
   };
 
+  const scaleFrom = (source: MacroTotals, multiplier: number): MacroTotals => ({
+    calories: clamp(
+      source.calories * multiplier,
+      itemFields[0].min,
+      itemFields[0].max,
+    ),
+    protein: clamp(
+      source.protein * multiplier,
+      itemFields[1].min,
+      itemFields[1].max,
+    ),
+    carbs: clamp(
+      source.carbs * multiplier,
+      itemFields[2].min,
+      itemFields[2].max,
+    ),
+  });
+
   const scaleFromBaseline = (multiplier: number) => {
-    const source = baseline ?? macros;
-    onMacrosChange({
-      calories: clamp(
-        source.calories * multiplier,
-        itemFields[0].min,
-        itemFields[0].max,
-      ),
-      protein: clamp(
-        source.protein * multiplier,
-        itemFields[1].min,
-        itemFields[1].max,
-      ),
-      carbs: clamp(
-        source.carbs * multiplier,
-        itemFields[2].min,
-        itemFields[2].max,
-      ),
-    });
+    onMacrosChange(scaleFrom(baseline ?? macros, multiplier));
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const isScaleApplied = (multiplier: number) => {
+    if (!baseline) return false;
+    const scaled = scaleFrom(baseline, multiplier);
+    return itemFields.every((field) => macros[field.key] === scaled[field.key]);
+  };
+
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     onSubmitPrompt();
   };
@@ -195,31 +196,38 @@ export function MacroEditor({
       {rationale && <Alert severity="info">{rationale}</Alert>}
 
       <Divider />
-      <Stack spacing={1.5}>
-        {withScale && (
+
+      {withScale && (
+        <Stack direction="row">
+          <Typography variant="body2" sx={{ mr: 1, alignSelf: 'center' }}>
+            Scale portion
+          </Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-            {portionMultipliers.map((multiplier) => (
-              <Chip
-                key={multiplier.label}
-                label={multiplier.label}
-                variant="outlined"
-                size="small"
-                onClick={() => scaleFromBaseline(multiplier.value)}
-              />
-            ))}
+            {portionMultipliers.map((multiplier) => {
+              const selected = isScaleApplied(multiplier.value);
+              return (
+                <Chip
+                  key={multiplier.label}
+                  label={multiplier.label}
+                  size="small"
+                  color={selected ? 'primary' : 'default'}
+                  variant={selected ? 'filled' : 'outlined'}
+                  aria-pressed={selected}
+                  onClick={() => scaleFromBaseline(multiplier.value)}
+                />
+              );
+            })}
           </Stack>
-        )}
-        <Stack divider={<Divider />} spacing={1.5}>
-          {itemFields.map((field) => (
-            <ItemMacroField
-              key={field.key}
-              field={field}
-              value={macros[field.key]}
-              onChange={(value) => updateField(field.key, value)}
-            />
-          ))}
         </Stack>
-      </Stack>
+      )}
+      {itemFields.map((field) => (
+        <ItemMacroField
+          key={field.key}
+          field={field}
+          value={macros[field.key]}
+          onChange={(value) => updateField(field.key, value)}
+        />
+      ))}
 
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
