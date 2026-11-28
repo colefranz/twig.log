@@ -79,4 +79,57 @@ describe('FoodItemsService', () => {
       service.setFavorite(person, 'missing-id', true),
     ).rejects.toThrow(NotFoundException);
   });
+
+  it('pins an already-catalogued food without touching its log stats', async () => {
+    const existingItem = {
+      id: 'f1',
+      personId: person.id,
+      name: 'Banana',
+      normalizedName: 'banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+      isFavorite: false,
+      logCount: 7,
+      lastLoggedAt: new Date('2026-11-24T10:00:00Z'),
+      createdAt: new Date('2026-11-20T10:00:00Z'),
+    };
+    foodItemRepo.findOne.mockResolvedValue(existingItem);
+
+    const pinned = await service.pin(person, {
+      name: ' Banana ',
+      calories: 110,
+      protein: 1,
+      carbs: 28,
+    });
+
+    expect(pinned).toMatchObject({
+      id: 'f1',
+      isFavorite: true,
+      logCount: 7,
+      calories: 110,
+      name: 'Banana',
+    });
+  });
+
+  it('pins a never-logged food as a new favorite entry', async () => {
+    foodItemRepo.findOne.mockResolvedValue(null);
+
+    const pinned = await service.pin(person, {
+      name: 'Trail Mix',
+      calories: 300,
+      protein: 8,
+      carbs: 30,
+    });
+
+    expect(foodItemRepo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Trail Mix',
+        normalizedName: 'trail mix',
+        isFavorite: true,
+        logCount: 0,
+      }),
+    );
+    expect(pinned).toMatchObject({ name: 'Trail Mix', isFavorite: true });
+  });
 });

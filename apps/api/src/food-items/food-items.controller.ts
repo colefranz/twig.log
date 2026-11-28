@@ -5,11 +5,14 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import {
+  pinFoodItemSchema,
   toggleFavoriteSchema,
   type FoodItem,
+  type PinFoodItemInput,
   type ToggleFavoriteInput,
 } from '@branz/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
@@ -30,6 +33,14 @@ export class FoodItemsController {
   @Get('chips')
   findChips(@CurrentPerson() person: Person): Promise<FoodItem[]> {
     return this.foodItemsService.findChips(person);
+  }
+
+  @Put('pinned')
+  pin(
+    @CurrentPerson() person: Person,
+    @Body({ schema: pinFoodItemSchema }) body: PinFoodItemInput,
+  ): Promise<FoodItem> {
+    return this.foodItemsService.pin(person, body);
   }
 
   @Patch(':id/favorite')

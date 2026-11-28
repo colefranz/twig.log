@@ -3,6 +3,7 @@
 import type { FoodItem } from '@branz/contracts';
 import {
   ArrowBack as ArrowBackIcon,
+  Search as SearchIcon,
   Star as StarIcon,
   StarBorder as StarBorderIcon,
 } from '@mui/icons-material';
@@ -12,27 +13,42 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   CircularProgress,
   Container,
   Divider,
   IconButton,
+  InputAdornment,
   List,
   ListItem,
   ListItemText,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
+
+const PROTEIN_FILTER_THRESHOLD = 20;
+
+type CatalogFilter = 'pinned' | 'highProtein' | 'recipes';
+
+const CATALOG_FILTERS: { id: CatalogFilter; label: string }[] = [
+  { id: 'pinned', label: 'Pinned' },
+  { id: 'highProtein', label: `High protein (${PROTEIN_FILTER_THRESHOLD}g+)` },
+  { id: 'recipes', label: 'Recipes' },
+];
 
 export default function CatalogPage() {
   const router = useRouter();
   const user = useActiveUser();
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<CatalogFilter[]>([]);
 
   useEffect(() => {
     if (user === null) {
@@ -43,6 +59,12 @@ export default function CatalogPage() {
   const catalogQuery = useQuery({
     queryKey: ['foodCatalog', user],
     queryFn: () => mealsApi.getFoodCatalog(),
+    enabled: Boolean(user),
+  });
+
+  const recipesQuery = useQuery({
+    queryKey: ['recipes', user],
+    queryFn: () => mealsApi.getRecipes(),
     enabled: Boolean(user),
   });
 
@@ -57,9 +79,42 @@ export default function CatalogPage() {
     },
   });
 
+  const visibleItems = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const recipeNames = new Set(
+      (recipesQuery.data ?? []).map((recipe) =>
+        recipe.name.trim().toLowerCase(),
+      ),
+    );
+
+    return (catalogQuery.data ?? []).filter((item) => {
+      if (term && !item.name.toLowerCase().includes(term)) return false;
+      if (filters.includes('pinned') && !item.isFavorite) return false;
+      if (
+        filters.includes('highProtein') &&
+        item.protein < PROTEIN_FILTER_THRESHOLD
+      ) {
+        return false;
+      }
+      if (
+        filters.includes('recipes') &&
+        !recipeNames.has(item.name.trim().toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [catalogQuery.data, recipesQuery.data, search, filters]);
+
   if (!user) {
     return null;
   }
+
+  const toggleFilter = (id: CatalogFilter) => {
+    setFilters((prev) =>
+      prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id],
+    );
+  };
 
   const errorMessage =
     catalogQuery.error?.message ?? favoriteMutation.error?.message;
@@ -97,6 +152,41 @@ export default function CatalogPage() {
           </Typography>
         </Box>
 
+        <Stack spacing={2}>
+          <TextField
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search foods"
+            size="small"
+            fullWidth
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>
+            {CATALOG_FILTERS.map((filter) => {
+              const selected = filters.includes(filter.id);
+              return (
+                <Chip
+                  key={filter.id}
+                  label={filter.label}
+                  size="small"
+                  color={selected ? 'primary' : 'default'}
+                  variant={selected ? 'filled' : 'outlined'}
+                  onClick={() => toggleFilter(filter.id)}
+                />
+              );
+            })}
+          </Stack>
+        </Stack>
+
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
         {catalogQuery.isLoading ? (
@@ -106,9 +196,9 @@ export default function CatalogPage() {
         ) : (
           <Card variant="outlined">
             <CardContent>
-              {catalogQuery.data && catalogQuery.data.length > 0 ? (
+              {visibleItems.length > 0 ? (
                 <List disablePadding>
-                  {catalogQuery.data.map((item, index) => (
+                  {visibleItems.map((item, index) => (
                     <Box key={item.id}>
                       {index > 0 && <Divider />}
                       <ListItem
@@ -143,12 +233,23 @@ export default function CatalogPage() {
                       >
                         <ListItemText
                           primary={item.name}
-                          secondary={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
+                          secondary={[
+                            `${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C`,
+                            item.logCount > 0
+                              ? `Logged ${item.logCount}×`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         />
                       </ListItem>
                     </Box>
                   ))}
                 </List>
+              ) : (catalogQuery.data?.length ?? 0) > 0 ? (
+                <Typography variant="body2" color="text.secondary">
+                  No foods match that search or filter.
+                </Typography>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   Log meals to build your reusable food catalog.

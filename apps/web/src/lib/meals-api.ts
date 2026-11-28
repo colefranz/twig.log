@@ -1,4 +1,5 @@
 import type {
+  CreateMealEntryInput,
   CreatePersonInput,
   CreateRecipeInput,
   DailyMealsResponse,
@@ -6,11 +7,13 @@ import type {
   ImageAttachment,
   MealEntry,
   PersonSummary,
+  PinFoodItemInput,
   QuickLogFoodItemInput,
   Recipe,
   RecommendedTargetsResponse,
   RecommendTargetsInput,
   SuggestionsResponse,
+  UpdateMealEntryInput,
   UpdateRecipeInput,
   UpdateTargetsInput,
 } from '@branz/contracts';
@@ -102,6 +105,27 @@ export const mealsApi = {
   deleteMeal(id: string): Promise<void> {
     return requestJson<void>(`/api/meals/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+    });
+  },
+
+  createMealEntry(input: CreateMealEntryInput): Promise<MealEntry> {
+    return requestJson<MealEntry>('/api/meals', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateMealEntry(id: string, input: UpdateMealEntryInput): Promise<MealEntry> {
+    return requestJson<MealEntry>(`/api/meals/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  },
+
+  pinFoodItem(input: PinFoodItemInput): Promise<FoodItem> {
+    return requestJson<FoodItem>('/api/food-items/pinned', {
+      method: 'PUT',
+      body: JSON.stringify(input),
     });
   },
 

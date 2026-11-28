@@ -17,8 +17,10 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  Snackbar,
   Stack,
   Typography,
+  type AlertColor,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -27,16 +29,30 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
+import { MealEntrySheet } from '@/components/MealEntrySheet';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
-import type { ImageAttachment } from '@branz/contracts';
+import type {
+  CreateMealEntryInput,
+  ImageAttachment,
+  MealEntry,
+  MealSuggestion,
+  PinFoodItemInput,
+  UpdateMealEntryInput,
+} from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
+
+interface Toast {
+  message: string;
+  severity?: AlertColor;
+  undo?: () => Promise<void> | void;
+}
 
 export default function TrackerPage() {
   const router = useRouter();
@@ -51,6 +67,8 @@ export default function TrackerPage() {
   >(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [inspecting, setInspecting] = useState<MealEntry | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
   const selectedDate = selectedDateOverride ?? today;
   const queryClient = useQueryClient();
 
@@ -72,6 +90,16 @@ export default function TrackerPage() {
     enabled: Boolean(user),
   });
 
+  /** One refresh path for anything that can move the day's totals or chips. */
+  const invalidateDay = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ['meals', user, selectedDate],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ['foodChips', user],
+    });
+  };
+
   const parseMutation = useMutation({
     mutationFn: ({
       rawText,
@@ -80,12 +108,17 @@ export default function TrackerPage() {
       rawText: string;
       images: ImageAttachment[];
     }) => mealsApi.parseMeals(selectedDate, rawText, images),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ['foodChips', user],
+    onSuccess: (entries) => {
+      invalidateDay();
+      if (entries.length === 0) return;
+      setToast({
+        message: `Logged ${entries.length} ${entries.length === 1 ? 'item' : 'items'}`,
+        undo: async () => {
+          await Promise.all(
+            entries.map((entry) => mealsApi.deleteMeal(entry.id)),
+          );
+          invalidateDay();
+        },
       });
     },
   });
@@ -94,21 +127,57 @@ export default function TrackerPage() {
     mutationFn: (foodItemId: string) =>
       mealsApi.quickLogFoodItem({ foodItemId, date: selectedDate }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ['foodChips', user],
-      });
+      invalidateDay();
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => mealsApi.deleteMeal(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+    mutationFn: (entry: MealEntry) => mealsApi.deleteMeal(entry.id),
+    onSuccess: (_result, entry) => {
+      invalidateDay();
+      setToast({
+        message: `Deleted “${entry.name}”`,
+        undo: async () => {
+          await mealsApi.createMealEntry({
+            date: entry.loggedDate,
+            name: entry.name,
+            calories: entry.calories,
+            protein: entry.protein,
+            carbs: entry.carbs,
+          });
+          invalidateDay();
+        },
       });
+    },
+  });
+
+  const createEntryMutation = useMutation({
+    mutationFn: (input: CreateMealEntryInput) =>
+      mealsApi.createMealEntry(input),
+  });
+
+  const updateEntryMutation = useMutation({
+    mutationFn: ({
+      entry,
+      patch,
+    }: {
+      entry: MealEntry;
+      patch: UpdateMealEntryInput;
+    }) => mealsApi.updateMealEntry(entry.id, patch),
+    onSuccess: () => {
+      setInspecting(null);
+      invalidateDay();
+      setToast({ message: 'Entry updated' });
+    },
+  });
+
+  const pinMutation = useMutation({
+    mutationFn: (food: PinFoodItemInput) => mealsApi.pinFoodItem(food),
+    onSuccess: (pinned) => {
+      setInspecting(null);
+      invalidateDay();
+      void queryClient.invalidateQueries({ queryKey: ['foodCatalog', user] });
+      setToast({ message: `“${pinned.name}” pinned to quick-add` });
     },
   });
 
@@ -136,11 +205,40 @@ export default function TrackerPage() {
     router.replace('/sign-in');
   };
 
+  const handleUndo = () => {
+    const undo = toast?.undo;
+    setToast(null);
+    if (undo) {
+      Promise.resolve(undo()).catch((error: Error) => {
+        setToast({ message: error.message, severity: 'error' });
+      });
+    }
+  };
+
+  const handleLogSuggestion = async (suggestion: MealSuggestion) => {
+    const entry = await createEntryMutation
+      .mutateAsync({ date: selectedDate, ...suggestion })
+      .catch(() => null);
+    if (!entry) return;
+
+    invalidateDay();
+    setToast({
+      message: `Logged “${entry.name}”`,
+      undo: async () => {
+        await mealsApi.deleteMeal(entry.id);
+        invalidateDay();
+      },
+    });
+  };
+
   const errorMessage =
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
     deleteMutation.error?.message ??
+    createEntryMutation.error?.message ??
+    updateEntryMutation.error?.message ??
+    pinMutation.error?.message ??
     deleteUserMutation.error?.message;
 
   return (
@@ -196,6 +294,7 @@ export default function TrackerPage() {
             selectedDate={selectedDate}
             onChangeDate={(nextDate) => {
               suggestMutation.reset();
+              setInspecting(null);
               setSelectedDateOverride(nextDate);
             }}
           />
@@ -235,9 +334,12 @@ export default function TrackerPage() {
             <DailyMealLog
               entries={mealsQuery.data.entries}
               deletingId={
-                deleteMutation.isPending ? deleteMutation.variables : undefined
+                deleteMutation.isPending
+                  ? deleteMutation.variables?.id
+                  : undefined
               }
-              onDelete={(id) => deleteMutation.mutate(id)}
+              onInspect={setInspecting}
+              onDelete={(entry) => deleteMutation.mutate(entry)}
             />
           </>
         ) : null}
@@ -248,8 +350,42 @@ export default function TrackerPage() {
           error={suggestMutation.error?.message}
           disabled={!selectedDate}
           onSuggest={() => suggestMutation.mutate()}
+          onLogSuggestion={handleLogSuggestion}
         />
       </Stack>
+
+      <MealEntrySheet
+        entry={inspecting}
+        isSaving={updateEntryMutation.isPending}
+        isPinning={pinMutation.isPending}
+        onClose={() => setInspecting(null)}
+        onSave={(entry, patch) => updateEntryMutation.mutate({ entry, patch })}
+        onPin={(food) => pinMutation.mutate(food)}
+      />
+
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={toast?.undo ? 8000 : 4000}
+        onClose={(_event, reason) => {
+          if (reason !== 'clickaway') setToast(null);
+        }}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          severity={toast?.severity ?? 'success'}
+          variant="filled"
+          onClose={() => setToast(null)}
+          action={
+            toast?.undo ? (
+              <Button color="inherit" size="small" onClick={handleUndo}>
+                Undo
+              </Button>
+            ) : undefined
+          }
+        >
+          {toast?.message}
+        </Alert>
+      </Snackbar>
 
       <Dialog
         open={confirmDeleteOpen}
