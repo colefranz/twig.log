@@ -9,9 +9,12 @@ import {
   type Part,
 } from '@google/genai';
 import {
+  recalculatedMacrosResponseSchema,
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
   type MacroTotals,
+  type RecalculateMacrosInput,
+  type RecalculatedMacrosResponse,
   type RecommendedTargetsResponse,
   type SuggestionsResponse,
 } from '@branz/contracts';
@@ -285,6 +288,55 @@ export class GeminiService {
           targetCalories: clamp(data.targetCalories, 800, 6000),
           targetProtein: clamp(data.targetProtein, 20, 500),
           targetCarbs: clamp(data.targetCarbs, 0, 800),
+          rationale: data.rationale.trim(),
+        });
+      },
+    });
+  }
+
+  async recalculateMacros(
+    input: RecalculateMacrosInput,
+  ): Promise<RecalculatedMacrosResponse> {
+    const { Type } = await import('@google/genai');
+
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, Math.round(value)));
+
+    return this.generate({
+      contents: [
+        `Food: ${input.item.name}`,
+        `Current estimate: ${input.item.calories} kcal, ${input.item.protein}g protein, ${input.item.carbs}g carbs.`,
+        `Requested changes: ${input.description}`,
+      ].join('\n\n'),
+      systemInstruction: [
+        'You are a nutrition tracking assistant.',
+        'Apply the requested changes to the current food estimate and return the full revised calories (kcal), protein (g), and carbs (g) as integers.',
+        'Return integer macros within realistic ranges: calories 0-6000, protein 0-500, carbs 0-800.',
+        'Include a concise 1-2 sentence rationale explaining the revision.',
+      ].join('\n\n'),
+      config: this.jsonObjectSchema({
+        type: Type.OBJECT,
+        properties: {
+          calories: { type: Type.INTEGER },
+          protein: { type: Type.INTEGER },
+          carbs: { type: Type.INTEGER },
+          rationale: { type: Type.STRING },
+        },
+        required: ['calories', 'protein', 'carbs', 'rationale'],
+      }),
+      parse: (raw) => {
+        const data = raw as {
+          calories: number;
+          protein: number;
+          carbs: number;
+          rationale: string;
+        };
+        return recalculatedMacrosResponseSchema.parse({
+          macros: {
+            calories: clamp(data.calories, 0, 6000),
+            protein: clamp(data.protein, 0, 500),
+            carbs: clamp(data.carbs, 0, 800),
+          },
           rationale: data.rationale.trim(),
         });
       },

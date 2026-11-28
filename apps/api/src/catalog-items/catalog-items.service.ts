@@ -1,6 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type CatalogItem as CatalogItemDto } from '@branz/contracts';
+import {
+  type CatalogItem as CatalogItemDto,
+  type CreateCatalogItemInput,
+  type UpdateCatalogItemInput,
+} from '@branz/contracts';
 import { In, Repository } from 'typeorm';
 import { CatalogItem } from '../entities/catalog-item.entity.js';
 import { type Person } from '../entities/person.entity.js';
@@ -48,6 +56,58 @@ export class CatalogItemsService {
       throw new NotFoundException(`CatalogItem ${id} not found`);
     }
     return item;
+  }
+
+  async create(
+    person: Person,
+    input: CreateCatalogItemInput,
+  ): Promise<CatalogItemDto> {
+    const normalizedName = normalizeItemName(input.name);
+    const existing = await this.catalogItemRepo.findOne({
+      where: { personId: person.id, normalizedName },
+    });
+    if (existing) {
+      throw new ConflictException(`CatalogItem "${input.name}" already exists`);
+    }
+
+    const item = this.catalogItemRepo.create({
+      personId: person.id,
+      name: input.name.trim(),
+      normalizedName,
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+      isFavorite: false,
+      logCount: 0,
+      lastLoggedAt: new Date(),
+    });
+    return this.toDto(await this.catalogItemRepo.save(item));
+  }
+
+  async update(
+    person: Person,
+    id: string,
+    input: UpdateCatalogItemInput,
+  ): Promise<CatalogItemDto> {
+    const item = await this.findOneOrThrow(person, id);
+    const normalizedName = normalizeItemName(input.name);
+    if (normalizedName !== item.normalizedName) {
+      const existing = await this.catalogItemRepo.findOne({
+        where: { personId: person.id, normalizedName },
+      });
+      if (existing) {
+        throw new ConflictException(
+          `CatalogItem "${input.name}" already exists`,
+        );
+      }
+    }
+
+    item.name = input.name.trim();
+    item.normalizedName = normalizedName;
+    item.calories = input.calories;
+    item.protein = input.protein;
+    item.carbs = input.carbs;
+    return this.toDto(await this.catalogItemRepo.save(item));
   }
 
   async recordLogEntries(

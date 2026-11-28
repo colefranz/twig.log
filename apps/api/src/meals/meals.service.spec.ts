@@ -17,6 +17,7 @@ describe('MealsService', () => {
 
   let logEntryRepo: {
     find: ReturnType<typeof vi.fn>;
+    findOne: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
@@ -35,6 +36,7 @@ describe('MealsService', () => {
   beforeEach(() => {
     logEntryRepo = {
       find: vi.fn(),
+      findOne: vi.fn(),
       create: vi.fn((data) => data),
       save: vi.fn(),
       delete: vi.fn(),
@@ -117,6 +119,62 @@ describe('MealsService', () => {
     expect(geminiService.parseMeals).toHaveBeenCalledWith('2 coffees', []);
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe('Coffee with cream (x2)');
+  });
+
+  it('creates a log entry for a date', async () => {
+    logEntryRepo.save.mockImplementation(async (entry) => ({
+      ...entry,
+      id: 'm-new',
+      createdAt: new Date('2026-11-24T12:00:00Z'),
+    }));
+
+    const entry = await service.createEntry(person, {
+      date: '2026-11-24',
+      name: 'Greek Yogurt',
+      calories: 150,
+      protein: 20,
+      carbs: 12,
+    });
+
+    expect(entry).toMatchObject({
+      id: 'm-new',
+      loggedDate: '2026-11-24',
+      name: 'Greek Yogurt',
+      calories: 150,
+      protein: 20,
+      carbs: 12,
+    });
+  });
+
+  it('updates an existing log entry', async () => {
+    const existing = {
+      id: 'm1',
+      personId: person.id,
+      loggedDate: '2026-11-24',
+      name: 'Banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+      createdAt: new Date('2026-11-24T12:00:00Z'),
+    };
+    logEntryRepo.findOne.mockResolvedValue(existing);
+    logEntryRepo.save.mockImplementation(async (entry) => entry);
+
+    const entry = await service.updateEntry(person, 'm1', {
+      name: 'Banana (large)',
+      calories: 120,
+      protein: 1,
+      carbs: 31,
+    });
+
+    expect(logEntryRepo.findOne).toHaveBeenCalledWith({
+      where: { id: 'm1', personId: person.id },
+    });
+    expect(entry).toMatchObject({
+      name: 'Banana (large)',
+      calories: 120,
+      carbs: 31,
+    });
   });
 
   it('throws NotFoundException when deleting missing entry', async () => {

@@ -26,13 +26,17 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
+import {
+  FoodEditorSheet,
+  type FoodEditorValue,
+} from '@/components/FoodEditorSheet';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
-import type { ImageAttachment } from '@branz/contracts';
+import type { ImageAttachment, LogEntry } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
@@ -51,6 +55,7 @@ export default function TrackerPage() {
   >(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
   const selectedDate = selectedDateOverride ?? today;
   const queryClient = useQueryClient();
 
@@ -112,6 +117,28 @@ export default function TrackerPage() {
     },
   });
 
+  const updateEntryMutation = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) =>
+      mealsApi.updateLogEntry(id, value),
+    onSuccess: () => {
+      setEditingEntry(null);
+      void queryClient.invalidateQueries({
+        queryKey: ['meals', user, selectedDate],
+      });
+    },
+  });
+
+  const logAsNewMutation = useMutation({
+    mutationFn: ({ date, value }: { date: string; value: FoodEditorValue }) =>
+      mealsApi.createLogEntry({ ...value, date }),
+    onSuccess: () => {
+      setEditingEntry(null);
+      void queryClient.invalidateQueries({
+        queryKey: ['meals', user, selectedDate],
+      });
+    },
+  });
+
   const suggestMutation = useMutation({
     mutationFn: () => mealsApi.suggestMeals(selectedDate),
   });
@@ -142,7 +169,6 @@ export default function TrackerPage() {
     quickLogMutation.error?.message ??
     deleteMutation.error?.message ??
     deleteUserMutation.error?.message;
-
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
@@ -239,6 +265,11 @@ export default function TrackerPage() {
               deletingId={
                 deleteMutation.isPending ? deleteMutation.variables : undefined
               }
+              onEdit={(entry) => {
+                updateEntryMutation.reset();
+                logAsNewMutation.reset();
+                setEditingEntry(entry);
+              }}
               onDelete={(id) => deleteMutation.mutate(id)}
             />
           </>
@@ -252,6 +283,28 @@ export default function TrackerPage() {
           onSuggest={() => suggestMutation.mutate()}
         />
       </Stack>
+
+      {editingEntry && (
+        <FoodEditorSheet
+          open
+          title="Edit meal"
+          item={editingEntry}
+          secondaryLabel="Log as new item"
+          isSaving={updateEntryMutation.isPending}
+          isSavingSecondary={logAsNewMutation.isPending}
+          error={
+            updateEntryMutation.error?.message ??
+            logAsNewMutation.error?.message
+          }
+          onClose={() => setEditingEntry(null)}
+          onSave={(value) =>
+            updateEntryMutation.mutate({ id: editingEntry.id, value })
+          }
+          onSaveSecondary={(value) =>
+            logAsNewMutation.mutate({ date: selectedDate, value })
+          }
+        />
+      )}
 
       <Dialog
         open={confirmDeleteOpen}

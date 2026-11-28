@@ -11,6 +11,14 @@ export const macroTotalsSchema = z.object({
 });
 export type MacroTotals = z.infer<typeof macroTotalsSchema>;
 
+export const macroEntrySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  calories: z.number().int().min(0).max(6000),
+  protein: z.number().int().min(0).max(500),
+  carbs: z.number().int().min(0).max(800),
+});
+export type MacroEntryInput = z.infer<typeof macroEntrySchema>;
+
 export const logEntrySchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
@@ -22,6 +30,14 @@ export const logEntrySchema = z.object({
   createdAt: z.string(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
+
+export const updateLogEntrySchema = macroEntrySchema;
+export type UpdateLogEntryInput = z.infer<typeof updateLogEntrySchema>;
+
+export const createLogEntrySchema = macroEntrySchema.extend({
+  date: dateParamSchema,
+});
+export type CreateLogEntryInput = z.infer<typeof createLogEntrySchema>;
 
 export const dailyMealsResponseSchema = z.object({
   entries: z.array(logEntrySchema),
@@ -104,6 +120,20 @@ export type RecommendedTargetsResponse = z.infer<
   typeof recommendedTargetsResponseSchema
 >;
 
+export const recalculateMacrosSchema = z.object({
+  item: macroEntrySchema,
+  description: z.string().trim().min(1).max(2000),
+});
+export type RecalculateMacrosInput = z.infer<typeof recalculateMacrosSchema>;
+
+export const recalculatedMacrosResponseSchema = z.object({
+  macros: macroTotalsSchema,
+  rationale: z.string(),
+});
+export type RecalculatedMacrosResponse = z.infer<
+  typeof recalculatedMacrosResponseSchema
+>;
+
 export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
@@ -116,6 +146,12 @@ export const catalogItemSchema = z.object({
   lastLoggedAt: z.string(),
 });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
+
+export const updateCatalogItemSchema = macroEntrySchema;
+export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemSchema>;
+
+export const createCatalogItemSchema = macroEntrySchema;
+export type CreateCatalogItemInput = z.infer<typeof createCatalogItemSchema>;
 
 export const quickLogCatalogItemSchema = z.object({
   catalogItemId: z.string().uuid(),

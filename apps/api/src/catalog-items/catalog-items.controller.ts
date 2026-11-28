@@ -5,12 +5,17 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common';
 import {
+  createCatalogItemSchema,
   toggleFavoriteSchema,
+  updateCatalogItemSchema,
   type CatalogItem,
+  type CreateCatalogItemInput,
   type ToggleFavoriteInput,
+  type UpdateCatalogItemInput,
 } from '@branz/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
@@ -32,6 +37,14 @@ export class CatalogItemsController {
     return this.catalogItemsService.findChips(person);
   }
 
+  @Post()
+  create(
+    @CurrentPerson() person: Person,
+    @Body({ schema: createCatalogItemSchema }) body: CreateCatalogItemInput,
+  ): Promise<CatalogItem> {
+    return this.catalogItemsService.create(person, body);
+  }
+
   @Patch(':id/favorite')
   setFavorite(
     @CurrentPerson() person: Person,
@@ -39,5 +52,14 @@ export class CatalogItemsController {
     @Body({ schema: toggleFavoriteSchema }) body: ToggleFavoriteInput,
   ): Promise<CatalogItem> {
     return this.catalogItemsService.setFavorite(person, id, body.isFavorite);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentPerson() person: Person,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: updateCatalogItemSchema }) body: UpdateCatalogItemInput,
+  ): Promise<CatalogItem> {
+    return this.catalogItemsService.update(person, id, body);
   }
 }

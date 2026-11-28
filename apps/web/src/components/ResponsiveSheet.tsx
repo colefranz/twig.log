@@ -91,8 +91,8 @@ export function ResponsiveSheet({
           minHeight: 0,
           overflowY: 'auto',
           overscrollBehavior: 'contain',
-          px: 2,
-          pb: 2,
+          py: 2,
+          px: 4,
         }}
       >
         {loading ? <SheetSkeleton lines={skeletonLines} /> : children}

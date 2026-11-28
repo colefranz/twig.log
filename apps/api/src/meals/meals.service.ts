@@ -6,12 +6,14 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   dateParamSchema,
+  type CreateLogEntryInput,
   type DailyMealsResponse,
   type LogEntry as LogEntryDto,
   type MacroTotals,
   type ParseMealsInput,
   type QuickLogCatalogItemInput,
   type SuggestionsResponse,
+  type UpdateLogEntryInput,
 } from '@branz/contracts';
 import { Repository } from 'typeorm';
 import { CatalogItemsService } from '../catalog-items/catalog-items.service.js';
@@ -100,6 +102,40 @@ export class MealsService {
     const saved = await this.logEntryRepo.save(entry);
     await this.catalogItemsService.recordQuickLog(catalogItem);
     return this.toDto(saved);
+  }
+
+  async createEntry(
+    person: Person,
+    input: CreateLogEntryInput,
+  ): Promise<LogEntryDto> {
+    const loggedDate = this.validateDate(input.date);
+    const entry = this.logEntryRepo.create({
+      personId: person.id,
+      loggedDate,
+      name: input.name,
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+    });
+    return this.toDto(await this.logEntryRepo.save(entry));
+  }
+
+  async updateEntry(
+    person: Person,
+    id: string,
+    input: UpdateLogEntryInput,
+  ): Promise<LogEntryDto> {
+    const entry = await this.logEntryRepo.findOne({
+      where: { id, personId: person.id },
+    });
+    if (!entry) {
+      throw new NotFoundException(`LogEntry ${id} not found`);
+    }
+    entry.name = input.name;
+    entry.calories = input.calories;
+    entry.protein = input.protein;
+    entry.carbs = input.carbs;
+    return this.toDto(await this.logEntryRepo.save(entry));
   }
 
   async deleteEntry(person: Person, id: string): Promise<void> {

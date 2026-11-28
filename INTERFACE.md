@@ -13,7 +13,7 @@ Primary daily logging view, guarded by `useActiveUser()` (redirects to `/sign-in
 - **Quick Log Input** ([QuickLogInput.tsx](./calories/apps/web/src/components/QuickLogInput.tsx)): Plain-text food input parsed by Gemini (`POST /api/meals/parse`) into structured meal entries.
 - **Quick-Add Chips** ([QuickAddChips.tsx](./calories/apps/web/src/components/QuickAddChips.tsx)): Up to 8 one-click chips prioritized by favorites, frequency, and recency (`GET /api/catalog-items/chips`). Clicking logs immediately (`POST /api/meals/quick-log`) without an LLM call. Includes a **Catalog** link to `/catalog`.
 - **Macro Summary** ([MacroSummaryCard.tsx](./calories/apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets, with a settings gear icon linking to `/preferences`.
-- **Daily Meal Log** ([DailyMealLog.tsx](./calories/apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item delete.
+- **Daily Meal Log** ([DailyMealLog.tsx](./calories/apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item edit and delete. Editing opens the **Food Editor Sheet** (`PATCH /api/meals/:id`) with **Log as new item** (`POST /api/meals`).
 - **Meal Suggestions** ([MealSuggestionsPanel.tsx](./calories/apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas (`POST /api/meals/suggest`) based on remaining daily macros.
 
 ### `/preferences` — User Preferences ([page.tsx](./calories/apps/web/src/app/preferences/page.tsx))
@@ -27,10 +27,11 @@ General user controls page with a back link to `/`.
 ### Shared Components
 
 - **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt, configurable submit label, and calorie/protein/carb sliders over a `MacroTotals` value. Specialized editors supply their own save actions.
+- **Food Editor Sheet** ([FoodEditorSheet.tsx](./calories/apps/web/src/components/FoodEditorSheet.tsx)): Shared editable food form rendered in `ResponsiveSheet` with name, macros, and an AI prompt (`POST /api/macros/recalculate`) that revises the sliders. Callers supply the primary save action and a secondary label for duplicate/log-anew behavior.
 
 ### `/catalog` — Food Catalog ([page.tsx](./calories/apps/web/src/app/catalog/page.tsx))
 
-Read-only list of canonical `CatalogItem`s elevated from logged meals (`GET /api/catalog-items`), showing locked-in macros and log counts. Users can star/unstar items (`PATCH /api/catalog-items/:id/favorite`) to pin them to Quick-Add Chips.
+List of canonical `CatalogItem`s elevated from logged meals (`GET /api/catalog-items`), showing locked-in macros and log counts. Users can star/unstar items (`PATCH /api/catalog-items/:id/favorite`) to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** (`PATCH /api/catalog-items/:id`) with **Save as duplicate** (`POST /api/catalog-items`).
 
 ### `/sign-in` — User Selection ([page.tsx](./calories/apps/web/src/app/sign-in/page.tsx))
 

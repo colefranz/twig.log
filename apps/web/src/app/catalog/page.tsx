@@ -3,6 +3,7 @@
 import type { CatalogItem } from '@branz/contracts';
 import {
   ArrowBack as ArrowBackIcon,
+  EditOutlined as EditOutlineIcon,
   Star as StarIcon,
   StarBorder as StarBorderIcon,
 } from '@mui/icons-material';
@@ -25,7 +26,11 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  FoodEditorSheet,
+  type FoodEditorValue,
+} from '@/components/FoodEditorSheet';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
 
@@ -33,6 +38,7 @@ export default function CatalogPage() {
   const router = useRouter();
   const user = useActiveUser();
   const queryClient = useQueryClient();
+  const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
 
   useEffect(() => {
     if (user === null) {
@@ -57,12 +63,36 @@ export default function CatalogPage() {
     },
   });
 
+  const updateItemMutation = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) =>
+      mealsApi.updateCatalogItem(id, value),
+    onSuccess: (updated) => {
+      setEditingItem(null);
+      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
+        prev?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+    },
+  });
+
+  const duplicateItemMutation = useMutation({
+    mutationFn: (value: FoodEditorValue) => mealsApi.createCatalogItem(value),
+    onSuccess: () => {
+      setEditingItem(null);
+      void queryClient.invalidateQueries({ queryKey: ['catalog', user] });
+      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+    },
+  });
+
   if (!user) {
     return null;
   }
 
   const errorMessage =
-    catalogQuery.error?.message ?? favoriteMutation.error?.message;
+    catalogQuery.error?.message ??
+    favoriteMutation.error?.message ??
+    updateItemMutation.error?.message ??
+    duplicateItemMutation.error?.message;
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -114,31 +144,44 @@ export default function CatalogPage() {
                       <ListItem
                         disableGutters
                         secondaryAction={
-                          <IconButton
-                            edge="end"
-                            aria-label={
-                              item.isFavorite
-                                ? `Unpin ${item.name}`
-                                : `Pin ${item.name}`
-                            }
-                            color={item.isFavorite ? 'primary' : 'default'}
-                            disabled={
-                              favoriteMutation.isPending &&
-                              favoriteMutation.variables.id === item.id
-                            }
-                            onClick={() =>
-                              favoriteMutation.mutate({
-                                id: item.id,
-                                isFavorite: !item.isFavorite,
-                              })
-                            }
-                          >
-                            {item.isFavorite ? (
-                              <StarIcon />
-                            ) : (
-                              <StarBorderIcon />
-                            )}
-                          </IconButton>
+                          <Stack direction="row" spacing={0.5}>
+                            <IconButton
+                              edge="end"
+                              aria-label={`Edit ${item.name}`}
+                              onClick={() => {
+                                updateItemMutation.reset();
+                                duplicateItemMutation.reset();
+                                setEditingItem(item);
+                              }}
+                            >
+                              <EditOutlineIcon />
+                            </IconButton>
+                            <IconButton
+                              edge="end"
+                              aria-label={
+                                item.isFavorite
+                                  ? `Unpin ${item.name}`
+                                  : `Pin ${item.name}`
+                              }
+                              color={item.isFavorite ? 'primary' : 'default'}
+                              disabled={
+                                favoriteMutation.isPending &&
+                                favoriteMutation.variables.id === item.id
+                              }
+                              onClick={() =>
+                                favoriteMutation.mutate({
+                                  id: item.id,
+                                  isFavorite: !item.isFavorite,
+                                })
+                              }
+                            >
+                              {item.isFavorite ? (
+                                <StarIcon />
+                              ) : (
+                                <StarBorderIcon />
+                              )}
+                            </IconButton>
+                          </Stack>
                         }
                       >
                         <ListItemText
@@ -158,6 +201,34 @@ export default function CatalogPage() {
           </Card>
         )}
       </Stack>
+
+      {editingItem && (
+        <FoodEditorSheet
+          open
+          title="Edit catalog item"
+          item={editingItem}
+          secondaryLabel="Save as duplicate"
+          isSaving={updateItemMutation.isPending}
+          isSavingSecondary={duplicateItemMutation.isPending}
+          error={
+            updateItemMutation.error?.message ??
+            duplicateItemMutation.error?.message
+          }
+          onClose={() => setEditingItem(null)}
+          onSave={(value) =>
+            updateItemMutation.mutate({ id: editingItem.id, value })
+          }
+          onSaveSecondary={(value) =>
+            duplicateItemMutation.mutate({
+              ...value,
+              name:
+                value.name.toLowerCase() === editingItem.name.toLowerCase()
+                  ? `${editingItem.name} (copy)`
+                  : value.name,
+            })
+          }
+        />
+      )}
     </Container>
   );
 }

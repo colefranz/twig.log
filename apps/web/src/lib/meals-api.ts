@@ -1,14 +1,20 @@
 import type {
   CatalogItem,
+  CreateCatalogItemInput,
+  CreateLogEntryInput,
   CreatePersonInput,
   DailyMealsResponse,
   ImageAttachment,
   LogEntry,
   PersonSummary,
   QuickLogCatalogItemInput,
+  RecalculatedMacrosResponse,
+  RecalculateMacrosInput,
   RecommendedTargetsResponse,
   RecommendTargetsInput,
   SuggestionsResponse,
+  UpdateCatalogItemInput,
+  UpdateLogEntryInput,
   UpdateTargetsInput,
 } from '@branz/contracts';
 import { clearStoredUser, getStoredUser } from './auth';
@@ -73,6 +79,15 @@ export const mealsApi = {
     );
   },
 
+  recalculateMacros(
+    input: RecalculateMacrosInput,
+  ): Promise<RecalculatedMacrosResponse> {
+    return requestJson<RecalculatedMacrosResponse>('/api/macros/recalculate', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
   deleteCurrentUser(): Promise<void> {
     return requestJson<void>('/api/users/me', {
       method: 'DELETE',
@@ -99,6 +114,20 @@ export const mealsApi = {
   deleteLogEntry(id: string): Promise<void> {
     return requestJson<void>(`/api/meals/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+    });
+  },
+
+  createLogEntry(input: CreateLogEntryInput): Promise<LogEntry> {
+    return requestJson<LogEntry>('/api/meals', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateLogEntry(id: string, input: UpdateLogEntryInput): Promise<LogEntry> {
+    return requestJson<LogEntry>(`/api/meals/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
     });
   },
 
@@ -130,6 +159,26 @@ export const mealsApi = {
       {
         method: 'PATCH',
         body: JSON.stringify({ isFavorite }),
+      },
+    );
+  },
+
+  createCatalogItem(input: CreateCatalogItemInput): Promise<CatalogItem> {
+    return requestJson<CatalogItem>('/api/catalog-items', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  updateCatalogItem(
+    id: string,
+    input: UpdateCatalogItemInput,
+  ): Promise<CatalogItem> {
+    return requestJson<CatalogItem>(
+      `/api/catalog-items/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(input),
       },
     );
   },

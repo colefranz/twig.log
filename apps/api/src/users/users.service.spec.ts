@@ -31,7 +31,7 @@ describe('UsersService', () => {
       targetProtein: 160,
       targetCarbs: 220,
       macroProfile: null,
-      mealEntries: [],
+      logEntries: [],
       createdAt: new Date(),
     } satisfies Person;
 
@@ -65,7 +65,7 @@ describe('UsersService', () => {
       targetProtein: 160,
       targetCarbs: 220,
       macroProfile: null,
-      mealEntries: [],
+      logEntries: [],
       createdAt: new Date(),
     } satisfies Person;
 

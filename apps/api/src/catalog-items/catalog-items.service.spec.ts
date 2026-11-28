@@ -72,6 +72,57 @@ describe('CatalogItemsService', () => {
     });
   });
 
+  it('creates a catalog item without logging it', async () => {
+    catalogItemRepo.findOne.mockResolvedValue(null);
+
+    const item = await service.create(person, {
+      name: ' Banana ',
+      calories: 110,
+      protein: 1,
+      carbs: 28,
+    });
+
+    expect(item).toMatchObject({
+      name: 'Banana',
+      calories: 110,
+      isFavorite: false,
+      logCount: 0,
+    });
+  });
+
+  it('updates a catalog item and its name key', async () => {
+    const existing = {
+      id: 'c1',
+      personId: person.id,
+      name: 'Banana',
+      normalizedName: 'banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+      isFavorite: false,
+      logCount: 3,
+      lastLoggedAt: new Date('2026-11-24T10:00:00Z'),
+      createdAt: new Date('2026-11-20T10:00:00Z'),
+    };
+    catalogItemRepo.findOne
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValueOnce(null);
+
+    const item = await service.update(person, 'c1', {
+      name: 'Banana (large)',
+      calories: 120,
+      protein: 1,
+      carbs: 31,
+    });
+
+    expect(item).toMatchObject({
+      name: 'Banana (large)',
+      calories: 120,
+      protein: 1,
+      carbs: 31,
+    });
+  });
+
   it('throws NotFoundException when toggling favorite on missing item', async () => {
     catalogItemRepo.findOne.mockResolvedValue(null);
     await expect(
