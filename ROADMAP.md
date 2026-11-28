@@ -81,18 +81,21 @@ We have established the core tracking loop, user management, and frictionless re
 
 ## NEXT: Phase Potato — Log Refinement, Trust & Input Flexibility
 
-**Product Goal:** Give users effortless control to inspect/fix agent mistakes, adjust portions, and log meals even faster using the shared responsive sheet pattern.
+**Product Goal:** improved UX around food items.
+**Instruction:** stop after each step (e.g. stop after 0.step1, stop after 0.step2, ...)
 
 ### Key Deliverables
 
-1. **Tap-to-Inspect, Portion Multiplier & Quick-Pin Sheet**
-   - Tapping any logged `MealEntry` card opens the shared `SwipeableDrawer`/`Dialog` to edit entry name, tweak individual macros, apply quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`), or toggle **"Pin as Quick-Add"** directly from the home feed without navigating to `/catalog`.
-2. **Snackbar Confirmation & Undo Safety Net**
-   - Display a non-blocking MUI `Snackbar` + `Alert` with a one-click **Undo** action whenever an entry is AI-logged or deleted, building confidence in fast multimodal/natural-language capture.
-3. **Contextual Suggestion Logging**
-   - Upgrade the "What should I eat next?" suggestion cards inside the overlay sheet so each recommended meal includes a direct **"Log This"** button, turning an agent suggestion into a `MealEntry` in one click.
-4. **Catalog Search & Filter Bar**
-   - Add search (`TextField` with `InputAdornment`) and filter `Chip`s (_Pinned_, _High Protein_, _Recipes_) to `/catalog` as logged food history grows.
+0. **Entity/module renaming + cleanup**
+   - Step 1: Remove "recipes" and all related code. It is in the way and unused.
+   - Step 2: FoodItem vs MealEntry is ambiguous. Renaming FoodItem -> CatalogItem, MealEntry -> LogEntry. WARNING: TypeOrm synchronize will drop existing data if handled incorrectly.
+1. **edit button on meal entries and food items**
+   - Context: Reusable UI based on existing user preferences where an api/LLM powered input can help with recalculation.
+   - Step 1 is making the interface generic where inputs are, as a starter: input placeholder, submit label, current macros (which if it isn't already, should be a reusable type we can pass around), and appropriate "handlers". To prepare for the next steps, the "save" button PROBABLY shouldnt be included in the reusable portion.
+   - Step 2 is reusing this interface to allow editing for both meal entries and food items. Those should be the same component, and the component is a specialized component that renders the basic version from step 1. Save options are "save" and "save as duplicate" for FoodItems and "save" and "log as new item" or something for meal entry.
+   - Step 3 is includes adding quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`) for the specialized component which automatically adjust the sliders.
+2. **Catalog Search & Filter Bar**
+   - Add search to to `/catalog` to improve filtering as logged food history grows.
 
 ---
 
