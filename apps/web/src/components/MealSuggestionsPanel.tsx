@@ -1,59 +1,98 @@
 'use client';
 
 import type { MealSuggestion } from '@branz/contracts';
-import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
-  Button,
-  CircularProgress,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+  AutoAwesome as AutoAwesomeIcon,
+  Refresh as RefreshIcon,
+} from '@mui/icons-material';
+import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
+import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 
 interface MealSuggestionsPanelProps {
   suggestions: MealSuggestion[];
   isPending: boolean;
+  error?: string;
+  /** Set while no date is selected. */
+  disabled?: boolean;
   onSuggest: () => void;
 }
 
 export function MealSuggestionsPanel({
   suggestions,
   isPending,
+  error,
+  disabled = false,
   onSuggest,
 }: MealSuggestionsPanelProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleOpen = () => {
+    setIsOpen(true);
+    onSuggest();
+  };
+
   return (
-    <Stack spacing={2}>
+    <>
       <Button
         variant="outlined"
-        startIcon={
-          isPending ? <CircularProgress size={16} /> : <AutoAwesomeIcon />
-        }
-        disabled={isPending}
-        onClick={onSuggest}
+        startIcon={<AutoAwesomeIcon />}
+        disabled={disabled || isPending}
+        onClick={handleOpen}
       >
         What else should I eat today?
       </Button>
 
-      {suggestions.length > 0 && (
-        <Paper variant="outlined" sx={{ p: 2 }}>
+      <ResponsiveSheet
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="What else should I eat today?"
+        subtitle="Picks that fit what you have left."
+        loading={isPending}
+        skeletonLines={3}
+        actions={
+          !isPending && !error ? (
+            <Button onClick={onSuggest} startIcon={<RefreshIcon />}>
+              Regenerate
+            </Button>
+          ) : undefined
+        }
+      >
+        {error ? (
+          <Alert
+            severity="error"
+            action={
+              <Button color="inherit" size="small" onClick={onSuggest}>
+                Retry
+              </Button>
+            }
+          >
+            {error}
+          </Alert>
+        ) : suggestions.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">
+            No suggestions came back. Try again.
+          </Typography>
+        ) : (
           <Stack spacing={1.5}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-              Suggested Meals
-            </Typography>
             {suggestions.map((item) => (
-              <Stack key={item.name} spacing={0.25}>
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {item.name} ({item.calories} kcal · {item.protein}g P ·{' '}
-                  {item.carbs}g C)
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {item.description}
-                </Typography>
-              </Stack>
+              <Paper key={item.name} variant="outlined" sx={{ p: 1.5 }}>
+                <Stack spacing={0.25}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {item.name}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {item.calories} kcal · {item.protein}g P · {item.carbs}g C
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {item.description}
+                  </Typography>
+                </Stack>
+              </Paper>
             ))}
           </Stack>
-        </Paper>
-      )}
-    </Stack>
+        )}
+      </ResponsiveSheet>
+    </>
   );
 }

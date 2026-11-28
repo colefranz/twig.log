@@ -141,7 +141,6 @@ export default function TrackerPage() {
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
     deleteMutation.error?.message ??
-    suggestMutation.error?.message ??
     deleteUserMutation.error?.message;
 
   return (
@@ -245,7 +244,9 @@ export default function TrackerPage() {
 
         <MealSuggestionsPanel
           suggestions={suggestMutation.data?.suggestions ?? []}
-          isPending={suggestMutation.isPending || !selectedDate}
+          isPending={suggestMutation.isPending}
+          error={suggestMutation.error?.message}
+          disabled={!selectedDate}
           onSuggest={() => suggestMutation.mutate()}
         />
       </Stack>

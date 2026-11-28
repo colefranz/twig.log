@@ -12,6 +12,7 @@ We have established the core tracking loop, user management, and frictionless re
 - **Recipe Management UI:** Create, edit, and delete saved `Recipe` definitions in `/preferences`.
 - **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 - **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
+- **Responsive Overlay Shell:** AI suggestions open in a bottom sheet on phones and a centered dialog on desktop, with skeleton feedback and a scroll position that survives dismissal.
 
 ---
 
@@ -27,18 +28,18 @@ We have established the core tracking loop, user management, and frictionless re
 
 ---
 
-## NEXT: Phase 3 — Responsive Overlay Shell & AI Suggestion UX
+## Phase 3: Responsive Overlay Shell & AI Suggestion UX — Completed
 
 **Product Goal:** Eliminate off-screen layout shifts and establish a reusable, mobile-first overlay primitive (`SwipeableDrawer` on mobile / `Dialog` on desktop) for AI outputs, entry inspection, and contextual interactions.
 
 ### Key Deliverables
 
-1. **Shared Responsive Overlay Component (`ResponsiveSheet` / `ActionDrawer`)**
-   - Build a unified wrapper around MUI `SwipeableDrawer` (`anchor="bottom"`, puller handle, rounded top corners on `< md` viewports) and `Dialog` (centered modal on `>= md` viewports).
-   - Standardize header, scrollable content area, loading `Skeleton` states, and dismiss/reset behavior so future inspect/edit flows share one consistent interaction model.
-2. **Upgrade "What Else Should I Eat Today?" to Overlay Presentation**
-   - Trigger the responsive sheet immediately on button tap so users get instant visual confirmation and `Skeleton` loading feedback without scrolling below the fold.
-   - Render the 3 meal suggestions cleanly inside the sheet while preserving the user's scroll position in the daily meal log.
+1. **Shared Responsive Overlay Component (`ResponsiveSheet`)** — Done (`apps/web/src/components/ResponsiveSheet.tsx`)
+   - MUI `SwipeableDrawer` (`anchor="bottom"`, puller handle, 16px top corners, `85dvh` cap) below `md`; centered `Dialog` from `md` up; one component, `useMediaQuery` picks the presentation.
+   - Owns header (title/subtitle/close), scrollable body (`overscroll-behavior: contain`), `Skeleton` loading swap, optional sticky footer, and dismissal (backdrop, Escape, swipe-down) with `aria-labelledby` wired from the title.
+2. **Upgrade "What Else Should I Eat Today?" to Overlay Presentation** — Done
+   - Button opens the sheet instantly with three skeleton rows, then swaps in the suggestions; failures render inline with Retry, successes get Regenerate.
+   - Dismissing restores the log's scroll position; changing day clears the previous result set.
 
 ---
 
@@ -78,7 +79,7 @@ We have established the core tracking loop, user management, and frictionless re
 
 ---
 
-## Phase Potato: Log Refinement, Trust & Input Flexibility
+## NEXT: Phase Potato — Log Refinement, Trust & Input Flexibility
 
 **Product Goal:** Give users effortless control to inspect/fix agent mistakes, adjust portions, and log meals even faster using the shared responsive sheet pattern.
 
