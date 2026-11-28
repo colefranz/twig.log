@@ -44,33 +44,35 @@ Plain-text calorie and macro tracker powered by Google Gemini. Log meals in natu
 
 ## Environment Variables
 
-All in `apps/api/.env` (copy from `.env.example`):
+One file for everything: `.env` at the repo root (copy from `.env.example`). Docker Compose interpolates it, and the API loads it directly via `ConfigModule` (`envFilePath` resolved from `apps/api/src`/`dist`, so it works regardless of cwd). Container environment variables from Compose take precedence over the file.
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `GEMINI_API_KEY` | Yes | Google Gemini API key |
-| `GEMINI_MODEL` | No | Primary model (default: `gemini-2.5-flash`) |
-| `GEMINI_BACKUP_MODEL` | No | Fallback model on primary failure |
-| `PORT` | No | API port (default: `3001`) |
-| `WEB_ORIGIN` | No | Allowed CORS origin |
+| Variable | Used by | Required | Description |
+|----------|---------|----------|-------------|
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_PORT` | compose | No | Local Postgres credentials and host port |
+| `DATABASE_URL` | api | Yes | Postgres connection string (`localhost` for dev; compose overrides) |
+| `GEMINI_API_KEY` | api | Yes | Google Gemini API key |
+| `GEMINI_MODEL` | api | No | Primary model (default: `gemini-2.5-flash`) |
+| `GEMINI_BACKUP_MODEL` | api | No | Fallback model on primary failure |
+| `PORT` | api | No | API listen port (default: `3001`) |
+| `API_PORT` / `WEB_PORT` | compose | No | Host ports published by compose |
+| `API_URL` | web | No | API base for rewrites/server fetches (default `http://localhost:3001`) |
 
-The web app reads `API_URL` (default `http://localhost:3001`) for the rewrite proxy target.
+The web app needs no env file in dev: `API_URL` defaults correctly, and Compose passes it explicitly (build arg + runtime) for the container.
 
 ## Quick Start (Dev)
 
 ```bash
 npm install
 docker compose up -d postgres
-cp apps/api/.env.example apps/api/.env
-# Set GEMINI_API_KEY in apps/api/.env
+cp .env.example .env
+# Set GEMINI_API_KEY in .env
 npm run dev                   # contracts + api (:3001) + web (:3000)
 ```
 
 Open `http://localhost:3000`. A default user and starter recipes are seeded automatically on first API startup.
 
 ## Production Locally
-docker compose up -d --build       
+docker compose up -d --build   # same root .env; .dockerignore keeps it out of images
 
 ## Production Build
 

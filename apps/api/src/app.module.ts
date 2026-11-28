@@ -13,10 +13,15 @@ import { OrdersModule } from './orders/orders.module.js';
 import { RecipesModule } from './recipes/recipes.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ConfigModule } from '@nestjs/config';
+import { resolve } from 'node:path';
+
+// Single source of truth for dev: the repo-root .env.
+// Resolved from this file so it works from src/ and dist/, regardless of cwd.
+const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: ROOT_ENV }),
     TypeOrmModule.forRoot({
       type: 'postgres',
       url:
