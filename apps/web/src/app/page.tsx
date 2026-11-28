@@ -73,8 +73,13 @@ export default function TrackerPage() {
   });
 
   const parseMutation = useMutation({
-    mutationFn: ({ rawText, images }: { rawText: string; images: ImageAttachment[] }) =>
-      mealsApi.parseMeals(selectedDate, rawText, images),
+    mutationFn: ({
+      rawText,
+      images,
+    }: {
+      rawText: string;
+      images: ImageAttachment[];
+    }) => mealsApi.parseMeals(selectedDate, rawText, images),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
@@ -199,7 +204,9 @@ export default function TrackerPage() {
 
         <QuickLogInput
           isPending={parseMutation.isPending || !selectedDate}
-          onSubmit={(rawText, images) => parseMutation.mutateAsync({ rawText, images })}
+          onSubmit={(rawText, images) =>
+            parseMutation.mutateAsync({ rawText, images })
+          }
         />
 
         {chipsQuery.data && (

@@ -26,7 +26,10 @@ interface StagedImage {
 
 async function compressImage(file: File): Promise<ImageAttachment> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(
+    1,
+    MAX_DIMENSION / Math.max(bitmap.width, bitmap.height),
+  );
   const w = Math.round(bitmap.width * scale);
   const h = Math.round(bitmap.height * scale);
 
@@ -35,7 +38,10 @@ async function compressImage(file: File): Promise<ImageAttachment> {
   ctx.drawImage(bitmap, 0, 0, w, h);
   bitmap.close();
 
-  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: JPEG_QUALITY });
+  const blob = await canvas.convertToBlob({
+    type: 'image/jpeg',
+    quality: JPEG_QUALITY,
+  });
   const buffer = await blob.arrayBuffer();
   const data = btoa(
     new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), ''),
@@ -53,7 +59,8 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
   const [staged, setStaged] = useState<StagedImage[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const canSubmit = (value.trim().length > 0 || staged.length > 0) && !isPending;
+  const canSubmit =
+    (value.trim().length > 0 || staged.length > 0) && !isPending;
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;

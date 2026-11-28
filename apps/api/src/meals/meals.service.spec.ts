@@ -127,14 +127,18 @@ describe('MealsService', () => {
       images: [],
     });
 
-    expect(geminiService.parseMeals).toHaveBeenCalledWith('2 coffees', [
-      {
-        id: 'r1',
-        personId: person.id,
-        name: 'Coffee',
-        ingredients: '2 tbsp cream',
-      },
-    ], []);
+    expect(geminiService.parseMeals).toHaveBeenCalledWith(
+      '2 coffees',
+      [
+        {
+          id: 'r1',
+          personId: person.id,
+          name: 'Coffee',
+          ingredients: '2 tbsp cream',
+        },
+      ],
+      [],
+    );
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe('Coffee with cream (x2)');
   });

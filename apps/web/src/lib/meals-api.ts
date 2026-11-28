@@ -88,7 +88,11 @@ export const mealsApi = {
     );
   },
 
-  parseMeals(date: string, rawText: string, images: ImageAttachment[] = []): Promise<MealEntry[]> {
+  parseMeals(
+    date: string,
+    rawText: string,
+    images: ImageAttachment[] = [],
+  ): Promise<MealEntry[]> {
     return requestJson<MealEntry[]>('/api/meals/parse', {
       method: 'POST',
       body: JSON.stringify({ date, rawText, images }),
