@@ -5,7 +5,11 @@
     "dev": "npm run build -w @branz/contracts && concurrently -n contracts,api,web \"npm run dev -w @branz/contracts\" \"npm run start:dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build -w @branz/contracts && npm run build -w api && npm run build -w web",
     "format": "prettier --write .",
-    "format:changed": "git diff --name-only --diff-filter=ACMR -z HEAD | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern && git ls-files -z --others --exclude-standard | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern"
+    "format:changed": "git diff --name-only --diff-filter=ACMR -z HEAD | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern && git ls-files -z --others --exclude-standard | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*": "prettier --write --ignore-unknown"
   },
   "workspaces": [
     "apps/*",
@@ -13,6 +17,8 @@
   ],
   "devDependencies": {
     "concurrently": "^10.0.7",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.2",
     "prettier": "^3.10.1"
   }
 }

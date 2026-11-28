@@ -12,8 +12,6 @@ We have established the core tracking loop, user management, and frictionless re
 - **Recipe Management UI:** Create, edit, and delete saved `Recipe` definitions in `/preferences`.
 - **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 - **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
-- **Single-Environment Config:** One root `.env` drives dev, Compose, and the API (via `ConfigModule` `envFilePath`); per-app env files and unused vars (`AUTH0_*`, `WEB_ORIGIN`) removed.
-- **Repo-Wide Formatting:** One root `.prettierrc` (single config for every workspace); `npm run format` formats the repo, `npm run format:changed` formats only files touched since `HEAD` (including untracked).
 
 ---
 
