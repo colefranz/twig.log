@@ -193,6 +193,7 @@ export default function CatalogPage() {
                           <EditOutlineIcon />
                         </IconButton>
                         <IconButton
+                          edge="end"
                           aria-label={
                             item.isFavorite
                               ? `Unpin ${item.name}`

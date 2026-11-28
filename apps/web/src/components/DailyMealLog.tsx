@@ -49,6 +49,7 @@ export function DailyMealLog({
                   <EditOutlineIcon />
                 </IconButton>
                 <IconButton
+                  edge="end"
                   aria-label={`Delete ${entry.name}`}
                   disabled={deletingId === entry.id}
                   onClick={() => onDelete(entry.id)}
