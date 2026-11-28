@@ -178,37 +178,38 @@ export function QuickLogInput({
           },
         }}
       >
-        <InputBase
-          fullWidth
-          multiline
-          minRows={2}
-          maxRows={6}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-          disabled={isPending}
-          placeholder={
-            chipAttachments.length > 0
-              ? 'Add a note, or send to log these'
-              : 'Enter what you ate or attach a photo...'
-          }
-          sx={{
-            px: 1.75,
-            pt: 1.5,
-            alignItems: 'flex-start',
-            '& .MuiInputBase-input': { p: 0 },
-          }}
-        />
-
         <Stack
           direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'flex-end', px: 1 }}
+          sx={{
+            alignItems: 'start',
+            px: 1,
+            pt: 1.5,
+          }}
         >
+          <InputBase
+            multiline
+            minRows={1}
+            maxRows={6}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void submit();
+              }
+            }}
+            disabled={isPending}
+            placeholder={
+              chipAttachments.length > 0
+                ? 'Add a note, or send to log these'
+                : 'Enter what you ate or attach a photo'
+            }
+            sx={{
+              flexGrow: 1,
+              alignItems: 'flex-start',
+              '& .MuiInputBase-input': { p: 0 },
+            }}
+          />
           {isPending ? (
             <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
           ) : (
@@ -239,7 +240,7 @@ export function QuickLogInput({
               gap: 1,
               flexWrap: 'wrap',
               alignItems: 'center',
-              px: 1.5,
+              px: 1,
               pt: 1,
             }}
           >
