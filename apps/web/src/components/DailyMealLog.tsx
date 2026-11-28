@@ -7,7 +7,6 @@ import {
   IconButton,
   List,
   ListItem,
-  ListItemButton,
   ListItemText,
   Typography,
 } from '@mui/material';
@@ -15,14 +14,12 @@ import {
 interface DailyMealLogProps {
   entries: MealEntry[];
   deletingId?: string;
-  onInspect: (entry: MealEntry) => void;
-  onDelete: (entry: MealEntry) => void;
+  onDelete: (id: string) => void;
 }
 
 export function DailyMealLog({
   entries,
   deletingId,
-  onInspect,
   onDelete,
 }: DailyMealLogProps) {
   if (entries.length === 0) {
@@ -41,28 +38,22 @@ export function DailyMealLog({
         {entries.map((entry, idx) => (
           <ListItem
             key={entry.id}
-            disablePadding
             divider={idx < entries.length - 1}
             secondaryAction={
               <IconButton
                 edge="end"
                 aria-label={`Delete ${entry.name}`}
                 disabled={deletingId === entry.id}
-                onClick={() => onDelete(entry)}
+                onClick={() => onDelete(entry.id)}
               >
                 <DeleteOutlineIcon />
               </IconButton>
             }
           >
-            <ListItemButton
-              onClick={() => onInspect(entry)}
-              sx={{ py: 1.5, pr: 7 }}
-            >
-              <ListItemText
-                primary={entry.name}
-                secondary={`${entry.calories} kcal · ${entry.protein}g protein · ${entry.carbs}g carbs`}
-              />
-            </ListItemButton>
+            <ListItemText
+              primary={entry.name}
+              secondary={`${entry.calories} kcal · ${entry.protein}g protein · ${entry.carbs}g carbs`}
+            />
           </ListItem>
         ))}
       </List>

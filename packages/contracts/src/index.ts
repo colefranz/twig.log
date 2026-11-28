@@ -52,34 +52,6 @@ export const suggestMealsSchema = z.object({
 });
 export type SuggestMealsInput = z.infer<typeof suggestMealsSchema>;
 
-const macroFields = {
-  calories: z.number().int().min(0).max(5000),
-  protein: z.number().int().min(0).max(500),
-  carbs: z.number().int().min(0).max(1000),
-};
-
-export const createMealEntrySchema = z.object({
-  date: dateParamSchema,
-  name: z.string().trim().min(1).max(200),
-  ...macroFields,
-});
-export type CreateMealEntryInput = z.infer<typeof createMealEntrySchema>;
-
-export const updateMealEntrySchema = z
-  .object({
-    name: z.string().trim().min(1).max(200).optional(),
-    calories: macroFields.calories.optional(),
-    protein: macroFields.protein.optional(),
-    carbs: macroFields.carbs.optional(),
-  })
-  .refine(
-    (value) => Object.values(value).some((field) => field !== undefined),
-    {
-      message: 'Provide at least one field to update',
-    },
-  );
-export type UpdateMealEntryInput = z.infer<typeof updateMealEntrySchema>;
-
 export const mealSuggestionSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -170,9 +142,3 @@ export const toggleFavoriteSchema = z.object({
   isFavorite: z.boolean(),
 });
 export type ToggleFavoriteInput = z.infer<typeof toggleFavoriteSchema>;
-
-export const pinFoodItemSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  ...macroFields,
-});
-export type PinFoodItemInput = z.infer<typeof pinFoodItemSchema>;

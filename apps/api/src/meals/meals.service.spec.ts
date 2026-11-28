@@ -18,7 +18,6 @@ describe('MealsService', () => {
 
   let mealRepo: {
     find: ReturnType<typeof vi.fn>;
-    findOne: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
@@ -38,7 +37,6 @@ describe('MealsService', () => {
   beforeEach(() => {
     mealRepo = {
       find: vi.fn(),
-      findOne: vi.fn(),
       create: vi.fn((data) => data),
       save: vi.fn(),
       delete: vi.fn(),
@@ -150,76 +148,6 @@ describe('MealsService', () => {
     await expect(service.deleteEntry(person, 'm-missing')).rejects.toThrow(
       NotFoundException,
     );
-  });
-
-  it('creates an entry from an explicit suggestion and records it in the catalog', async () => {
-    const now = new Date('2026-11-26T12:00:00Z');
-    mealRepo.save.mockImplementation(async (entry) => ({
-      ...entry,
-      id: 'm-new',
-      createdAt: now,
-    }));
-
-    const entry = await service.createEntry(person, {
-      date: '2026-11-26',
-      name: 'Greek Yogurt Bowl',
-      calories: 250,
-      protein: 25,
-      carbs: 20,
-    });
-
-    expect(entry).toMatchObject({
-      id: 'm-new',
-      loggedDate: '2026-11-26',
-      name: 'Greek Yogurt Bowl',
-      calories: 250,
-    });
-    expect(foodItemsService.recordLoggedMeals).toHaveBeenCalledWith(person, [
-      {
-        name: 'Greek Yogurt Bowl',
-        calories: 250,
-        protein: 25,
-        carbs: 20,
-      },
-    ]);
-  });
-
-  it('updates only the supplied fields of an owned entry', async () => {
-    const now = new Date('2026-11-26T12:00:00Z');
-    mealRepo.findOne.mockResolvedValue({
-      id: 'm1',
-      personId: person.id,
-      loggedDate: '2026-11-26',
-      name: 'Wrap',
-      calories: 340,
-      protein: 22,
-      carbs: 42,
-      createdAt: now,
-    });
-    mealRepo.save.mockImplementation(async (entry) => entry);
-
-    const updated = await service.updateEntry(person, 'm1', {
-      calories: 680,
-      protein: 44,
-      carbs: 84,
-    });
-
-    expect(updated).toMatchObject({
-      name: 'Wrap',
-      calories: 680,
-      protein: 44,
-      carbs: 84,
-    });
-    expect(mealRepo.findOne).toHaveBeenCalledWith({
-      where: { id: 'm1', personId: person.id },
-    });
-  });
-
-  it('throws NotFoundException when updating another person’s entry', async () => {
-    mealRepo.findOne.mockResolvedValue(null);
-    await expect(
-      service.updateEntry(person, 'm-other', { calories: 1 }),
-    ).rejects.toThrow(NotFoundException);
   });
 
   it('passes remaining macros to suggestMeals', async () => {

@@ -7,25 +7,20 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import {
-  createMealEntrySchema,
   parseMealsSchema,
   quickLogFoodItemSchema,
   suggestMealsSchema,
-  updateMealEntrySchema,
-  type CreateMealEntryInput,
   type DailyMealsResponse,
   type MealEntry,
   type ParseMealsInput,
   type QuickLogFoodItemInput,
   type SuggestMealsInput,
   type SuggestionsResponse,
-  type UpdateMealEntryInput,
 } from '@branz/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
@@ -43,23 +38,6 @@ export class MealsController {
     @Query('date') date?: string,
   ): Promise<DailyMealsResponse> {
     return this.mealsService.getDailyMeals(person, date);
-  }
-
-  @Post()
-  createMeal(
-    @CurrentPerson() person: Person,
-    @Body({ schema: createMealEntrySchema }) body: CreateMealEntryInput,
-  ): Promise<MealEntry> {
-    return this.mealsService.createEntry(person, body);
-  }
-
-  @Patch(':id')
-  updateMeal(
-    @CurrentPerson() person: Person,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body({ schema: updateMealEntrySchema }) body: UpdateMealEntryInput,
-  ): Promise<MealEntry> {
-    return this.mealsService.updateEntry(person, id, body);
   }
 
   @Post('parse')

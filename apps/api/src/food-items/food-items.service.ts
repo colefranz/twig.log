@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type FoodItem as FoodItemDto } from '@branz/contracts';
 import { In, Repository } from 'typeorm';
@@ -141,45 +137,6 @@ export class FoodItemsService {
     const item = await this.findOneOrThrow(person, id);
     item.isFavorite = isFavorite;
     const saved = await this.foodItemRepo.save(item);
-    return this.toDto(saved);
-  }
-
-  /**
-   * Make a food reachable from the quick-add chips, creating the canonical
-   * record if this person has never logged it. Existing log statistics are kept.
-   */
-  async pin(person: Person, input: CanonicalFoodInput): Promise<FoodItemDto> {
-    const normalizedName = normalizeFoodName(input.name);
-    if (!normalizedName) {
-      throw new BadRequestException('Food name cannot be blank');
-    }
-
-    const existing = await this.foodItemRepo.findOne({
-      where: { personId: person.id, normalizedName },
-    });
-
-    if (existing) {
-      existing.name = input.name.trim();
-      existing.calories = input.calories;
-      existing.protein = input.protein;
-      existing.carbs = input.carbs;
-      existing.isFavorite = true;
-      const saved = await this.foodItemRepo.save(existing);
-      return this.toDto(saved);
-    }
-
-    const created = this.foodItemRepo.create({
-      personId: person.id,
-      name: input.name.trim(),
-      normalizedName,
-      calories: input.calories,
-      protein: input.protein,
-      carbs: input.carbs,
-      isFavorite: true,
-      logCount: 0,
-      lastLoggedAt: new Date(),
-    });
-    const saved = await this.foodItemRepo.save(created);
     return this.toDto(saved);
   }
 }

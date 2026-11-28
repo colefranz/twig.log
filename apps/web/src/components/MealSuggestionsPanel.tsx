@@ -13,9 +13,9 @@ interface MealSuggestionsPanelProps {
   suggestions: MealSuggestion[];
   isPending: boolean;
   error?: string;
+  /** Set while no date is selected. */
   disabled?: boolean;
   onSuggest: () => void;
-  onLogSuggestion: (suggestion: MealSuggestion) => Promise<void>;
 }
 
 export function MealSuggestionsPanel({
@@ -24,24 +24,12 @@ export function MealSuggestionsPanel({
   error,
   disabled = false,
   onSuggest,
-  onLogSuggestion,
 }: MealSuggestionsPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [loggingName, setLoggingName] = useState<string | null>(null);
 
   const handleOpen = () => {
     setIsOpen(true);
     onSuggest();
-  };
-
-  const handleLog = async (suggestion: MealSuggestion) => {
-    setLoggingName(suggestion.name);
-    try {
-      await onLogSuggestion(suggestion);
-      setIsOpen(false);
-    } finally {
-      setLoggingName(null);
-    }
   };
 
   return (
@@ -89,7 +77,7 @@ export function MealSuggestionsPanel({
           <Stack spacing={1.5}>
             {suggestions.map((item) => (
               <Paper key={item.name} variant="outlined" sx={{ p: 1.5 }}>
-                <Stack spacing={0.5}>
+                <Stack spacing={0.25}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {item.name}
                   </Typography>
@@ -99,14 +87,6 @@ export function MealSuggestionsPanel({
                   <Typography variant="body2" color="text.secondary">
                     {item.description}
                   </Typography>
-                  <Button
-                    size="small"
-                    sx={{ alignSelf: 'flex-start' }}
-                    disabled={loggingName !== null}
-                    onClick={() => void handleLog(item)}
-                  >
-                    {loggingName === item.name ? 'Logging…' : 'Log This'}
-                  </Button>
                 </Stack>
               </Paper>
             ))}

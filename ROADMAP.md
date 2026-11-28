@@ -13,7 +13,6 @@ We have established the core tracking loop, user management, and frictionless re
 - **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 - **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
 - **Responsive Overlay Shell:** AI suggestions open in a bottom sheet on phones and a centered dialog on desktop, with skeleton feedback and a scroll position that survives dismissal.
-- **Trust & Refinement Loop:** Tap a logged entry to fix its name/macros, rescale the portion (`0.5×`–`2×`), or pin it as a quick-add chip; AI logs, deletes, and one-click suggestion logs all confirm through an undoable snackbar. `/catalog` filters by search, Pinned, High Protein, and Recipes.
 
 ---
 
@@ -80,24 +79,24 @@ We have established the core tracking loop, user management, and frictionless re
 
 ---
 
-## Phase Potato: Log Refinement, Trust & Input Flexibility — Completed
+## NEXT: Phase Potato — Log Refinement, Trust & Input Flexibility
 
 **Product Goal:** Give users effortless control to inspect/fix agent mistakes, adjust portions, and log meals even faster using the shared responsive sheet pattern.
 
 ### Key Deliverables
 
-1. **Tap-to-Inspect, Portion Multiplier & Quick-Pin Sheet** — Done (`MealEntrySheet`, `PATCH /api/meals/:id`, `PUT /api/food-items/pinned`)
-   - Tapping a logged `MealEntry` opens the shared sheet with editable name/macros, `0.5×/0.75×/1×/1.5×/2×` portion chips that rescale from the entry's original macros, and **Pin**, which upserts the dish as a favourite quick-add chip without leaving the feed.
-2. **Snackbar Confirmation & Undo Safety Net** — Done
-   - AI-logged batches and deletions raise a `Snackbar` + `Alert` with one-click **Undo**: undo of a log deletes the created entries, undo of a delete re-creates the entry from its snapshot (`POST /api/meals`).
-3. **Contextual Suggestion Logging** — Done
-   - Every suggestion card carries **Log This**, which persists the suggestion as a `MealEntry` for the selected day, closes the sheet, refreshes totals, and offers the same Undo.
-4. **Catalog Search & Filter Bar** — Done
-   - `/catalog` gains a debounce-free search field plus multi-select chips for _Pinned_, _High Protein (20g+)_, and _Recipes_ (name-matched against saved recipes), with a distinct empty state for "no matches" versus an empty catalog.
+1. **Tap-to-Inspect, Portion Multiplier & Quick-Pin Sheet**
+   - Tapping any logged `MealEntry` card opens the shared `SwipeableDrawer`/`Dialog` to edit entry name, tweak individual macros, apply quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`), or toggle **"Pin as Quick-Add"** directly from the home feed without navigating to `/catalog`.
+2. **Snackbar Confirmation & Undo Safety Net**
+   - Display a non-blocking MUI `Snackbar` + `Alert` with a one-click **Undo** action whenever an entry is AI-logged or deleted, building confidence in fast multimodal/natural-language capture.
+3. **Contextual Suggestion Logging**
+   - Upgrade the "What should I eat next?" suggestion cards inside the overlay sheet so each recommended meal includes a direct **"Log This"** button, turning an agent suggestion into a `MealEntry` in one click.
+4. **Catalog Search & Filter Bar**
+   - Add search (`TextField` with `InputAdornment`) and filter `Chip`s (_Pinned_, _High Protein_, _Recipes_) to `/catalog` as logged food history grows.
 
 ---
 
-## NEXT: Phase Vegetable — Historical Insights, Navigation Shell & Target Evolution
+## Phase Vegetable: Historical Insights, Navigation Shell & Target Evolution
 
 **Product Goal:** Help users spot consistency trends, scale top-level app navigation, and adapt their goals over time without corrupting past data.
 
