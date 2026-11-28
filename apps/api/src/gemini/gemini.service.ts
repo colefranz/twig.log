@@ -151,6 +151,7 @@ export class GeminiService {
         'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
         'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
         'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
+        'Sequential items that appear to be part of the same meal should be grouped together into one meal output.',
       ].join('\n\n'),
       config: this.jsonObjectSchema({
         type: Type.OBJECT,
