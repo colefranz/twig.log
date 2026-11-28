@@ -24,7 +24,7 @@ interface MacroRowProps {
   current: number;
   target: number;
   unit: string;
-  color: 'primary' | 'success' | 'warning';
+  color: 'primary' | 'success' | 'secondary';
 }
 
 function MacroRow({ label, current, target, unit, color }: MacroRowProps) {
@@ -40,12 +40,7 @@ function MacroRow({ label, current, target, unit, color }: MacroRowProps) {
           {current} / {target} {unit}
         </Typography>
       </Stack>
-      <LinearProgress
-        variant="determinate"
-        value={percentage}
-        color={color}
-        sx={{ height: 8, borderRadius: 4 }}
-      />
+      <LinearProgress variant="determinate" value={percentage} color={color} />
     </Box>
   );
 }
@@ -92,7 +87,7 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
             current={totals.carbs}
             target={targets.carbs}
             unit="g"
-            color="warning"
+            color="secondary"
           />
         </Stack>
       </CardContent>

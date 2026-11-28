@@ -35,7 +35,8 @@ export function MealSuggestionsPanel({
   return (
     <>
       <Button
-        variant="outlined"
+        variant="contained"
+        color="primary"
         startIcon={<AutoAwesomeIcon />}
         disabled={disabled || isPending}
         onClick={handleOpen}
