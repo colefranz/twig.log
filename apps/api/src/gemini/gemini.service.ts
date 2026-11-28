@@ -17,7 +17,7 @@ import {
 } from '@branz/contracts';
 import { z } from 'zod';
 import { type ImageAttachment } from '@branz/contracts';
-import { type MealEntry } from '../entities/meal-entry.entity.js';
+import { type LogEntry } from '../entities/log-entry.entity.js';
 
 // ── Schemas ──────────────────────────────────────────────────────────
 
@@ -175,7 +175,7 @@ export class GeminiService {
   }
 
   async suggestMeals(
-    entries: Pick<MealEntry, 'name' | 'calories' | 'protein' | 'carbs'>[],
+    entries: Pick<LogEntry, 'name' | 'calories' | 'protein' | 'carbs'>[],
     remaining: MacroTotals,
   ): Promise<SuggestionsResponse> {
     const { Type } = await import('@google/genai');

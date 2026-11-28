@@ -13,12 +13,12 @@ import {
 } from '@nestjs/common';
 import {
   parseMealsSchema,
-  quickLogFoodItemSchema,
+  quickLogCatalogItemSchema,
   suggestMealsSchema,
   type DailyMealsResponse,
-  type MealEntry,
+  type LogEntry,
   type ParseMealsInput,
-  type QuickLogFoodItemInput,
+  type QuickLogCatalogItemInput,
   type SuggestMealsInput,
   type SuggestionsResponse,
 } from '@branz/contracts';
@@ -44,21 +44,22 @@ export class MealsController {
   parseMeals(
     @CurrentPerson() person: Person,
     @Body({ schema: parseMealsSchema }) body: ParseMealsInput,
-  ): Promise<MealEntry[]> {
+  ): Promise<LogEntry[]> {
     return this.mealsService.parseAndLog(person, body);
   }
 
   @Post('quick-log')
   quickLog(
     @CurrentPerson() person: Person,
-    @Body({ schema: quickLogFoodItemSchema }) body: QuickLogFoodItemInput,
-  ): Promise<MealEntry> {
+    @Body({ schema: quickLogCatalogItemSchema })
+    body: QuickLogCatalogItemInput,
+  ): Promise<LogEntry> {
     return this.mealsService.quickLog(person, body);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  deleteMeal(
+  deleteLogEntry(
     @CurrentPerson() person: Person,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {

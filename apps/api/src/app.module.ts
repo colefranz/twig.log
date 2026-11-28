@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { FoodItem } from './entities/food-item.entity.js';
-import { MealEntry } from './entities/meal-entry.entity.js';
+import { CatalogItem } from './entities/catalog-item.entity.js';
+import { LogEntry } from './entities/log-entry.entity.js';
 import { Person } from './entities/person.entity.js';
-import { FoodItemsModule } from './food-items/food-items.module.js';
+import { CatalogItemsModule } from './catalog-items/catalog-items.module.js';
 import { GeminiModule } from './gemini/gemini.module.js';
 import { MealsModule } from './meals/meals.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -22,10 +22,10 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
       url:
         process.env.DATABASE_URL ??
         'postgresql://postgres:postgres@localhost:5432/calories',
-      entities: [Person, MealEntry, FoodItem],
+      entities: [Person, LogEntry, CatalogItem],
       synchronize: true,
     }),
-    FoodItemsModule,
+    CatalogItemsModule,
     GeminiModule,
     UsersModule,
     MealsModule,

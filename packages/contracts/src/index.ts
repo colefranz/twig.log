@@ -11,7 +11,7 @@ export const macroTotalsSchema = z.object({
 });
 export type MacroTotals = z.infer<typeof macroTotalsSchema>;
 
-export const mealEntrySchema = z.object({
+export const logEntrySchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   loggedDate: dateParamSchema,
@@ -21,10 +21,10 @@ export const mealEntrySchema = z.object({
   carbs: z.number().int(),
   createdAt: z.string(),
 });
-export type MealEntry = z.infer<typeof mealEntrySchema>;
+export type LogEntry = z.infer<typeof logEntrySchema>;
 
 export const dailyMealsResponseSchema = z.object({
-  entries: z.array(mealEntrySchema),
+  entries: z.array(logEntrySchema),
   totals: macroTotalsSchema,
   targets: macroTotalsSchema,
 });
@@ -104,7 +104,7 @@ export type RecommendedTargetsResponse = z.infer<
   typeof recommendedTargetsResponseSchema
 >;
 
-export const foodItemSchema = z.object({
+export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   name: z.string(),
@@ -115,13 +115,15 @@ export const foodItemSchema = z.object({
   logCount: z.number().int(),
   lastLoggedAt: z.string(),
 });
-export type FoodItem = z.infer<typeof foodItemSchema>;
+export type CatalogItem = z.infer<typeof catalogItemSchema>;
 
-export const quickLogFoodItemSchema = z.object({
-  foodItemId: z.string().uuid(),
+export const quickLogCatalogItemSchema = z.object({
+  catalogItemId: z.string().uuid(),
   date: dateParamSchema,
 });
-export type QuickLogFoodItemInput = z.infer<typeof quickLogFoodItemSchema>;
+export type QuickLogCatalogItemInput = z.infer<
+  typeof quickLogCatalogItemSchema
+>;
 
 export const toggleFavoriteSchema = z.object({
   isFavorite: z.boolean(),

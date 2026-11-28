@@ -1,11 +1,11 @@
 import type {
+  CatalogItem,
   CreatePersonInput,
   DailyMealsResponse,
-  FoodItem,
   ImageAttachment,
-  MealEntry,
+  LogEntry,
   PersonSummary,
-  QuickLogFoodItemInput,
+  QuickLogCatalogItemInput,
   RecommendedTargetsResponse,
   RecommendTargetsInput,
   SuggestionsResponse,
@@ -89,14 +89,14 @@ export const mealsApi = {
     date: string,
     rawText: string,
     images: ImageAttachment[] = [],
-  ): Promise<MealEntry[]> {
-    return requestJson<MealEntry[]>('/api/meals/parse', {
+  ): Promise<LogEntry[]> {
+    return requestJson<LogEntry[]>('/api/meals/parse', {
       method: 'POST',
       body: JSON.stringify({ date, rawText, images }),
     });
   },
 
-  deleteMeal(id: string): Promise<void> {
+  deleteLogEntry(id: string): Promise<void> {
     return requestJson<void>(`/api/meals/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
@@ -109,24 +109,24 @@ export const mealsApi = {
     });
   },
 
-  quickLogFoodItem(input: QuickLogFoodItemInput): Promise<MealEntry> {
-    return requestJson<MealEntry>('/api/meals/quick-log', {
+  quickLogCatalogItem(input: QuickLogCatalogItemInput): Promise<LogEntry> {
+    return requestJson<LogEntry>('/api/meals/quick-log', {
       method: 'POST',
       body: JSON.stringify(input),
     });
   },
 
-  getQuickAddChips(): Promise<FoodItem[]> {
-    return requestJson<FoodItem[]>('/api/food-items/chips');
+  getQuickAddChips(): Promise<CatalogItem[]> {
+    return requestJson<CatalogItem[]>('/api/catalog-items/chips');
   },
 
-  getFoodCatalog(): Promise<FoodItem[]> {
-    return requestJson<FoodItem[]>('/api/food-items');
+  getCatalog(): Promise<CatalogItem[]> {
+    return requestJson<CatalogItem[]>('/api/catalog-items');
   },
 
-  setFoodFavorite(id: string, isFavorite: boolean): Promise<FoodItem> {
-    return requestJson<FoodItem>(
-      `/api/food-items/${encodeURIComponent(id)}/favorite`,
+  setCatalogFavorite(id: string, isFavorite: boolean): Promise<CatalogItem> {
+    return requestJson<CatalogItem>(
+      `/api/catalog-items/${encodeURIComponent(id)}/favorite`,
       {
         method: 'PATCH',
         body: JSON.stringify({ isFavorite }),

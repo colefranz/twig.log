@@ -85,8 +85,8 @@ We have established the core tracking loop, user management, and frictionless re
 ### Key Deliverables
 
 0. **Entity/module renaming + cleanup**
-   - Step 1: Remove "recipes" and all related code. It is in the way and unused.
-   - Step 2: FoodItem vs MealEntry is ambiguous. Renaming FoodItem -> CatalogItem, MealEntry -> LogEntry. WARNING: TypeOrm synchronize will drop existing data if handled incorrectly.
+   - Step 1: Remove "recipes" and all related code. It is in the way and unused. --Completed
+   - Step 2: FoodItem vs MealEntry is ambiguous. Renaming FoodItem -> CatalogItem, MealEntry -> LogEntry. WARNING: TypeOrm synchronize will drop existing data if handled incorrectly. --Completed
 1. **edit button on meal entries and food items**
    - Context: Reusable UI based on existing user preferences where an api/LLM powered input can help with recalculation.
    - Step 1 is making the interface generic where inputs are, as a starter: input placeholder, submit label, current macros (which if it isn't already, should be a reusable type we can pass around), and appropriate "handlers". To prepare for the next steps, the "save" button PROBABLY shouldnt be included in the reusable portion.

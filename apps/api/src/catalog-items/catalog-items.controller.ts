@@ -9,27 +9,27 @@ import {
 } from '@nestjs/common';
 import {
   toggleFavoriteSchema,
-  type FoodItem,
+  type CatalogItem,
   type ToggleFavoriteInput,
 } from '@branz/contracts';
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
 import { type Person } from '../entities/person.entity.js';
-import { FoodItemsService } from './food-items.service.js';
+import { CatalogItemsService } from './catalog-items.service.js';
 
-@Controller('food-items')
+@Controller('catalog-items')
 @UseGuards(PersonGuard)
-export class FoodItemsController {
-  constructor(private readonly foodItemsService: FoodItemsService) {}
+export class CatalogItemsController {
+  constructor(private readonly catalogItemsService: CatalogItemsService) {}
 
   @Get()
-  findAll(@CurrentPerson() person: Person): Promise<FoodItem[]> {
-    return this.foodItemsService.findAll(person);
+  findAll(@CurrentPerson() person: Person): Promise<CatalogItem[]> {
+    return this.catalogItemsService.findAll(person);
   }
 
   @Get('chips')
-  findChips(@CurrentPerson() person: Person): Promise<FoodItem[]> {
-    return this.foodItemsService.findChips(person);
+  findChips(@CurrentPerson() person: Person): Promise<CatalogItem[]> {
+    return this.catalogItemsService.findChips(person);
   }
 
   @Patch(':id/favorite')
@@ -37,7 +37,7 @@ export class FoodItemsController {
     @CurrentPerson() person: Person,
     @Param('id', ParseUUIDPipe) id: string,
     @Body({ schema: toggleFavoriteSchema }) body: ToggleFavoriteInput,
-  ): Promise<FoodItem> {
-    return this.foodItemsService.setFavorite(person, id, body.isFavorite);
+  ): Promise<CatalogItem> {
+    return this.catalogItemsService.setFavorite(person, id, body.isFavorite);
   }
 }

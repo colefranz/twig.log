@@ -1,6 +1,6 @@
 'use client';
 
-import type { MealEntry } from '@branz/contracts';
+import type { LogEntry } from '@branz/contracts';
 import { DeleteOutlined as DeleteOutlineIcon } from '@mui/icons-material';
 import {
   Card,
@@ -12,7 +12,7 @@ import {
 } from '@mui/material';
 
 interface DailyMealLogProps {
-  entries: MealEntry[];
+  entries: LogEntry[];
   deletingId?: string;
   onDelete: (id: string) => void;
 }

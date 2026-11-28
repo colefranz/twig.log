@@ -1,52 +1,38 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { type FoodItem as FoodItemDto } from '@branz/contracts';
+import { type CatalogItem as CatalogItemDto } from '@branz/contracts';
 import { In, Repository } from 'typeorm';
-import { FoodItem } from '../entities/food-item.entity.js';
+import { CatalogItem } from '../entities/catalog-item.entity.js';
 import { type Person } from '../entities/person.entity.js';
 
-export interface CanonicalFoodInput {
+export interface CatalogItemInput {
   name: string;
   calories: number;
   protein: number;
   carbs: number;
 }
 
-function normalizeFoodName(name: string): string {
+function normalizeItemName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 @Injectable()
-export class FoodItemsService {
+export class CatalogItemsService {
   constructor(
-    @InjectRepository(FoodItem)
-    private readonly foodItemRepo: Repository<FoodItem>,
+    @InjectRepository(CatalogItem)
+    private readonly catalogItemRepo: Repository<CatalogItem>,
   ) {}
 
-  private toDto(item: FoodItem): FoodItemDto {
-    return {
-      id: item.id,
-      personId: item.personId,
-      name: item.name,
-      calories: item.calories,
-      protein: item.protein,
-      carbs: item.carbs,
-      isFavorite: item.isFavorite,
-      logCount: item.logCount,
-      lastLoggedAt: item.lastLoggedAt.toISOString(),
-    };
-  }
-
-  async findAll(person: Person): Promise<FoodItemDto[]> {
-    const items = await this.foodItemRepo.find({
+  async findAll(person: Person): Promise<CatalogItemDto[]> {
+    const items = await this.catalogItemRepo.find({
       where: { personId: person.id },
       order: { isFavorite: 'DESC', logCount: 'DESC', name: 'ASC' },
     });
     return items.map((item) => this.toDto(item));
   }
 
-  async findChips(person: Person, limit = 8): Promise<FoodItemDto[]> {
-    const items = await this.foodItemRepo.find({
+  async findChips(person: Person, limit = 8): Promise<CatalogItemDto[]> {
+    const items = await this.catalogItemRepo.find({
       where: { personId: person.id },
       order: { isFavorite: 'DESC', logCount: 'DESC', lastLoggedAt: 'DESC' },
       take: limit,
@@ -54,36 +40,30 @@ export class FoodItemsService {
     return items.map((item) => this.toDto(item));
   }
 
-  async findOneOrThrow(person: Person, id: string): Promise<FoodItem> {
-    const item = await this.foodItemRepo.findOne({
+  async findOneOrThrow(person: Person, id: string): Promise<CatalogItem> {
+    const item = await this.catalogItemRepo.findOne({
       where: { id, personId: person.id },
     });
     if (!item) {
-      throw new NotFoundException(`FoodItem ${id} not found`);
+      throw new NotFoundException(`CatalogItem ${id} not found`);
     }
     return item;
   }
 
-  async recordQuickLog(item: FoodItem): Promise<FoodItem> {
-    item.logCount += 1;
-    item.lastLoggedAt = new Date();
-    return this.foodItemRepo.save(item);
-  }
-
-  async recordLoggedMeals(
+  async recordLogEntries(
     person: Person,
-    items: CanonicalFoodInput[],
+    items: CatalogItemInput[],
   ): Promise<void> {
     if (items.length === 0) {
       return;
     }
 
     const now = new Date();
-    const byNormalized = new Map<string, CanonicalFoodInput>();
+    const byNormalized = new Map<string, CatalogItemInput>();
     const counts = new Map<string, number>();
 
     for (const item of items) {
-      const key = normalizeFoodName(item.name);
+      const key = normalizeItemName(item.name);
       if (!key) continue;
       if (!byNormalized.has(key)) {
         byNormalized.set(key, item);
@@ -96,12 +76,12 @@ export class FoodItemsService {
       return;
     }
 
-    const existing = await this.foodItemRepo.find({
+    const existing = await this.catalogItemRepo.find({
       where: { personId: person.id, normalizedName: In(keys) },
     });
     const existingByKey = new Map(existing.map((e) => [e.normalizedName, e]));
 
-    const toSave: FoodItem[] = [];
+    const toSave: CatalogItem[] = [];
     for (const [key, input] of byNormalized) {
       const increment = counts.get(key) ?? 1;
       const found = existingByKey.get(key);
@@ -111,7 +91,7 @@ export class FoodItemsService {
         toSave.push(found);
       } else {
         toSave.push(
-          this.foodItemRepo.create({
+          this.catalogItemRepo.create({
             personId: person.id,
             name: input.name.trim(),
             normalizedName: key,
@@ -126,17 +106,37 @@ export class FoodItemsService {
       }
     }
 
-    await this.foodItemRepo.save(toSave);
+    await this.catalogItemRepo.save(toSave);
+  }
+
+  async recordQuickLog(item: CatalogItem): Promise<CatalogItem> {
+    item.logCount += 1;
+    item.lastLoggedAt = new Date();
+    return this.catalogItemRepo.save(item);
   }
 
   async setFavorite(
     person: Person,
     id: string,
     isFavorite: boolean,
-  ): Promise<FoodItemDto> {
+  ): Promise<CatalogItemDto> {
     const item = await this.findOneOrThrow(person, id);
     item.isFavorite = isFavorite;
-    const saved = await this.foodItemRepo.save(item);
+    const saved = await this.catalogItemRepo.save(item);
     return this.toDto(saved);
+  }
+
+  private toDto(item: CatalogItem): CatalogItemDto {
+    return {
+      id: item.id,
+      personId: item.personId,
+      name: item.name,
+      calories: item.calories,
+      protein: item.protein,
+      carbs: item.carbs,
+      isFavorite: item.isFavorite,
+      logCount: item.logCount,
+      lastLoggedAt: item.lastLoggedAt.toISOString(),
+    };
   }
 }

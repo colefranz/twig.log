@@ -1,6 +1,6 @@
 'use client';
 
-import type { FoodItem } from '@branz/contracts';
+import type { CatalogItem } from '@branz/contracts';
 import {
   ArrowBack as ArrowBackIcon,
   Star as StarIcon,
@@ -41,19 +41,19 @@ export default function CatalogPage() {
   }, [user, router]);
 
   const catalogQuery = useQuery({
-    queryKey: ['foodCatalog', user],
-    queryFn: () => mealsApi.getFoodCatalog(),
+    queryKey: ['catalog', user],
+    queryFn: () => mealsApi.getCatalog(),
     enabled: Boolean(user),
   });
 
   const favoriteMutation = useMutation({
     mutationFn: ({ id, isFavorite }: { id: string; isFavorite: boolean }) =>
-      mealsApi.setFoodFavorite(id, isFavorite),
+      mealsApi.setCatalogFavorite(id, isFavorite),
     onSuccess: (updated) => {
-      queryClient.setQueryData<FoodItem[]>(['foodCatalog', user], (prev) =>
+      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
         prev?.map((item) => (item.id === updated.id ? updated : item)),
       );
-      void queryClient.invalidateQueries({ queryKey: ['foodChips', user] });
+      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
     },
   });
 

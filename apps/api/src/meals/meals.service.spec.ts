@@ -11,11 +11,11 @@ describe('MealsService', () => {
     targetProtein: 180,
     targetCarbs: 240,
     macroProfile: null,
-    mealEntries: [],
+    logEntries: [],
     createdAt: new Date(),
   } satisfies Person;
 
-  let mealRepo: {
+  let logEntryRepo: {
     find: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
@@ -25,15 +25,15 @@ describe('MealsService', () => {
     parseMeals: ReturnType<typeof vi.fn>;
     suggestMeals: ReturnType<typeof vi.fn>;
   };
-  let foodItemsService: {
-    recordLoggedMeals: ReturnType<typeof vi.fn>;
+  let catalogItemsService: {
+    recordLogEntries: ReturnType<typeof vi.fn>;
     findOneOrThrow: ReturnType<typeof vi.fn>;
     recordQuickLog: ReturnType<typeof vi.fn>;
   };
   let service: MealsService;
 
   beforeEach(() => {
-    mealRepo = {
+    logEntryRepo = {
       find: vi.fn(),
       create: vi.fn((data) => data),
       save: vi.fn(),
@@ -43,21 +43,21 @@ describe('MealsService', () => {
       parseMeals: vi.fn(),
       suggestMeals: vi.fn(),
     };
-    foodItemsService = {
-      recordLoggedMeals: vi.fn().mockResolvedValue(undefined),
+    catalogItemsService = {
+      recordLogEntries: vi.fn().mockResolvedValue(undefined),
       findOneOrThrow: vi.fn(),
       recordQuickLog: vi.fn(),
     };
     service = new MealsService(
-      mealRepo as never,
+      logEntryRepo as never,
       geminiService as never,
-      foodItemsService as never,
+      catalogItemsService as never,
     );
   });
 
   it('computes totals and returns targets for a date', async () => {
     const now = new Date('2026-11-24T12:00:00Z');
-    mealRepo.find.mockResolvedValue([
+    logEntryRepo.find.mockResolvedValue([
       {
         id: 'm1',
         personId: person.id,
@@ -95,7 +95,7 @@ describe('MealsService', () => {
     geminiService.parseMeals.mockResolvedValue([
       { name: 'Coffee with cream (x2)', calories: 100, protein: 1, carbs: 2 },
     ]);
-    mealRepo.save.mockResolvedValue([
+    logEntryRepo.save.mockResolvedValue([
       {
         id: 'm1',
         personId: person.id,
@@ -120,14 +120,14 @@ describe('MealsService', () => {
   });
 
   it('throws NotFoundException when deleting missing entry', async () => {
-    mealRepo.delete.mockResolvedValue({ affected: 0 });
+    logEntryRepo.delete.mockResolvedValue({ affected: 0 });
     await expect(service.deleteEntry(person, 'm-missing')).rejects.toThrow(
       NotFoundException,
     );
   });
 
   it('passes remaining macros to suggestMeals', async () => {
-    mealRepo.find.mockResolvedValue([
+    logEntryRepo.find.mockResolvedValue([
       {
         id: 'm1',
         personId: person.id,
@@ -160,10 +160,10 @@ describe('MealsService', () => {
     expect(res.suggestions).toHaveLength(1);
   });
 
-  it('quick-logs a FoodItem without calling Gemini', async () => {
+  it('quick-logs a catalog item without calling Gemini', async () => {
     const now = new Date('2026-11-25T12:00:00Z');
-    const foodItem = {
-      id: 'f1',
+    const catalogItem = {
+      id: 'c1',
       personId: person.id,
       name: 'Protein Shake',
       normalizedName: 'protein shake',
@@ -175,8 +175,8 @@ describe('MealsService', () => {
       lastLoggedAt: now,
       createdAt: now,
     };
-    foodItemsService.findOneOrThrow.mockResolvedValue(foodItem);
-    mealRepo.save.mockResolvedValue({
+    catalogItemsService.findOneOrThrow.mockResolvedValue(catalogItem);
+    logEntryRepo.save.mockResolvedValue({
       id: 'm-quick',
       personId: person.id,
       loggedDate: '2026-11-25',
@@ -188,12 +188,14 @@ describe('MealsService', () => {
     });
 
     const entry = await service.quickLog(person, {
-      foodItemId: 'f1',
+      catalogItemId: 'c1',
       date: '2026-11-25',
     });
 
     expect(geminiService.parseMeals).not.toHaveBeenCalled();
-    expect(foodItemsService.recordQuickLog).toHaveBeenCalledWith(foodItem);
+    expect(catalogItemsService.recordQuickLog).toHaveBeenCalledWith(
+      catalogItem,
+    );
     expect(entry.name).toBe('Protein Shake');
     expect(entry.calories).toBe(200);
   });

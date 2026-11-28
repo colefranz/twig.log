@@ -10,9 +10,9 @@ import {
 } from 'typeorm';
 import { Person } from './person.entity.js';
 
-@Entity('food_items')
+@Entity('catalog_items')
 @Index(['personId', 'normalizedName'], { unique: true })
-export class FoodItem {
+export class CatalogItem {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

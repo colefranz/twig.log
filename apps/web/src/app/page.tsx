@@ -67,7 +67,7 @@ export default function TrackerPage() {
   });
 
   const chipsQuery = useQuery({
-    queryKey: ['foodChips', user],
+    queryKey: ['catalogChips', user],
     queryFn: () => mealsApi.getQuickAddChips(),
     enabled: Boolean(user),
   });
@@ -85,26 +85,26 @@ export default function TrackerPage() {
         queryKey: ['meals', user, selectedDate],
       });
       void queryClient.invalidateQueries({
-        queryKey: ['foodChips', user],
+        queryKey: ['catalogChips', user],
       });
     },
   });
 
   const quickLogMutation = useMutation({
-    mutationFn: (foodItemId: string) =>
-      mealsApi.quickLogFoodItem({ foodItemId, date: selectedDate }),
+    mutationFn: (catalogItemId: string) =>
+      mealsApi.quickLogCatalogItem({ catalogItemId, date: selectedDate }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
       });
       void queryClient.invalidateQueries({
-        queryKey: ['foodChips', user],
+        queryKey: ['catalogChips', user],
       });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => mealsApi.deleteMeal(id),
+    mutationFn: (id: string) => mealsApi.deleteLogEntry(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
@@ -216,7 +216,9 @@ export default function TrackerPage() {
                 ? quickLogMutation.variables
                 : undefined
             }
-            onQuickAdd={(foodItemId) => quickLogMutation.mutate(foodItemId)}
+            onQuickAdd={(catalogItemId) =>
+              quickLogMutation.mutate(catalogItemId)
+            }
           />
         )}
 

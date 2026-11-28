@@ -9,15 +9,15 @@ import {
 } from 'typeorm';
 import { Person } from './person.entity.js';
 
-@Entity('meal_entries')
-export class MealEntry {
+@Entity('log_entries')
+export class LogEntry {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ type: 'uuid' })
   personId: string;
 
-  @ManyToOne(() => Person, (person) => person.mealEntries, {
+  @ManyToOne(() => Person, (person) => person.logEntries, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'personId' })

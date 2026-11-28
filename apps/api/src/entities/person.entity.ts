@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
-import { MealEntry } from './meal-entry.entity.js';
+import { LogEntry } from './log-entry.entity.js';
 
 @Entity('people')
 export class Person {
@@ -28,8 +28,8 @@ export class Person {
   @Column({ type: 'text', nullable: true })
   macroProfile: string | null;
 
-  @OneToMany(() => MealEntry, (entry) => entry.person)
-  mealEntries: Relation<MealEntry[]>;
+  @OneToMany(() => LogEntry, (entry) => entry.person)
+  logEntries: Relation<LogEntry[]>;
 
   @CreateDateColumn()
   createdAt: Date;

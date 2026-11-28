@@ -1,6 +1,6 @@
 'use client';
 
-import type { FoodItem } from '@branz/contracts';
+import type { CatalogItem } from '@branz/contracts';
 import {
   MenuBook as MenuBookIcon,
   Star as StarIcon,
@@ -9,9 +9,9 @@ import { Button, Chip, Stack, Typography } from '@mui/material';
 import Link from 'next/link';
 
 interface QuickAddChipsProps {
-  items: FoodItem[];
+  items: CatalogItem[];
   pendingId?: string;
-  onQuickAdd: (foodItemId: string) => void;
+  onQuickAdd: (catalogItemId: string) => void;
 }
 
 export function QuickAddChips({
