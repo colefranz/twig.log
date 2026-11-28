@@ -7,3 +7,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project structure
+
+```
+src/app           Routes: page.tsx (tracker), catalog/, preferences/, sign-in/
+                  Root layout, providers.tsx (query client + MUI theme), theme.ts, globals.css
+src/components    Tracker UI: daily log, macro summary, quick log, editors, sheets
+src/lib           api.ts (fetch wrapper), meals-api.ts, auth.ts (active user store)
+```
+
+`theme.ts` is the single MUI theme; `providers.tsx` mounts `ThemeProvider` and `CssBaseline`.

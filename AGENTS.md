@@ -5,6 +5,16 @@ Be terse. Be brief. Be succinct. Output code and essential commands only.
 Skip greetings, explanations, summaries, and conversational filler unless I explicitly ask "why" or "explain."
 Always follows coding best practicing for the given framework. Follow Fowler and Uncle Bob and critically avoid anything they would call an antipattern.
 
+## Project structure
+
+```
+apps/api             NestJS API (:3001): TypeORM + Gemini
+apps/web             Next.js 16 App Router (:3000): MUI 9 + TanStack Query
+packages/contracts   @branz/contracts: Zod schemas and types shared by both
+```
+
+`apps/web` proxies `/api/*` to `apps/api` through `next.config.ts` rewrites, so the browser never calls the API directly.
+
 ## Key development rules
 
 - **No implementation details in interface JSDoc.** Never mention downstream side effects, storage, caching, or state updates (e.g., "persisted", "saved to DB", "invalidates cache", "updates UI") in interface or prop comments.

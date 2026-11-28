@@ -27,7 +27,18 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+## Project structure
+
+```
+src/main.ts              Bootstraps the app and listens on PORT (3001)
+src/app.module.ts        Root module: config, TypeORM, feature modules
+src/<feature>/           Nest module + controller + service, tests beside them as *.spec.ts
+src/entities/            TypeORM entities: Person, LogEntry, CatalogItem
+src/gemini/              Gemini client, used server-side only
+src/database/seed.ts     Seed script (npm run seed -w api)
+```
+
+Vitest runs the tests (`npm test`, `npm run test:e2e`).
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
