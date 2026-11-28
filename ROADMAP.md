@@ -89,7 +89,7 @@ We have established the core tracking loop, user management, and frictionless re
    - Step 2: FoodItem vs MealEntry is ambiguous. Renaming FoodItem -> CatalogItem, MealEntry -> LogEntry. WARNING: TypeOrm synchronize will drop existing data if handled incorrectly. --Completed
 1. **edit button on meal entries and food items**
    - Context: Reusable UI based on existing user preferences where an api/LLM powered input can help with recalculation.
-   - Step 1 is making the interface generic where inputs are, as a starter: input placeholder, submit label, current macros (which if it isn't already, should be a reusable type we can pass around), and appropriate "handlers". To prepare for the next steps, the "save" button PROBABLY shouldnt be included in the reusable portion.
+   - Step 1 is making the interface generic where inputs are, as a starter: input placeholder, submit label, current macros (which if it isn't already, should be a reusable type we can pass around), and appropriate "handlers". To prepare for the next steps, the "save" button PROBABLY shouldnt be included in the reusable portion. --Completed
    - Step 2 is reusing this interface to allow editing for both meal entries and food items. Those should be the same component, and the component is a specialized component that renders the basic version from step 1. Save options are "save" and "save as duplicate" for FoodItems and "save" and "log as new item" or something for meal entry.
    - Step 3 is includes adding quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`) for the specialized component which automatically adjust the sliders.
 2. **Catalog Search & Filter Bar**
