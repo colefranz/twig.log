@@ -7,7 +7,6 @@ import {
   type Relation,
 } from 'typeorm';
 import { MealEntry } from './meal-entry.entity.js';
-import { Recipe } from './recipe.entity.js';
 
 @Entity('people')
 export class Person {
@@ -28,9 +27,6 @@ export class Person {
 
   @Column({ type: 'text', nullable: true })
   macroProfile: string | null;
-
-  @OneToMany(() => Recipe, (recipe) => recipe.person)
-  recipes: Relation<Recipe[]>;
 
   @OneToMany(() => MealEntry, (entry) => entry.person)
   mealEntries: Relation<MealEntry[]>;

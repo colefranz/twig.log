@@ -264,8 +264,8 @@ export default function TrackerPage() {
         <DialogTitle>Delete user</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Delete &ldquo;{user}&rdquo; and all of their logged meals and
-            recipes? This cannot be undone.
+            Delete &ldquo;{user}&rdquo; and all of their logged meals? This
+            cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

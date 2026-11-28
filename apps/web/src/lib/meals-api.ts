@@ -1,17 +1,14 @@
 import type {
   CreatePersonInput,
-  CreateRecipeInput,
   DailyMealsResponse,
   FoodItem,
   ImageAttachment,
   MealEntry,
   PersonSummary,
   QuickLogFoodItemInput,
-  Recipe,
   RecommendedTargetsResponse,
   RecommendTargetsInput,
   SuggestionsResponse,
-  UpdateRecipeInput,
   UpdateTargetsInput,
 } from '@branz/contracts';
 import { clearStoredUser, getStoredUser } from './auth';
@@ -135,29 +132,5 @@ export const mealsApi = {
         body: JSON.stringify({ isFavorite }),
       },
     );
-  },
-
-  getRecipes(): Promise<Recipe[]> {
-    return requestJson<Recipe[]>('/api/recipes');
-  },
-
-  createRecipe(input: CreateRecipeInput): Promise<Recipe> {
-    return requestJson<Recipe>('/api/recipes', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
-  },
-
-  updateRecipe(id: string, input: UpdateRecipeInput): Promise<Recipe> {
-    return requestJson<Recipe>(`/api/recipes/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    });
-  },
-
-  deleteRecipe(id: string): Promise<void> {
-    return requestJson<void>(`/api/recipes/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
   },
 };

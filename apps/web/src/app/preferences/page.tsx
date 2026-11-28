@@ -14,7 +14,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
-import { RecipesManager } from '@/components/RecipesManager';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
 
@@ -75,13 +74,7 @@ export default function PreferencesPage() {
             <CircularProgress />
           </Stack>
         ) : userQuery.data ? (
-          <>
-            <MacroTargetsEditor
-              key={userQuery.data.id}
-              person={userQuery.data}
-            />
-            <RecipesManager userName={user} />
-          </>
+          <MacroTargetsEditor key={userQuery.data.id} person={userQuery.data} />
         ) : null}
       </Stack>
     </Container>

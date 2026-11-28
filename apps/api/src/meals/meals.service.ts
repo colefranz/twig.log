@@ -18,14 +18,12 @@ import { MealEntry } from '../entities/meal-entry.entity.js';
 import { type Person } from '../entities/person.entity.js';
 import { FoodItemsService } from '../food-items/food-items.service.js';
 import { GeminiService } from '../gemini/gemini.service.js';
-import { RecipesService } from '../recipes/recipes.service.js';
 
 @Injectable()
 export class MealsService {
   constructor(
     @InjectRepository(MealEntry)
     private readonly mealRepo: Repository<MealEntry>,
-    private readonly recipesService: RecipesService,
     private readonly geminiService: GeminiService,
     private readonly foodItemsService: FoodItemsService,
   ) {}
@@ -88,10 +86,8 @@ export class MealsService {
     person: Person,
     input: ParseMealsInput,
   ): Promise<MealEntryDto[]> {
-    const recipes = await this.recipesService.findAll(person);
     const parsedItems = await this.geminiService.parseMeals(
       input.rawText,
-      recipes,
       input.images,
     );
 
@@ -151,13 +147,10 @@ export class MealsService {
     date: string,
   ): Promise<SuggestionsResponse> {
     const loggedDate = this.validateDate(date);
-    const [entries, recipes] = await Promise.all([
-      this.mealRepo.find({
-        where: { personId: person.id, loggedDate },
-        order: { createdAt: 'ASC' },
-      }),
-      this.recipesService.findAll(person),
-    ]);
+    const entries = await this.mealRepo.find({
+      where: { personId: person.id, loggedDate },
+      order: { createdAt: 'ASC' },
+    });
 
     const totals = this.sumTotals(entries);
     const remaining: MacroTotals = {
@@ -166,6 +159,6 @@ export class MealsService {
       carbs: Math.max(0, person.targetCarbs - totals.carbs),
     };
 
-    return this.geminiService.suggestMeals(entries, remaining, recipes);
+    return this.geminiService.suggestMeals(entries, remaining);
   }
 }

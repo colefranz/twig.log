@@ -66,18 +66,6 @@ export const suggestionsResponseSchema = z.object({
 });
 export type SuggestionsResponse = z.infer<typeof suggestionsResponseSchema>;
 
-export const createRecipeSchema = z.object({
-  name: z.string().trim().min(1).max(120),
-  ingredients: z.string().trim().min(1).max(2000),
-});
-export type CreateRecipeInput = z.infer<typeof createRecipeSchema>;
-
-export const recipeSchema = createRecipeSchema.extend({
-  id: z.string().uuid(),
-  personId: z.string().uuid(),
-});
-export type Recipe = z.infer<typeof recipeSchema>;
-
 export const createPersonSchema = z.object({
   name: z.string().trim().min(1).max(60),
 });
@@ -115,9 +103,6 @@ export const recommendedTargetsResponseSchema = z.object({
 export type RecommendedTargetsResponse = z.infer<
   typeof recommendedTargetsResponseSchema
 >;
-
-export const updateRecipeSchema = createRecipeSchema;
-export type UpdateRecipeInput = z.infer<typeof updateRecipeSchema>;
 
 export const foodItemSchema = z.object({
   id: z.string().uuid(),

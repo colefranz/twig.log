@@ -40,7 +40,7 @@ Plain-text calorie and macro tracker powered by Google Gemini. Log meals in natu
 
 - **Web → API:** Next.js proxies `/api/*` requests to the NestJS backend via `rewrites` in `next.config.ts`. No direct browser-to-API CORS needed.
 - **API → Gemini:** Server-side only. API key never exposed to the client.
-- **DB schema:** Managed by TypeORM `synchronize: true` — no migration files. Entities: `Person`, `MealEntry`, `Recipe`, `FoodItem`.
+- **DB schema:** Managed by TypeORM `synchronize: true` — no migration files. Entities: `Person`, `MealEntry`, `FoodItem`.
 
 ## Environment Variables
 
@@ -69,7 +69,7 @@ cp .env.example .env
 npm run dev                   # contracts + api (:3001) + web (:3000)
 ```
 
-Open `http://localhost:3000`. A default user and starter recipes are seeded automatically on first API startup.
+Open `http://localhost:3000`. A default user is seeded automatically on first API startup.
 
 ## Production Locally
 

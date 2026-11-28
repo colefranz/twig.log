@@ -11,7 +11,6 @@ describe('MealsService', () => {
     targetProtein: 180,
     targetCarbs: 240,
     macroProfile: null,
-    recipes: [],
     mealEntries: [],
     createdAt: new Date(),
   } satisfies Person;
@@ -22,7 +21,6 @@ describe('MealsService', () => {
     save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
-  let recipesService: { findAll: ReturnType<typeof vi.fn> };
   let geminiService: {
     parseMeals: ReturnType<typeof vi.fn>;
     suggestMeals: ReturnType<typeof vi.fn>;
@@ -41,16 +39,6 @@ describe('MealsService', () => {
       save: vi.fn(),
       delete: vi.fn(),
     };
-    recipesService = {
-      findAll: vi.fn().mockResolvedValue([
-        {
-          id: 'r1',
-          personId: person.id,
-          name: 'Coffee',
-          ingredients: '2 tbsp cream',
-        },
-      ]),
-    };
     geminiService = {
       parseMeals: vi.fn(),
       suggestMeals: vi.fn(),
@@ -62,7 +50,6 @@ describe('MealsService', () => {
     };
     service = new MealsService(
       mealRepo as never,
-      recipesService as never,
       geminiService as never,
       foodItemsService as never,
     );
@@ -103,7 +90,7 @@ describe('MealsService', () => {
     expect(result.entries).toHaveLength(2);
   });
 
-  it('parses raw text with recipes context and saves entries', async () => {
+  it('parses raw text into entries', async () => {
     const now = new Date('2026-11-24T12:00:00Z');
     geminiService.parseMeals.mockResolvedValue([
       { name: 'Coffee with cream (x2)', calories: 100, protein: 1, carbs: 2 },
@@ -127,18 +114,7 @@ describe('MealsService', () => {
       images: [],
     });
 
-    expect(geminiService.parseMeals).toHaveBeenCalledWith(
-      '2 coffees',
-      [
-        {
-          id: 'r1',
-          personId: person.id,
-          name: 'Coffee',
-          ingredients: '2 tbsp cream',
-        },
-      ],
-      [],
-    );
+    expect(geminiService.parseMeals).toHaveBeenCalledWith('2 coffees', []);
     expect(saved).toHaveLength(1);
     expect(saved[0].name).toBe('Coffee with cream (x2)');
   });
@@ -176,11 +152,11 @@ describe('MealsService', () => {
     });
 
     const res = await service.suggestMeals(person, '2026-11-24');
-    expect(geminiService.suggestMeals).toHaveBeenCalledWith(
-      expect.any(Array),
-      { calories: 1700, protein: 120, carbs: 170 },
-      expect.any(Array),
-    );
+    expect(geminiService.suggestMeals).toHaveBeenCalledWith(expect.any(Array), {
+      calories: 1700,
+      protein: 120,
+      carbs: 170,
+    });
     expect(res.suggestions).toHaveLength(1);
   });
 

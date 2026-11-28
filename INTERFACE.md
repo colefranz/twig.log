@@ -23,7 +23,6 @@ General user controls page with a back link to `/`.
 - **Daily Macro Targets** ([MacroTargetsEditor.tsx](file:///home/cole/calories/apps/web/src/components/MacroTargetsEditor.tsx)):
   - AI target assistant input (`POST /api/users/me/targets/recommend`) that auto-fills from and saves `Person.macroProfile`, then sets the sliders without auto-saving.
   - Manual sliders for Calories (`800–6000`), Protein (`20–500`), and Carbs (`0–800`) with an explicit **Save** button (`PATCH /api/users/me/targets`).
-- **Saved Recipes** ([RecipesManager.tsx](file:///home/cole/calories/apps/web/src/components/RecipesManager.tsx)): Create, edit, and delete custom `Recipe` definitions (`GET/POST /api/recipes`, `PATCH/DELETE /api/recipes/:id`) used as LLM context when parsing meals.
 
 ### `/catalog` — Food Catalog ([page.tsx](file:///home/cole/calories/apps/web/src/app/catalog/page.tsx))
 
