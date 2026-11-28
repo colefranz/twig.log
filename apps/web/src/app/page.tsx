@@ -41,6 +41,7 @@ import type { ImageAttachment, LogEntry } from '@branz/contracts';
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
+const MAX_STAGED_CHIPS = 5;
 
 export default function TrackerPage() {
   const router = useRouter();
@@ -56,6 +57,7 @@ export default function TrackerPage() {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
+  const [stagedChipIds, setStagedChipIds] = useState<string[]>([]);
   const selectedDate = selectedDateOverride ?? today;
   const queryClient = useQueryClient();
 
@@ -81,10 +83,12 @@ export default function TrackerPage() {
     mutationFn: ({
       rawText,
       images,
+      catalogItemIds,
     }: {
       rawText: string;
       images: ImageAttachment[];
-    }) => mealsApi.parseMeals(selectedDate, rawText, images),
+      catalogItemIds: string[];
+    }) => mealsApi.parseMeals(selectedDate, rawText, images, catalogItemIds),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
@@ -96,8 +100,8 @@ export default function TrackerPage() {
   });
 
   const quickLogMutation = useMutation({
-    mutationFn: (catalogItemId: string) =>
-      mealsApi.quickLogCatalogItem({ catalogItemId, date: selectedDate }),
+    mutationFn: (catalogItemIds: string[]) =>
+      mealsApi.quickLogCatalogItems({ catalogItemIds, date: selectedDate }),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ['meals', user, selectedDate],
@@ -161,6 +165,36 @@ export default function TrackerPage() {
     clearStoredUser();
     queryClient.clear();
     router.replace('/sign-in');
+  };
+
+  const stagedChips = (chipsQuery.data ?? []).filter((item) =>
+    stagedChipIds.includes(item.id),
+  );
+
+  const toggleChip = (catalogItemId: string) => {
+    setStagedChipIds((prev) => {
+      if (prev.includes(catalogItemId)) {
+        return prev.filter((id) => id !== catalogItemId);
+      }
+      return prev.length < MAX_STAGED_CHIPS ? [...prev, catalogItemId] : prev;
+    });
+  };
+
+  const handleSubmit = async (rawText: string, images: ImageAttachment[]) => {
+    if (
+      stagedChipIds.length > 0 &&
+      rawText.length === 0 &&
+      images.length === 0
+    ) {
+      await quickLogMutation.mutateAsync(stagedChipIds);
+    } else {
+      await parseMutation.mutateAsync({
+        rawText,
+        images,
+        catalogItemIds: stagedChipIds,
+      });
+    }
+    setStagedChipIds([]);
   };
 
   const errorMessage =
@@ -228,23 +262,26 @@ export default function TrackerPage() {
         )}
 
         <QuickLogInput
-          isPending={parseMutation.isPending || !selectedDate}
-          onSubmit={(rawText, images) =>
-            parseMutation.mutateAsync({ rawText, images })
+          chipAttachments={stagedChips}
+          isPending={
+            parseMutation.isPending ||
+            quickLogMutation.isPending ||
+            !selectedDate
           }
+          onRemoveChipAttachment={toggleChip}
+          onSubmit={handleSubmit}
         />
 
         {chipsQuery.data && (
           <QuickAddChips
             items={chipsQuery.data}
-            pendingId={
-              quickLogMutation.isPending
-                ? quickLogMutation.variables
-                : undefined
+            stagedIds={stagedChipIds}
+            disabled={
+              parseMutation.isPending ||
+              quickLogMutation.isPending ||
+              stagedChipIds.length >= MAX_STAGED_CHIPS
             }
-            onQuickAdd={(catalogItemId) =>
-              quickLogMutation.mutate(catalogItemId)
-            }
+            onSelect={toggleChip}
           />
         )}
 

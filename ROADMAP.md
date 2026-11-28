@@ -8,7 +8,7 @@ We have established the core tracking loop, user management, and frictionless re
 - **Plain-Text Agent Logging:** Natural language input that parses multi-item meals into structured log entries.
 - **Daily Meal Suggestions:** On-demand agent recommendations based on what has already been eaten that day and remaining macro targets.
 - **User & Target Management:** User selection/login flow, logout functionality, and a preferences view allowing users to manually edit or agent-generate their macro targets (with saved profile context).
-- **Reusable Food Catalog & Quick-Add Chips (`FoodItem`):** Logged meals are elevated into a canonical catalog (`/catalog`) with favorite pinning; top pinned/frequent items appear as one-click quick-add chips beneath the input on `/`.
+- **Reusable Food Catalog & Quick-Add Chips (`FoodItem`):** Logged meals are elevated into a canonical catalog (`/catalog`) with favorite pinning; top pinned/frequent items appear as quick-add chips beneath the input on `/`, which stage as attachments on the input so they can be logged alone or described in context ("had half of this").
 - **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 - **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
 - **Responsive Overlay Shell:** AI suggestions open in a bottom sheet on phones and a centered dialog on desktop, with skeleton feedback and a scroll position that survives dismissal.

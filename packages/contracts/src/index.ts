@@ -57,10 +57,15 @@ export const parseMealsSchema = z
     date: dateParamSchema,
     rawText: z.string().trim().max(2000).optional().default(''),
     images: z.array(imageAttachmentSchema).max(5).optional().default([]),
+    catalogItemIds: z.array(z.string().uuid()).max(5).optional().default([]),
   })
-  .refine((v) => v.rawText.length > 0 || v.images.length > 0, {
-    message: 'Provide text, images, or both',
-  });
+  .refine(
+    (v) =>
+      v.rawText.length > 0 ||
+      v.images.length > 0 ||
+      v.catalogItemIds.length > 0,
+    { message: 'Provide text, images, catalog items, or a combination' },
+  );
 export type ParseMealsInput = z.infer<typeof parseMealsSchema>;
 
 export const suggestMealsSchema = z.object({
@@ -153,12 +158,12 @@ export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemSchema>;
 export const createCatalogItemSchema = macroEntrySchema;
 export type CreateCatalogItemInput = z.infer<typeof createCatalogItemSchema>;
 
-export const quickLogCatalogItemSchema = z.object({
-  catalogItemId: z.string().uuid(),
+export const quickLogCatalogItemsSchema = z.object({
+  catalogItemIds: z.array(z.string().uuid()).min(1).max(5),
   date: dateParamSchema,
 });
-export type QuickLogCatalogItemInput = z.infer<
-  typeof quickLogCatalogItemSchema
+export type QuickLogCatalogItemsInput = z.infer<
+  typeof quickLogCatalogItemsSchema
 >;
 
 export const toggleFavoriteSchema = z.object({

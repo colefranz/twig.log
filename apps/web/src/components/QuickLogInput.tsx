@@ -8,14 +8,16 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
+  Chip,
   CircularProgress,
   IconButton,
-  InputAdornment,
+  InputBase,
   ListItemIcon,
   Menu,
   MenuItem,
-  TextField,
+  Stack,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import {
   useRef,
   useState,
@@ -23,14 +25,14 @@ import {
   type FormEvent,
   type MouseEvent,
 } from 'react';
-import type { ImageAttachment } from '@branz/contracts';
+import type { CatalogItem, ImageAttachment } from '@branz/contracts';
 import { usePlatform } from '@/hooks/usePlatform';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
 const MAX_IMAGES = 5;
 
-interface StagedImage {
+interface ImageAttachmentDraft {
   attachment: ImageAttachment;
   preview: string; // object URL for thumbnail
 }
@@ -61,14 +63,23 @@ async function compressImage(file: File): Promise<ImageAttachment> {
 }
 
 interface QuickLogInputProps {
+  chipAttachments: CatalogItem[];
   isPending: boolean;
+  onRemoveChipAttachment: (catalogItemId: string) => void;
   onSubmit: (rawText: string, images: ImageAttachment[]) => Promise<unknown>;
 }
 
-export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
+export function QuickLogInput({
+  chipAttachments,
+  isPending,
+  onRemoveChipAttachment,
+  onSubmit,
+}: QuickLogInputProps) {
   const platform = usePlatform();
   const [value, setValue] = useState('');
-  const [staged, setStaged] = useState<StagedImage[]>([]);
+  const [imageAttachments, setImageAttachments] = useState<
+    ImageAttachmentDraft[]
+  >([]);
   const [attachMenuAnchor, setAttachMenuAnchor] = useState<HTMLElement | null>(
     null,
   );
@@ -76,24 +87,27 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const canSubmit =
-    (value.trim().length > 0 || staged.length > 0) && !isPending;
+    (value.trim().length > 0 ||
+      imageAttachments.length > 0 ||
+      chipAttachments.length > 0) &&
+    !isPending;
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
-    const remaining = MAX_IMAGES - staged.length;
+    const remaining = MAX_IMAGES - imageAttachments.length;
     const toProcess = Array.from(files).slice(0, remaining);
     const results = await Promise.all(
       toProcess.map(async (f) => {
         const attachment = await compressImage(f);
         const preview = URL.createObjectURL(f);
-        return { attachment, preview } satisfies StagedImage;
+        return { attachment, preview } satisfies ImageAttachmentDraft;
       }),
     );
-    setStaged((prev) => [...prev, ...results]);
+    setImageAttachments((prev) => [...prev, ...results]);
   };
 
   const removeImage = (index: number) => {
-    setStaged((prev) => {
+    setImageAttachments((prev) => {
       URL.revokeObjectURL(prev[index].preview);
       return prev.filter((_, i) => i !== index);
     });
@@ -104,11 +118,11 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
     try {
       await onSubmit(
         value.trim(),
-        staged.map((s) => s.attachment),
+        imageAttachments.map((image) => image.attachment),
       );
       setValue('');
-      staged.forEach((s) => URL.revokeObjectURL(s.preview));
-      setStaged([]);
+      imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
+      setImageAttachments([]);
     } catch {
       // Keep input intact on error; parent displays the error alert.
     }
@@ -144,89 +158,137 @@ export function QuickLogInput({ isPending, onSubmit }: QuickLogInputProps) {
 
   return (
     <form onSubmit={handleSubmit}>
-      {staged.length > 0 && (
-        <Box sx={{ display: 'flex', gap: 1, mb: 1, flexWrap: 'wrap' }}>
-          {staged.map((img, i) => (
-            <Box
-              key={img.preview}
-              sx={{ position: 'relative', width: 64, height: 64 }}
-            >
-              <Box
-                component="img"
-                src={img.preview}
-                alt={`Attachment ${i + 1}`}
-                sx={{
-                  width: 64,
-                  height: 64,
-                  objectFit: 'cover',
-                  borderRadius: 1,
-                }}
-              />
-              <IconButton
-                size="small"
-                onClick={() => removeImage(i)}
-                sx={{
-                  position: 'absolute',
-                  top: -8,
-                  right: -8,
-                  bgcolor: 'background.paper',
-                  boxShadow: 1,
-                  p: 0.25,
-                }}
-              >
-                <CloseIcon sx={{ fontSize: 14 }} />
-              </IconButton>
-            </Box>
-          ))}
-        </Box>
-      )}
-
-      <TextField
-        fullWidth
-        multiline
-        minRows={2}
-        maxRows={6}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-        disabled={isPending}
-        placeholder="Enter what you ate or attach a photo..."
-        slotProps={{
-          input: {
-            endAdornment: (
-              <InputAdornment position="end">
-                {isPending ? (
-                  <CircularProgress size={20} />
-                ) : (
-                  <>
-                    <IconButton
-                      size="small"
-                      onClick={handleAttachClick}
-                      disabled={staged.length >= MAX_IMAGES}
-                    >
-                      <AddAPhotoIcon fontSize="small" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      onClick={submit}
-                      disabled={!canSubmit}
-                      color="primary"
-                      edge="end"
-                    >
-                      <SendIcon fontSize="small" />
-                    </IconButton>
-                  </>
-                )}
-              </InputAdornment>
-            ),
+      <Box
+        sx={{
+          pb: 1,
+          bgcolor: 'background.paper',
+          borderRadius: '16px',
+          border: '1px solid',
+          borderColor: 'divider',
+          boxShadow: '0 2px 10px rgba(24, 28, 26, 0.03)',
+          transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+          opacity: isPending ? 0.6 : 1,
+          '&:hover': {
+            borderColor: (theme) => alpha(theme.palette.primary.main, 0.5),
+          },
+          '&:focus-within': {
+            borderColor: 'primary.main',
+            boxShadow: (theme) =>
+              `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
           },
         }}
-      />
+      >
+        <InputBase
+          fullWidth
+          multiline
+          minRows={2}
+          maxRows={6}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          disabled={isPending}
+          placeholder={
+            chipAttachments.length > 0
+              ? 'Add a note, or send to log these'
+              : 'Enter what you ate or attach a photo...'
+          }
+          sx={{
+            px: 1.75,
+            pt: 1.5,
+            alignItems: 'flex-start',
+            '& .MuiInputBase-input': { p: 0 },
+          }}
+        />
+
+        <Stack
+          direction="row"
+          sx={{ alignItems: 'center', justifyContent: 'flex-end', px: 1 }}
+        >
+          {isPending ? (
+            <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
+          ) : (
+            <>
+              <IconButton
+                size="small"
+                onClick={handleAttachClick}
+                disabled={imageAttachments.length >= MAX_IMAGES}
+              >
+                <AddAPhotoIcon fontSize="small" />
+              </IconButton>
+              <IconButton
+                size="small"
+                onClick={submit}
+                disabled={!canSubmit}
+                color="primary"
+              >
+                <SendIcon fontSize="small" />
+              </IconButton>
+            </>
+          )}
+        </Stack>
+
+        {(chipAttachments.length > 0 || imageAttachments.length > 0) && (
+          <Box
+            sx={{
+              display: 'flex',
+              gap: 1,
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              px: 1.5,
+              pt: 1,
+            }}
+          >
+            {chipAttachments.map((item) => (
+              <Chip
+                key={item.id}
+                label={`${item.name} · ${item.calories}`}
+                color="primary"
+                size="small"
+                onDelete={
+                  isPending ? undefined : () => onRemoveChipAttachment(item.id)
+                }
+              />
+            ))}
+            {imageAttachments.map((img, i) => (
+              <Box
+                key={img.preview}
+                sx={{ position: 'relative', width: 64, height: 64 }}
+              >
+                <Box
+                  component="img"
+                  src={img.preview}
+                  alt={`Attachment ${i + 1}`}
+                  sx={{
+                    width: 64,
+                    height: 64,
+                    objectFit: 'cover',
+                    borderRadius: 1,
+                  }}
+                />
+                <IconButton
+                  size="small"
+                  onClick={() => removeImage(i)}
+                  sx={{
+                    position: 'absolute',
+                    top: -8,
+                    right: -8,
+                    bgcolor: 'background.paper',
+                    boxShadow: 1,
+                    p: 0.25,
+                  }}
+                >
+                  <CloseIcon sx={{ fontSize: 14 }} />
+                </IconButton>
+              </Box>
+            ))}
+          </Box>
+        )}
+      </Box>
 
       <Menu
         anchorEl={attachMenuAnchor}

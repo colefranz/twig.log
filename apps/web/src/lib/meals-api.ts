@@ -7,7 +7,7 @@ import type {
   ImageAttachment,
   LogEntry,
   PersonSummary,
-  QuickLogCatalogItemInput,
+  QuickLogCatalogItemsInput,
   RecalculatedMacrosResponse,
   RecalculateMacrosInput,
   RecommendedTargetsResponse,
@@ -104,10 +104,11 @@ export const mealsApi = {
     date: string,
     rawText: string,
     images: ImageAttachment[] = [],
+    catalogItemIds: string[] = [],
   ): Promise<LogEntry[]> {
     return requestJson<LogEntry[]>('/api/meals/parse', {
       method: 'POST',
-      body: JSON.stringify({ date, rawText, images }),
+      body: JSON.stringify({ date, rawText, images, catalogItemIds }),
     });
   },
 
@@ -138,8 +139,8 @@ export const mealsApi = {
     });
   },
 
-  quickLogCatalogItem(input: QuickLogCatalogItemInput): Promise<LogEntry> {
-    return requestJson<LogEntry>('/api/meals/quick-log', {
+  quickLogCatalogItems(input: QuickLogCatalogItemsInput): Promise<LogEntry[]> {
+    return requestJson<LogEntry[]>('/api/meals/quick-log', {
       method: 'POST',
       body: JSON.stringify(input),
     });

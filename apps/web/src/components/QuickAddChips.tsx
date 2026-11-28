@@ -10,18 +10,22 @@ import Link from 'next/link';
 
 interface QuickAddChipsProps {
   items: CatalogItem[];
-  pendingId?: string;
-  onQuickAdd: (catalogItemId: string) => void;
+  stagedIds: string[];
+  disabled: boolean;
+  onSelect: (catalogItemId: string) => void;
 }
 
 export function QuickAddChips({
   items,
-  pendingId,
-  onQuickAdd,
+  stagedIds,
+  disabled,
+  onSelect,
 }: QuickAddChipsProps) {
   if (items.length === 0) {
     return null;
   }
+
+  const available = items.filter((item) => !stagedIds.includes(item.id));
 
   return (
     <Stack spacing={1}>
@@ -43,16 +47,15 @@ export function QuickAddChips({
         </Button>
       </Stack>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-        {items.map((item) => (
+        {available.map((item) => (
           <Chip
             key={item.id}
             label={`${item.name} · ${item.calories}`}
             icon={item.isFavorite ? <StarIcon fontSize="small" /> : undefined}
-            color={item.isFavorite ? 'primary' : 'default'}
             variant="outlined"
             clickable
-            disabled={Boolean(pendingId)}
-            onClick={() => onQuickAdd(item.id)}
+            disabled={disabled}
+            onClick={() => onSelect(item.id)}
           />
         ))}
       </Stack>

@@ -11,12 +11,13 @@ import {
   type LogEntry as LogEntryDto,
   type MacroTotals,
   type ParseMealsInput,
-  type QuickLogCatalogItemInput,
+  type QuickLogCatalogItemsInput,
   type SuggestionsResponse,
   type UpdateLogEntryInput,
 } from '@branz/contracts';
 import { Repository } from 'typeorm';
 import { CatalogItemsService } from '../catalog-items/catalog-items.service.js';
+import { type CatalogItem } from '../entities/catalog-item.entity.js';
 import { LogEntry } from '../entities/log-entry.entity.js';
 import { type Person } from '../entities/person.entity.js';
 import { GeminiService } from '../gemini/gemini.service.js';
@@ -55,9 +56,22 @@ export class MealsService {
     person: Person,
     input: ParseMealsInput,
   ): Promise<LogEntryDto[]> {
+    const catalogItems = await this.findCatalogItems(
+      person,
+      input.catalogItemIds,
+    );
+    const attachedItems = catalogItems.map(
+      ({ name, calories, protein, carbs }) => ({
+        name,
+        calories,
+        protein,
+        carbs,
+      }),
+    );
     const parsedItems = await this.geminiService.parseMeals(
       input.rawText,
       input.images,
+      attachedItems,
     );
 
     if (parsedItems.length === 0) {
@@ -82,26 +96,30 @@ export class MealsService {
 
   async quickLog(
     person: Person,
-    input: QuickLogCatalogItemInput,
-  ): Promise<LogEntryDto> {
+    input: QuickLogCatalogItemsInput,
+  ): Promise<LogEntryDto[]> {
     const loggedDate = this.validateDate(input.date);
-    const catalogItem = await this.catalogItemsService.findOneOrThrow(
+    const catalogItems = await this.findCatalogItems(
       person,
-      input.catalogItemId,
+      input.catalogItemIds,
     );
 
-    const entry = this.logEntryRepo.create({
-      personId: person.id,
-      loggedDate,
-      name: catalogItem.name,
-      calories: catalogItem.calories,
-      protein: catalogItem.protein,
-      carbs: catalogItem.carbs,
-    });
+    const entities = catalogItems.map((item) =>
+      this.logEntryRepo.create({
+        personId: person.id,
+        loggedDate,
+        name: item.name,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+      }),
+    );
 
-    const saved = await this.logEntryRepo.save(entry);
-    await this.catalogItemsService.recordQuickLog(catalogItem);
-    return this.toDto(saved);
+    const saved = await this.logEntryRepo.save(entities);
+    await Promise.all(
+      catalogItems.map((item) => this.catalogItemsService.recordQuickLog(item)),
+    );
+    return saved.map((e) => this.toDto(e));
   }
 
   async createEntry(
@@ -163,6 +181,17 @@ export class MealsService {
     };
 
     return this.geminiService.suggestMeals(entries, remaining);
+  }
+
+  private async findCatalogItems(
+    person: Person,
+    catalogItemIds: string[],
+  ): Promise<CatalogItem[]> {
+    return Promise.all(
+      catalogItemIds.map((id) =>
+        this.catalogItemsService.findOneOrThrow(person, id),
+      ),
+    );
   }
 
   private validateDate(date?: string): string {

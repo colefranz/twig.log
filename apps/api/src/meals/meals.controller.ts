@@ -15,14 +15,14 @@ import {
 import {
   createLogEntrySchema,
   parseMealsSchema,
-  quickLogCatalogItemSchema,
+  quickLogCatalogItemsSchema,
   suggestMealsSchema,
   updateLogEntrySchema,
   type CreateLogEntryInput,
   type DailyMealsResponse,
   type LogEntry,
   type ParseMealsInput,
-  type QuickLogCatalogItemInput,
+  type QuickLogCatalogItemsInput,
   type SuggestMealsInput,
   type SuggestionsResponse,
   type UpdateLogEntryInput,
@@ -56,9 +56,9 @@ export class MealsController {
   @Post('quick-log')
   quickLog(
     @CurrentPerson() person: Person,
-    @Body({ schema: quickLogCatalogItemSchema })
-    body: QuickLogCatalogItemInput,
-  ): Promise<LogEntry> {
+    @Body({ schema: quickLogCatalogItemsSchema })
+    body: QuickLogCatalogItemsInput,
+  ): Promise<LogEntry[]> {
     return this.mealsService.quickLog(person, body);
   }
 

@@ -37,6 +37,11 @@ const parsedMealsOutputSchema = z.object({
 
 export type ParsedMealItem = z.infer<typeof parsedMealItemSchema>;
 
+export type AttachedFood = Pick<
+  ParsedMealItem,
+  'name' | 'calories' | 'protein' | 'carbs'
+>;
+
 // ── Request descriptor for the unified generate method ───────────────
 
 interface GenerateRequest<T> {
@@ -124,31 +129,57 @@ export class GeminiService {
   private buildParseMealContents(
     rawText: string,
     images: ImageAttachment[],
+    attachedFoods: AttachedFood[],
   ): string | Part[] {
+    const text = this.formatAttachedFoods(rawText, attachedFoods);
     if (images.length === 0) {
-      return rawText;
+      return text;
     }
     const parts: Part[] = images.map((img) => ({
       inlineData: { data: img.data, mimeType: img.mimeType },
     }));
-    if (rawText) {
-      parts.push({ text: rawText });
+    if (text) {
+      parts.push({ text });
     }
     return parts;
+  }
+
+  private formatAttachedFoods(
+    rawText: string,
+    attachedFoods: AttachedFood[],
+  ): string {
+    if (attachedFoods.length === 0) {
+      return rawText;
+    }
+    const foods = attachedFoods
+      .map(
+        (food) =>
+          `- ${food.name}: ${food.calories} kcal, ${food.protein}g protein, ${food.carbs}g carbs`,
+      )
+      .join('\n');
+    return [
+      `Foods selected by the user from their catalog:\n${foods}`,
+      rawText ? `User notes:\n${rawText}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   async parseMeals(
     rawText: string,
     images: ImageAttachment[] = [],
+    attachedFoods: AttachedFood[] = [],
   ): Promise<ParsedMealItem[]> {
     const { Type } = await import('@google/genai');
 
     const result = await this.generate({
-      contents: this.buildParseMealContents(rawText, images),
+      contents: this.buildParseMealContents(rawText, images, attachedFoods),
       systemInstruction: [
         'You are a nutrition tracking assistant.',
         'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
         'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
+        'Foods selected from the catalog are already-known entries with exact macros: include every one of them as an item, keeping the stated macros unless the user notes change the portion or composition (e.g. "had half of this" halves the macros; "no mayo" removes it). Do not drop a selected food and do not count it twice.',
+        'Attachment notes may refer to one, some, or all of the selected foods; apply them to the foods they plainly describe.',
         'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
         'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
         'Sequential items that appear to be part of the same meal should be grouped together into one meal output.',
