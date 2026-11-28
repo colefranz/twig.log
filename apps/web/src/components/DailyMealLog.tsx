@@ -6,6 +6,7 @@ import {
   EditOutlined as EditOutlineIcon,
 } from '@mui/icons-material';
 import { IconButton, Paper, Stack, Typography } from '@mui/material';
+import { NutritionItemRow } from '@/components/NutritionItemRow';
 
 interface DailyMealLogProps {
   entries: LogEntry[];
@@ -33,37 +34,30 @@ export function DailyMealLog({
   return (
     <Stack spacing={1.5}>
       {entries.map((entry) => (
-        <Paper
-          key={entry.id}
-          sx={{ p: 1.5, pl: 2, display: 'flex', alignItems: 'center' }}
-        >
-          <Stack spacing={0.25} sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" noWrap>
-              {entry.name}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {entry.calories} kcal · {entry.protein}g protein · {entry.carbs}g
-              carbs
-            </Typography>
-          </Stack>
-          <Stack direction="row">
-            <IconButton
-              edge="end"
-              aria-label={`Edit ${entry.name}`}
-              disabled={deletingId === entry.id}
-              onClick={() => onEdit(entry)}
-            >
-              <EditOutlineIcon />
-            </IconButton>
-            <IconButton
-              edge="end"
-              aria-label={`Delete ${entry.name}`}
-              disabled={deletingId === entry.id}
-              onClick={() => onDelete(entry.id)}
-            >
-              <DeleteOutlineIcon />
-            </IconButton>
-          </Stack>
+        <Paper key={entry.id}>
+          <NutritionItemRow
+            title={entry.name}
+            subtitle={`${entry.calories} kcal · ${entry.protein}g protein · ${entry.carbs}g carbs`}
+            truncateTitle
+            actions={
+              <>
+                <IconButton
+                  aria-label={`Edit ${entry.name}`}
+                  disabled={deletingId === entry.id}
+                  onClick={() => onEdit(entry)}
+                >
+                  <EditOutlineIcon />
+                </IconButton>
+                <IconButton
+                  aria-label={`Delete ${entry.name}`}
+                  disabled={deletingId === entry.id}
+                  onClick={() => onDelete(entry.id)}
+                >
+                  <DeleteOutlineIcon />
+                </IconButton>
+              </>
+            }
+          />
         </Paper>
       ))}
     </Stack>

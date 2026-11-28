@@ -13,16 +13,11 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   CircularProgress,
   Container,
-  Divider,
   IconButton,
   InputAdornment,
-  List,
-  ListItem,
-  ListItemText,
+  Paper,
   Stack,
   TextField,
   Typography,
@@ -35,6 +30,7 @@ import {
   FoodEditorSheet,
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
+import { NutritionItemRow } from '@/components/NutritionItemRow';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
 
@@ -175,78 +171,66 @@ export default function CatalogPage() {
           <Stack sx={{ alignItems: 'center', py: 4 }}>
             <CircularProgress />
           </Stack>
-        ) : (
-          <Card variant="outlined">
-            <CardContent>
-              {catalogQuery.data && catalogQuery.data.length > 0 ? (
-                visibleItems.length > 0 ? (
-                  <List disablePadding>
-                    {visibleItems.map((item, index) => (
-                      <Box key={item.id}>
-                        {index > 0 && <Divider />}
-                        <ListItem
-                          disableGutters
-                          secondaryAction={
-                            <Stack direction="row" spacing={0.5}>
-                              <IconButton
-                                edge="end"
-                                aria-label={`Edit ${item.name}`}
-                                onClick={() => {
-                                  updateItemMutation.reset();
-                                  duplicateItemMutation.reset();
-                                  setEditingItem(item);
-                                }}
-                              >
-                                <EditOutlineIcon />
-                              </IconButton>
-                              <IconButton
-                                edge="end"
-                                aria-label={
-                                  item.isFavorite
-                                    ? `Unpin ${item.name}`
-                                    : `Pin ${item.name}`
-                                }
-                                color={item.isFavorite ? 'primary' : 'default'}
-                                disabled={
-                                  favoriteMutation.isPending &&
-                                  favoriteMutation.variables.id === item.id
-                                }
-                                onClick={() =>
-                                  favoriteMutation.mutate({
-                                    id: item.id,
-                                    isFavorite: !item.isFavorite,
-                                  })
-                                }
-                              >
-                                {item.isFavorite ? (
-                                  <StarIcon />
-                                ) : (
-                                  <StarBorderIcon />
-                                )}
-                              </IconButton>
-                            </Stack>
+        ) : catalogQuery.data && catalogQuery.data.length > 0 ? (
+          visibleItems.length > 0 ? (
+            <Stack spacing={1.5}>
+              {visibleItems.map((item) => (
+                <Paper key={item.id}>
+                  <NutritionItemRow
+                    title={item.name}
+                    subtitle={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
+                    truncateTitle
+                    actions={
+                      <>
+                        <IconButton
+                          aria-label={`Edit ${item.name}`}
+                          onClick={() => {
+                            updateItemMutation.reset();
+                            duplicateItemMutation.reset();
+                            setEditingItem(item);
+                          }}
+                        >
+                          <EditOutlineIcon />
+                        </IconButton>
+                        <IconButton
+                          aria-label={
+                            item.isFavorite
+                              ? `Unpin ${item.name}`
+                              : `Pin ${item.name}`
+                          }
+                          color={item.isFavorite ? 'primary' : 'default'}
+                          disabled={
+                            favoriteMutation.isPending &&
+                            favoriteMutation.variables.id === item.id
+                          }
+                          onClick={() =>
+                            favoriteMutation.mutate({
+                              id: item.id,
+                              isFavorite: !item.isFavorite,
+                            })
                           }
                         >
-                          <ListItemText
-                            primary={item.name}
-                            secondary={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
-                          />
-                        </ListItem>
-                      </Box>
-                    ))}
-                  </List>
-                ) : (
-                  <Typography variant="body2" color="text.secondary">
-                    No foods match “{searchQuery.trim()}”.
-                  </Typography>
-                )
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  Log meals to build your reusable food catalog.
-                </Typography>
-              )}
-            </CardContent>
-          </Card>
+                          {item.isFavorite ? <StarIcon /> : <StarBorderIcon />}
+                        </IconButton>
+                      </>
+                    }
+                  />
+                </Paper>
+              ))}
+            </Stack>
+          ) : (
+            <Paper sx={{ p: 3, textAlign: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                No foods match “{searchQuery.trim()}”.
+              </Typography>
+            </Paper>
+          )
+        ) : (
+          <Paper sx={{ p: 3, textAlign: 'center' }}>
+            <Typography variant="body2" color="text.secondary">
+              Log meals to build your reusable food catalog.
+            </Typography>
+          </Paper>
         )}
       </Stack>
 
