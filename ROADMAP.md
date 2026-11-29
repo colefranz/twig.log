@@ -12,7 +12,7 @@ We have established the core tracking loop, user management, and frictionless re
 - **Gemini Model Failover:** Unified `generate()` method with automatic retry on a backup model (`GEMINI_BACKUP_MODEL` env var) when the primary model errors.
 - **Multimodal Food Logging:** Photo-based meal logging via camera capture or file upload, with client-side image compression, alongside or instead of text input.
 - **Responsive Overlay Shell:** AI suggestions open in a bottom sheet on phones and a centered dialog on desktop, with skeleton feedback and a scroll position that survives dismissal.
-- **Warm Botanical Theme:** A custom MUI theme (forest/terracotta palette, rounded surfaces, pill progress bars) with self-hosted Plus Jakarta Sans via `next/font/google`; logged meals render as individual cards and the AI suggestion CTA is the primary action.
+- **Warm Botanical Theme:** A custom MUI theme (forest/iris palette, rounded surfaces, pill progress bars) with self-hosted Plus Jakarta Sans via `next/font/google`; logged meals render as individual cards and the AI suggestion CTA is the primary action.
 
 ---
 

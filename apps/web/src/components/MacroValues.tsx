@@ -20,7 +20,7 @@ export function MacroValues({
 
   return (
     <>
-      <Box component="span" sx={{ color: 'primary' }}>
+      <Box component="span" sx={{ color: 'secondary' }}>
         {calories} kcal
       </Box>
       <Box component="span" sx={{ color: 'text.secondary' }}>

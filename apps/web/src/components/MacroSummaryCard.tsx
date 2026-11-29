@@ -74,7 +74,7 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
             current={totals.calories}
             target={targets.calories}
             unit="kcal"
-            color="primary"
+            color="secondary"
           />
           <MacroRow
             label="Protein"
@@ -88,7 +88,7 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
             current={totals.carbs}
             target={targets.carbs}
             unit="g"
-            color="secondary"
+            color="warning"
           />
         </Stack>
       </CardContent>

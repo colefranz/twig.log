@@ -5,7 +5,7 @@ const paletteTokens = {
   forest: '#34D399', // Mint Emerald (Primary)
   forestLight: '#6EE7B7',
   forestDark: '#10B981',
-  terracotta: '#FB923C', // Warm Coral (Carbs)
+  iris: '#A78BFA', // Warm Coral (Carbs)
   amber: '#FBBF24', // Soft Gold (Calories)
   sage: '#38BDF8', // Cool Cyan (Protein)
   canvas: '#0F1412', // Deep Obsidian Pine background
@@ -25,7 +25,7 @@ export const theme = createTheme({
       contrastText: '#FFFFFF',
     },
     secondary: {
-      main: paletteTokens.terracotta,
+      main: paletteTokens.iris,
       contrastText: '#FFFFFF',
     },
     success: {

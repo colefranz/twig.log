@@ -23,7 +23,7 @@ interface MacroFieldConfig {
   min: number;
   max: number;
   step: number;
-  color: 'primary' | 'success' | 'warning';
+  color: 'secondary' | 'success' | 'warning';
 }
 
 const itemFields: readonly MacroFieldConfig[] = [
@@ -34,7 +34,7 @@ const itemFields: readonly MacroFieldConfig[] = [
     min: 0,
     max: 6000,
     step: 1,
-    color: 'primary',
+    color: 'secondary',
   },
   {
     key: 'protein',
@@ -266,7 +266,7 @@ function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
         sx={{
           minWidth: 0,
           '& .MuiInputLabel-root': { color: `${field.color}.main` },
-          '& .MuiOutlinedInput-notchedOutline': {
+          '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
             borderColor: `${field.color}.main`,
           },
         }}
