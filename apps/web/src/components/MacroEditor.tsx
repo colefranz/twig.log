@@ -77,6 +77,7 @@ interface MacroEditorProps {
   onPromptChange: (prompt: string) => void;
   onSubmitPrompt: () => void;
   isSubmitting?: boolean;
+  aiEnabled?: boolean;
   rationale?: string | null;
   error?: string | null;
 }
@@ -92,6 +93,7 @@ export function MacroEditor({
   onPromptChange,
   onSubmitPrompt,
   isSubmitting = false,
+  aiEnabled = true,
   rationale,
   error,
 }: MacroEditorProps) {
@@ -147,14 +149,14 @@ export function MacroEditor({
             onChange={(event) => onPromptChange(event.target.value)}
             onFocus={() => setIsPromptEditing(true)}
             onBlur={() => setIsPromptEditing(false)}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !aiEnabled}
             placeholder={promptPlaceholder}
           />
           <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
             <Button
               type="submit"
               variant="outlined"
-              disabled={!prompt.trim() || isSubmitting}
+              disabled={!prompt.trim() || isSubmitting || !aiEnabled}
               startIcon={
                 isSubmitting ? (
                   <CircularProgress size={16} />
@@ -168,6 +170,12 @@ export function MacroEditor({
           </Stack>
         </Stack>
       </form>
+
+      {!aiEnabled && (
+        <Typography variant="caption" color="text.secondary">
+          Add a Gemini API key in Account to use AI assistance.
+        </Typography>
+      )}
 
       {rationale && <Alert severity="info">{rationale}</Alert>}
 

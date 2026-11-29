@@ -34,8 +34,7 @@ src/main.ts              Bootstraps the app and listens on PORT (3001)
 src/app.module.ts        Root module: config, TypeORM, feature modules
 src/<feature>/           Nest module + controller + service, tests beside them as *.spec.ts
 src/entities/            TypeORM entities: Person, LogEntry, CatalogItem
-src/ai/                  Stateless Gemini routes consumed by the web client
-src/gemini/              Gemini client, used server-side only
+src/gemini/              Gemini client for legacy server-side routes
 src/database/seed.ts     Seed script (npm run seed -w api)
 ```
 

@@ -10,12 +10,14 @@ import {
   FoodEditorSheet,
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
+import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
-import { aiApi } from '@/lib/ai-api';
+import { useGeminiApiKey } from '@/lib/ai/api-key';
+import { gemini } from '@/lib/ai/gemini';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
@@ -27,6 +29,8 @@ const getServerSnapshot = () => '';
 export default function TrackerPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
+  const apiKey = useGeminiApiKey();
+  const aiEnabled = Boolean(apiKey);
   const today = useSyncExternalStore(
     emptySubscribe,
     getTodaySnapshot,
@@ -97,7 +101,7 @@ export default function TrackerPage() {
             ]
           : [];
       });
-      const items = await aiApi.parseMeals({
+      const items = await gemini.parseMeals({
         rawText,
         images,
         attachedFoods,
@@ -180,7 +184,7 @@ export default function TrackerPage() {
     mutationFn: async () => {
       if (!person) throw new Error('No active user');
       const meals = await storage.getDailyMeals(person.id, selectedDate);
-      return aiApi.suggestMeals({
+      return gemini.suggestMeals({
         entries: meals.entries,
         remaining: {
           calories: Math.max(0, meals.targets.calories - meals.totals.calories),
@@ -248,9 +252,12 @@ export default function TrackerPage() {
           />
         )}
 
+        {!aiEnabled && <GeminiSetupNotice />}
+
         <QuickLogInput
           catalogItems={catalogQuery.data ?? []}
           chipAttachments={stagedChips}
+          aiEnabled={aiEnabled}
           isPending={
             parseMutation.isPending ||
             quickLogMutation.isPending ||
@@ -300,6 +307,7 @@ export default function TrackerPage() {
         <MealSuggestionsPanel
           suggestions={suggestMutation.data?.suggestions ?? []}
           isPending={suggestMutation.isPending}
+          aiEnabled={aiEnabled}
           error={suggestMutation.error?.message}
           disabled={!selectedDate}
           onSuggest={() => suggestMutation.mutate()}

@@ -70,6 +70,7 @@ async function compressImage(file: File): Promise<ImageAttachment> {
 interface QuickLogInputProps {
   catalogItems: CatalogItem[];
   chipAttachments: CatalogItem[];
+  aiEnabled: boolean;
   isPending: boolean;
   onAddChipAttachment: (item: CatalogItem) => void;
   onRemoveChipAttachment: (catalogItemId: string) => void;
@@ -92,6 +93,7 @@ function getWordAt(
 export function QuickLogInput({
   catalogItems,
   chipAttachments,
+  aiEnabled,
   isPending,
   onAddChipAttachment,
   onRemoveChipAttachment,
@@ -160,18 +162,21 @@ export function QuickLogInput({
     onAddChipAttachment(item);
   };
 
+  const hasAiInput = value.trim().length > 0 || imageAttachments.length > 0;
   const canSubmit =
-    (value.trim().length > 0 ||
-      imageAttachments.length > 0 ||
-      chipAttachments.length > 0) &&
-    !isPending;
+    !isPending &&
+    (aiEnabled
+      ? hasAiInput || chipAttachments.length > 0
+      : chipAttachments.length > 0 && !hasAiInput);
 
   const inputHelp = 'Enter what you ate or attach a photo.';
   const lookaheadHelp = 'Previous entries will match as you type.';
-  const placeholder = [inputHelp, lookaheadHelp].join('\n');
+  const placeholder = aiEnabled
+    ? [inputHelp, lookaheadHelp].join('\n')
+    : 'Quick-add from your catalog, or add a Gemini API key in Account to log with text and photos.';
 
   const addFiles = async (files: FileList | null) => {
-    if (!files) return;
+    if (!files || !aiEnabled) return;
     const remaining = MAX_IMAGES - imageAttachments.length;
     const toProcess = Array.from(files).slice(0, remaining);
     const results = await Promise.all(
@@ -346,7 +351,7 @@ export function QuickLogInput({
               <IconButton
                 size="small"
                 onClick={handleAttachClick}
-                disabled={imageAttachments.length >= MAX_IMAGES}
+                disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
               >
                 <AddAPhotoIcon fontSize="small" />
               </IconButton>

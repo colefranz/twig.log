@@ -13,6 +13,7 @@ import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 interface MealSuggestionsPanelProps {
   suggestions: MealSuggestion[];
   isPending: boolean;
+  aiEnabled: boolean;
   error?: string;
   /** Set while no date is selected. */
   disabled?: boolean;
@@ -22,6 +23,7 @@ interface MealSuggestionsPanelProps {
 export function MealSuggestionsPanel({
   suggestions,
   isPending,
+  aiEnabled,
   error,
   disabled = false,
   onSuggest,
@@ -39,11 +41,17 @@ export function MealSuggestionsPanel({
         variant="contained"
         color="primary"
         startIcon={<AutoAwesomeIcon />}
-        disabled={disabled || isPending}
+        disabled={disabled || isPending || !aiEnabled}
         onClick={handleOpen}
       >
         What else should I eat today?
       </Button>
+
+      {!aiEnabled && (
+        <Typography variant="caption" color="text.secondary">
+          Add a Gemini API key in Account to get suggestions.
+        </Typography>
+      )}
 
       <ResponsiveSheet
         open={isOpen}

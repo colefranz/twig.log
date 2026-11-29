@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AiModule } from './ai/ai.module.js';
 import { CatalogItem } from './entities/catalog-item.entity.js';
 import { LogEntry } from './entities/log-entry.entity.js';
 import { Person } from './entities/person.entity.js';
@@ -32,7 +31,6 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
       entities: [Person, LogEntry, CatalogItem],
       synchronize: true,
     }),
-    AiModule,
     CatalogItemsModule,
     GeminiModule,
     HealthModule,

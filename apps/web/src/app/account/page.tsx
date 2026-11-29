@@ -22,6 +22,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser } from '@/lib/auth';
@@ -93,6 +94,8 @@ export default function AccountPage() {
             </Stack>
           </CardContent>
         </Card>
+
+        <GeminiKeyCard />
 
         {error && <Alert severity="error">{error.message}</Alert>}
 

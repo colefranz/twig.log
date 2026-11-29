@@ -6,7 +6,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { aiApi } from '@/lib/ai-api';
+import { useGeminiApiKey } from '@/lib/ai/api-key';
+import { gemini } from '@/lib/ai/gemini';
 
 export interface FoodEditorValue extends MacroTotals {
   name: string;
@@ -38,6 +39,7 @@ export function FoodEditorSheet({
   onSaveSecondary,
 }: FoodEditorSheetProps) {
   const [name, setName] = useState(item.name);
+  const apiKey = useGeminiApiKey();
   const [macros, setMacros] = useState<MacroTotals>({
     calories: item.calories,
     protein: item.protein,
@@ -48,7 +50,7 @@ export function FoodEditorSheet({
 
   const recalcMutation = useMutation({
     mutationFn: (description: string) =>
-      aiApi.recalculateMacros({
+      gemini.recalculateMacros({
         item: {
           name: name.trim(),
           calories: macros.calories,
@@ -124,6 +126,7 @@ export function FoodEditorSheet({
           promptPlaceholder="Describe changes (portion, ingredients, preparation)..."
           submitLabel="Recalculate"
           isSubmitting={recalcMutation.isPending}
+          aiEnabled={Boolean(apiKey)}
           rationale={rationale}
           error={recalcMutation.error?.message}
           onMacrosChange={setMacros}
