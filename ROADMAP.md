@@ -116,3 +116,5 @@ The web app builds to a static export (`apps/web/out`) and the API serves it alo
    - Introduce a **Trends** view featuring `ToggleButtonGroup` timeframe selectors (`7D`, `30D`, `90D`) and lightweight `LineChart` / `SparkLineChart` visualizations for rolling calorie/protein averages, target hit-rates, and optional body weight tracking.
 4. **Agent Weekly Check-In**
    - Add an optional weekly review prompt (rendered in the shared responsive sheet) where the agent summarizes the past 7 days of eating patterns, highlights consistency wins, and suggests practical adjustments.
+5. **Diagnosable LLM Failures**
+   - Surface the provider's status code, error code (`RESOURCE_EXHAUSTED`, `UNAVAILABLE`, …), message, and the raw response body on every failed generation, so a Gemini failure can be triaged from the API log without reproducing it. --Completed

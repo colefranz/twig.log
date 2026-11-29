@@ -21,6 +21,9 @@ import {
 import { z } from 'zod';
 import { type ImageAttachment } from '@branz/contracts';
 import { type LogEntry } from '../entities/log-entry.entity.js';
+import { describeGeminiError, formatGeminiFailure } from './gemini-error.js';
+
+const MAX_LOGGED_RESPONSE = 2000;
 
 // ── Schemas ──────────────────────────────────────────────────────────
 
@@ -82,8 +85,9 @@ export class GeminiService {
       models.push(this.backupModel);
     }
 
-    let lastError: unknown;
+    const failures: string[] = [];
     for (const model of models) {
+      let responseText: string | undefined;
       try {
         const response = await this.getClient().models.generateContent({
           model,
@@ -95,24 +99,30 @@ export class GeminiService {
           },
         });
 
-        const text = response.text;
-        if (!text) {
+        responseText = response.text;
+        if (!responseText) {
           throw new Error('Empty response from Gemini');
         }
 
-        return request.parse(JSON.parse(text));
+        return request.parse(JSON.parse(responseText));
       } catch (error) {
-        lastError = error;
-        const label = error instanceof Error ? error.message : String(error);
-        this.logger.warn(`Model ${model} failed: ${label}`);
-        if (model !== models[models.length - 1]) {
-          this.logger.log(`Retrying with backup model…`);
-        }
+        const failure = describeGeminiError(error);
+        failures.push(`${model} → ${formatGeminiFailure(failure)}`);
+        this.logger.warn(
+          {
+            model,
+            status: failure.status,
+            code: failure.code,
+            message: failure.message,
+            response: responseText?.slice(0, MAX_LOGGED_RESPONSE),
+          },
+          `Gemini request failed on ${model}`,
+        );
       }
     }
 
     throw new InternalServerErrorException(
-      `All Gemini models failed: ${lastError instanceof Error ? lastError.message : String(lastError)}`,
+      `All Gemini models failed: ${failures.join(' | ')}`,
     );
   }
 
