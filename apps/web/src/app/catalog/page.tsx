@@ -30,6 +30,7 @@ import {
   FoodEditorSheet,
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
+import { MacroValues } from '@/components/MacroValues';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
@@ -178,7 +179,15 @@ export default function CatalogPage() {
                 <Paper key={item.id}>
                   <NutritionItemRow
                     title={item.name}
-                    subtitle={`${item.calories} kcal · ${item.protein}g P · ${item.carbs}g C · Logged ${item.logCount}x`}
+                    subtitle={
+                      <MacroValues
+                        compact
+                        calories={item.calories}
+                        protein={item.protein}
+                        carbs={item.carbs}
+                        suffix={`Logged ${item.logCount}x`}
+                      />
+                    }
                     truncateTitle
                     actions={
                       <>

@@ -6,6 +6,7 @@ import {
   EditOutlined as EditOutlineIcon,
 } from '@mui/icons-material';
 import { IconButton, Paper, Stack, Typography } from '@mui/material';
+import { MacroValues } from '@/components/MacroValues';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 
 interface DailyMealLogProps {
@@ -37,7 +38,13 @@ export function DailyMealLog({
         <Paper key={entry.id}>
           <NutritionItemRow
             title={entry.name}
-            subtitle={`${entry.calories} kcal · ${entry.protein}g protein · ${entry.carbs}g carbs`}
+            subtitle={
+              <MacroValues
+                calories={entry.calories}
+                protein={entry.protein}
+                carbs={entry.carbs}
+              />
+            }
             truncateTitle
             actions={
               <>

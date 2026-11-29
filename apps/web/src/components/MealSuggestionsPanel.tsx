@@ -7,6 +7,7 @@ import {
 } from '@mui/icons-material';
 import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
+import { MacroValues } from '@/components/MacroValues';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 
 interface MealSuggestionsPanelProps {
@@ -83,7 +84,12 @@ export function MealSuggestionsPanel({
                     {item.name}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {item.calories} kcal · {item.protein}g P · {item.carbs}g C
+                    <MacroValues
+                      compact
+                      calories={item.calories}
+                      protein={item.protein}
+                      carbs={item.carbs}
+                    />
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {item.description}

@@ -26,36 +26,6 @@ interface MacroFieldConfig {
   color: 'primary' | 'success' | 'warning';
 }
 
-const targetFields: readonly MacroFieldConfig[] = [
-  {
-    key: 'calories',
-    label: 'Calories',
-    unit: 'kcal',
-    min: 800,
-    max: 6000,
-    step: 50,
-    color: 'primary',
-  },
-  {
-    key: 'protein',
-    label: 'Protein',
-    unit: 'g',
-    min: 20,
-    max: 500,
-    step: 5,
-    color: 'success',
-  },
-  {
-    key: 'carbs',
-    label: 'Carbs',
-    unit: 'g',
-    min: 0,
-    max: 800,
-    step: 5,
-    color: 'warning',
-  },
-];
-
 const itemFields: readonly MacroFieldConfig[] = [
   {
     key: 'calories',

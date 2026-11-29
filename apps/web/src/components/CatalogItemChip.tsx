@@ -2,7 +2,7 @@
 
 import type { CatalogItem } from '@branz/contracts';
 import { Star as StarIcon } from '@mui/icons-material';
-import { Chip } from '@mui/material';
+import { Box, Chip } from '@mui/material';
 
 interface CatalogItemChipProps {
   item: CatalogItem;
@@ -21,7 +21,14 @@ export function CatalogItemChip({
 }: CatalogItemChipProps) {
   return (
     <Chip
-      label={`${item.name} · ${item.calories}`}
+      label={
+        <>
+          {item.name} ·{' '}
+          <Box component="span" sx={{ color: 'primary' }}>
+            {item.calories}
+          </Box>
+        </>
+      }
       icon={item.isFavorite ? <StarIcon fontSize="small" /> : undefined}
       color={highlighted ? 'primary' : 'default'}
       variant="outlined"
