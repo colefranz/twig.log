@@ -51,19 +51,16 @@ export const theme = createTheme({
 
   typography: {
     fontFamily:
-      'var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      'var(--macros-font-face), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     h4: {
       fontWeight: 700,
-      letterSpacing: '-0.025em',
       color: paletteTokens.ink,
     },
     h5: {
       fontWeight: 700,
-      letterSpacing: '-0.02em',
     },
     h6: {
       fontWeight: 600,
-      letterSpacing: '-0.015em',
     },
     subtitle1: {
       fontWeight: 600,
@@ -80,7 +77,6 @@ export const theme = createTheme({
     button: {
       textTransform: 'none', // Kills the dated ALL-CAPS MUI default
       fontWeight: 600,
-      letterSpacing: '-0.01em',
     },
   },
 
@@ -212,6 +208,15 @@ export const theme = createTheme({
             backgroundColor: alpha(paletteTokens.forest, 0.12),
             color: paletteTokens.forestLight,
           },
+        },
+      },
+    },
+
+    MuiChip: {
+      styleOverrides: {
+        label: {
+          fontSize: '0.8rem', // or ...theme.typography.caption
+          fontWeight: 500,
         },
       },
     },
