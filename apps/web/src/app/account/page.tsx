@@ -10,7 +10,6 @@ import {
   Button,
   Card,
   CardContent,
-  CircularProgress,
   Container,
   Dialog,
   DialogActions,
@@ -20,33 +19,26 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
-import { clearStoredUser, useActiveUser } from '@/lib/auth';
-import { mealsApi } from '@/lib/meals-api';
+import { useActivePerson } from '@/hooks/useActivePerson';
+import { clearStoredUser } from '@/lib/auth';
+import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 export default function AccountPage() {
   const router = useRouter();
-  const user = useActiveUser();
+  const { person, error } = useActivePerson();
+  const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  useEffect(() => {
-    if (user === null) {
-      router.replace('/sign-in');
-    }
-  }, [user, router]);
-
-  const userQuery = useQuery({
-    queryKey: ['currentUser', user],
-    queryFn: () => mealsApi.getCurrentUser(),
-    enabled: Boolean(user),
-  });
-
   const deleteUserMutation = useMutation({
-    mutationFn: () => mealsApi.deleteCurrentUser(),
+    mutationFn: () => {
+      if (!person) throw new Error('No active user');
+      return storage.deletePerson(person.id);
+    },
     onSuccess: () => {
       clearStoredUser();
       queryClient.clear();
@@ -54,7 +46,7 @@ export default function AccountPage() {
     },
   });
 
-  if (!user) {
+  if (!person) {
     return null;
   }
 
@@ -85,7 +77,7 @@ export default function AccountPage() {
                   sx={{ textTransform: 'capitalize' }}
                   noWrap
                 >
-                  {user}
+                  {person.name}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   Signed in on this device
@@ -102,25 +94,17 @@ export default function AccountPage() {
           </CardContent>
         </Card>
 
-        {userQuery.error && (
-          <Alert severity="error">{userQuery.error.message}</Alert>
-        )}
+        {error && <Alert severity="error">{error.message}</Alert>}
 
-        {userQuery.isLoading ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress />
-          </Stack>
-        ) : userQuery.data ? (
-          <MacroTargetsEditor key={userQuery.data.id} person={userQuery.data} />
-        ) : null}
+        <MacroTargetsEditor key={person.id} person={person} />
 
         <Card variant="outlined">
           <CardContent>
             <Stack spacing={1.5}>
               <Typography variant="subtitle1">Delete user</Typography>
               <Typography variant="body2" color="text.secondary">
-                Delete &ldquo;{user}&rdquo; and all of their logged meals. This
-                cannot be undone.
+                Delete &ldquo;{person.name}&rdquo; and all of their logged
+                meals. This cannot be undone.
               </Typography>
               {deleteUserMutation.error && (
                 <Alert severity="error">
@@ -158,8 +142,8 @@ export default function AccountPage() {
         <DialogTitle>Delete user</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Delete &ldquo;{user}&rdquo; and all of their logged meals? This
-            cannot be undone.
+            Delete &ldquo;{person.name}&rdquo; and all of their logged meals?
+            This cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

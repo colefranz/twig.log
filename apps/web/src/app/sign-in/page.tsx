@@ -22,11 +22,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { setStoredUser, useActiveUser } from '@/lib/auth';
-import { mealsApi } from '@/lib/meals-api';
+import { storageKeys } from '@/lib/storage/query-keys';
+import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 export default function SignInPage() {
   const router = useRouter();
   const user = useActiveUser();
+  const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newName, setNewName] = useState('');
@@ -38,17 +40,17 @@ export default function SignInPage() {
   }, [user, router]);
 
   const usersQuery = useQuery({
-    queryKey: ['users'],
-    queryFn: () => mealsApi.getUsers(),
+    queryKey: storageKeys.people,
+    queryFn: () => storage.listPeople(),
     enabled: user === null,
   });
 
   const createUserMutation = useMutation({
-    mutationFn: (name: string) => mealsApi.createUser({ name }),
+    mutationFn: (name: string) => storage.createPerson({ name }),
     onSuccess: () => {
       setNewName('');
       setDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: storageKeys.people });
     },
   });
 

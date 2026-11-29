@@ -28,81 +28,104 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   FoodEditorSheet,
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
 import { MacroValues } from '@/components/MacroValues';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
-import { useActiveUser } from '@/lib/auth';
-import { mealsApi } from '@/lib/meals-api';
+import { useActivePerson } from '@/hooks/useActivePerson';
+import { storageKeys } from '@/lib/storage/query-keys';
+import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 export default function CatalogPage() {
-  const router = useRouter();
-  const user = useActiveUser();
+  const { person } = useActivePerson();
+  const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<CatalogItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    if (user === null) {
-      router.replace('/sign-in');
-    }
-  }, [user, router]);
+  const personId = person?.id;
 
   const catalogQuery = useQuery({
-    queryKey: ['catalog', user],
-    queryFn: () => mealsApi.getCatalog(),
-    enabled: Boolean(user),
+    queryKey: storageKeys.catalog(personId),
+    queryFn: () => {
+      if (!personId) throw new Error('No active user');
+      return storage.listCatalogItems(personId);
+    },
+    enabled: Boolean(personId),
   });
 
   const favoriteMutation = useMutation({
-    mutationFn: ({ id, isFavorite }: { id: string; isFavorite: boolean }) =>
-      mealsApi.setCatalogFavorite(id, isFavorite),
+    mutationFn: ({ id, isFavorite }: { id: string; isFavorite: boolean }) => {
+      if (!personId) throw new Error('No active user');
+      return storage.setCatalogFavorite(personId, id, isFavorite);
+    },
     onSuccess: (updated) => {
-      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
-        prev?.map((item) => (item.id === updated.id ? updated : item)),
+      queryClient.setQueryData<CatalogItem[]>(
+        storageKeys.catalog(personId),
+        (prev) =>
+          prev?.map((item) => (item.id === updated.id ? updated : item)),
       );
-      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
     },
   });
 
   const updateItemMutation = useMutation({
-    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) =>
-      mealsApi.updateCatalogItem(id, value),
+    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) => {
+      if (!personId) throw new Error('No active user');
+      return storage.updateCatalogItem(personId, id, value);
+    },
     onSuccess: (updated) => {
       setEditingItem(null);
-      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
-        prev?.map((item) => (item.id === updated.id ? updated : item)),
+      queryClient.setQueryData<CatalogItem[]>(
+        storageKeys.catalog(personId),
+        (prev) =>
+          prev?.map((item) => (item.id === updated.id ? updated : item)),
       );
-      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
     },
   });
 
   const duplicateItemMutation = useMutation({
-    mutationFn: (value: FoodEditorValue) => mealsApi.createCatalogItem(value),
+    mutationFn: (value: FoodEditorValue) => {
+      if (!personId) throw new Error('No active user');
+      return storage.createCatalogItem(personId, value);
+    },
     onSuccess: () => {
       setEditingItem(null);
-      void queryClient.invalidateQueries({ queryKey: ['catalog', user] });
-      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalog(personId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
     },
   });
 
   const deleteItemMutation = useMutation({
-    mutationFn: (id: string) => mealsApi.deleteCatalogItem(id),
+    mutationFn: (id: string) => {
+      if (!personId) throw new Error('No active user');
+      return storage.deleteCatalogItem(personId, id);
+    },
     onSuccess: (_, id) => {
       setDeletingItem(null);
-      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
-        prev?.filter((item) => item.id !== id),
+      queryClient.setQueryData<CatalogItem[]>(
+        storageKeys.catalog(personId),
+        (prev) => prev?.filter((item) => item.id !== id),
       );
-      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
     },
   });
 
-  if (!user) {
+  if (!person) {
     return null;
   }
 

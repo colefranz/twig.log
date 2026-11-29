@@ -12,11 +12,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ```
 src/app           Routes: page.tsx (tracker), catalog/, account/, sign-in/
-                  Root layout, providers.tsx (query client + MUI theme), theme.ts, globals.css
+                  Root layout, providers.tsx (query client + MUI theme + storage), theme.ts, globals.css
 src/components    App shell nav + tracker UI: daily log, macro summary, quick log, editors, sheets
-src/lib           meals-api.ts (fetch wrapper), auth.ts (active user store)
+src/hooks         useActivePerson (active profile lookup + sign-in redirect)
+src/lib           ai-api.ts (browser AI bridge), auth.ts (active user store),
+                  storage/ (StorageAdapter, IndexedDB adapter, context, query keys)
 ```
 
-`theme.ts` is the single MUI theme; `providers.tsx` mounts `ThemeProvider` and `CssBaseline`.
-
 Every page is a client component, so `next build` runs as a static export (`output: 'export'`, `trailingSlash`) and the Nest API serves `out/` in production.
+
+Data flows through the `StorageAdapter` context, never through REST CRUD calls. `aiApi` is the only module that talks to `/api/ai`; it is a temporary bridge until the browser-side Gemini client lands.

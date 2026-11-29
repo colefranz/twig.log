@@ -3,8 +3,7 @@
 import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import {
@@ -15,8 +14,10 @@ import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
-import { useActiveUser } from '@/lib/auth';
-import { mealsApi } from '@/lib/meals-api';
+import { useActivePerson } from '@/hooks/useActivePerson';
+import { aiApi } from '@/lib/ai-api';
+import { storageKeys } from '@/lib/storage/query-keys';
+import { useStorageAdapter } from '@/lib/storage/storage-context';
 import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
@@ -24,8 +25,8 @@ const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
 
 export default function TrackerPage() {
-  const router = useRouter();
-  const user = useActiveUser();
+  const { person } = useActivePerson();
+  const storage = useStorageAdapter();
   const today = useSyncExternalStore(
     emptySubscribe,
     getTodaySnapshot,
@@ -37,34 +38,38 @@ export default function TrackerPage() {
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
   const [stagedChipIds, setStagedChipIds] = useState<string[]>([]);
   const selectedDate = selectedDateOverride ?? today;
+  const personId = person?.id;
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (user === null) {
-      router.replace('/sign-in');
-    }
-  }, [user, router]);
-
   const mealsQuery = useQuery({
-    queryKey: ['meals', user, selectedDate],
-    queryFn: () => mealsApi.getMeals(selectedDate),
-    enabled: Boolean(user && selectedDate),
+    queryKey: storageKeys.meals(personId, selectedDate),
+    queryFn: () => {
+      if (!personId) throw new Error('No active user');
+      return storage.getDailyMeals(personId, selectedDate);
+    },
+    enabled: Boolean(personId && selectedDate),
   });
 
   const chipsQuery = useQuery({
-    queryKey: ['catalogChips', user],
-    queryFn: () => mealsApi.getQuickAddChips(),
-    enabled: Boolean(user),
+    queryKey: storageKeys.catalogChips(personId),
+    queryFn: () => {
+      if (!personId) throw new Error('No active user');
+      return storage.listQuickAddChips(personId);
+    },
+    enabled: Boolean(personId),
   });
 
   const catalogQuery = useQuery({
-    queryKey: ['catalog', user],
-    queryFn: () => mealsApi.getCatalog(),
-    enabled: Boolean(user),
+    queryKey: storageKeys.catalog(personId),
+    queryFn: () => {
+      if (!personId) throw new Error('No active user');
+      return storage.listCatalogItems(personId);
+    },
+    enabled: Boolean(personId),
   });
 
   const parseMutation = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       rawText,
       images,
       catalogItemIds,
@@ -72,72 +77,121 @@ export default function TrackerPage() {
       rawText: string;
       images: ImageAttachment[];
       catalogItemIds: string[];
-    }) => mealsApi.parseMeals(selectedDate, rawText, images, catalogItemIds),
+    }) => {
+      if (!person) throw new Error('No active user');
+      const catalogById = new Map(
+        [...(catalogQuery.data ?? []), ...(chipsQuery.data ?? [])].map(
+          (item) => [item.id, item],
+        ),
+      );
+      const attachedFoods = catalogItemIds.flatMap((id) => {
+        const item = catalogById.get(id);
+        return item
+          ? [
+              {
+                name: item.name,
+                calories: item.calories,
+                protein: item.protein,
+                carbs: item.carbs,
+              },
+            ]
+          : [];
+      });
+      const items = await aiApi.parseMeals({
+        rawText,
+        images,
+        attachedFoods,
+      });
+      return storage.createLogEntries(person.id, selectedDate, items);
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+        queryKey: storageKeys.meals(personId, selectedDate),
       });
       void queryClient.invalidateQueries({
-        queryKey: ['catalogChips', user],
+        queryKey: storageKeys.catalogChips(personId),
       });
       void queryClient.invalidateQueries({
-        queryKey: ['catalog', user],
+        queryKey: storageKeys.catalog(personId),
       });
     },
   });
 
   const quickLogMutation = useMutation({
-    mutationFn: (catalogItemIds: string[]) =>
-      mealsApi.quickLogCatalogItems({ catalogItemIds, date: selectedDate }),
+    mutationFn: (catalogItemIds: string[]) => {
+      if (!person) throw new Error('No active user');
+      return storage.quickLogCatalogItems(person.id, {
+        catalogItemIds,
+        date: selectedDate,
+      });
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+        queryKey: storageKeys.meals(personId, selectedDate),
       });
       void queryClient.invalidateQueries({
-        queryKey: ['catalogChips', user],
+        queryKey: storageKeys.catalogChips(personId),
       });
       void queryClient.invalidateQueries({
-        queryKey: ['catalog', user],
+        queryKey: storageKeys.catalog(personId),
       });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => mealsApi.deleteLogEntry(id),
+    mutationFn: (id: string) => {
+      if (!person) throw new Error('No active user');
+      return storage.deleteLogEntry(person.id, id);
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+        queryKey: storageKeys.meals(personId, selectedDate),
       });
     },
   });
 
   const updateEntryMutation = useMutation({
-    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) =>
-      mealsApi.updateLogEntry(id, value),
+    mutationFn: ({ id, value }: { id: string; value: FoodEditorValue }) => {
+      if (!person) throw new Error('No active user');
+      return storage.updateLogEntry(person.id, id, value);
+    },
     onSuccess: () => {
       setEditingEntry(null);
       void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+        queryKey: storageKeys.meals(personId, selectedDate),
       });
     },
   });
 
   const logAsNewMutation = useMutation({
-    mutationFn: ({ date, value }: { date: string; value: FoodEditorValue }) =>
-      mealsApi.createLogEntry({ ...value, date }),
+    mutationFn: ({ date, value }: { date: string; value: FoodEditorValue }) => {
+      if (!person) throw new Error('No active user');
+      return storage.createLogEntry(person.id, { ...value, date });
+    },
     onSuccess: () => {
       setEditingEntry(null);
       void queryClient.invalidateQueries({
-        queryKey: ['meals', user, selectedDate],
+        queryKey: storageKeys.meals(personId, selectedDate),
       });
     },
   });
 
   const suggestMutation = useMutation({
-    mutationFn: () => mealsApi.suggestMeals(selectedDate),
+    mutationFn: async () => {
+      if (!person) throw new Error('No active user');
+      const meals = await storage.getDailyMeals(person.id, selectedDate);
+      return aiApi.suggestMeals({
+        entries: meals.entries,
+        remaining: {
+          calories: Math.max(0, meals.targets.calories - meals.totals.calories),
+          protein: Math.max(0, meals.targets.protein - meals.totals.protein),
+          carbs: Math.max(0, meals.targets.carbs - meals.totals.carbs),
+        },
+      });
+    },
   });
 
-  if (!user) {
+  if (!person) {
     return null;
   }
 

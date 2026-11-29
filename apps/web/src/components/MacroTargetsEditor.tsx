@@ -17,7 +17,9 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
-import { mealsApi } from '@/lib/meals-api';
+import { aiApi } from '@/lib/ai-api';
+import { storageKeys } from '@/lib/storage/query-keys';
+import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 interface MacroTargetsEditorProps {
   person: PersonSummary;
@@ -33,15 +35,20 @@ function toMacroTotals(person: PersonSummary): MacroTotals {
 
 export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
   const queryClient = useQueryClient();
+  const storage = useStorageAdapter();
   const [targets, setTargets] = useState<MacroTotals>(toMacroTotals(person));
   const [profileText, setProfileText] = useState(person.macroProfile ?? '');
   const [rationale, setRationale] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const recommendMutation = useMutation({
-    mutationFn: (text: string) =>
-      mealsApi.recommendTargets({ profileText: text }),
-    onSuccess: (res, text) => {
+    mutationFn: async (text: string) => {
+      const response = await aiApi.recommendTargets({ profileText: text });
+      const updated = await storage.updateMacroProfile(person.id, text);
+      queryClient.setQueryData(storageKeys.person(person.name), updated);
+      return response;
+    },
+    onSuccess: (res) => {
       setTargets({
         calories: res.targetCalories,
         protein: res.targetProtein,
@@ -49,18 +56,17 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
       });
       setRationale(res.rationale);
       setSavedNotice(false);
-      queryClient.setQueryData<PersonSummary>(
-        ['currentUser', person.name],
-        (prev) => (prev ? { ...prev, macroProfile: text } : prev),
-      );
     },
   });
 
   const saveMutation = useMutation({
-    mutationFn: (input: UpdateTargetsInput) => mealsApi.updateTargets(input),
+    mutationFn: (input: UpdateTargetsInput) =>
+      storage.updateTargets(person.id, input),
     onSuccess: (updated) => {
-      queryClient.setQueryData(['currentUser', person.name], updated);
-      void queryClient.invalidateQueries({ queryKey: ['meals'] });
+      queryClient.setQueryData(storageKeys.person(person.name), updated);
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.allMeals,
+      });
       setSavedNotice(true);
     },
   });

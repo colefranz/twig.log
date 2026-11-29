@@ -170,3 +170,50 @@ export const toggleFavoriteSchema = z.object({
   isFavorite: z.boolean(),
 });
 export type ToggleFavoriteInput = z.infer<typeof toggleFavoriteSchema>;
+
+export const mealParseRequestSchema = z
+  .object({
+    rawText: z.string().trim().max(2000).optional().default(''),
+    images: z.array(imageAttachmentSchema).max(5).optional().default([]),
+    attachedFoods: z.array(macroEntrySchema).max(5).optional().default([]),
+  })
+  .refine(
+    (v) =>
+      v.rawText.length > 0 || v.images.length > 0 || v.attachedFoods.length > 0,
+    { message: 'Provide text, images, attached foods, or a combination' },
+  );
+export type MealParseRequest = z.infer<typeof mealParseRequestSchema>;
+
+export const mealSuggestionRequestSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        name: z.string(),
+        calories: z.number().int(),
+        protein: z.number().int(),
+        carbs: z.number().int(),
+      }),
+    )
+    .max(200),
+  remaining: macroTotalsSchema,
+});
+export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequestSchema>;
+
+export const storedLogEntrySchema = logEntrySchema.extend({
+  updatedAt: z.string(),
+});
+export type StoredLogEntry = z.infer<typeof storedLogEntrySchema>;
+
+export const storedCatalogItemSchema = catalogItemSchema.extend({
+  normalizedName: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type StoredCatalogItem = z.infer<typeof storedCatalogItemSchema>;
+
+export const storedPersonSchema = personSchema.extend({
+  nameKey: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type StoredPerson = z.infer<typeof storedPersonSchema>;

@@ -1,0 +1,133 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { IndexedDbStorageAdapter } from './indexed-db-storage-adapter';
+
+function databaseName(): string {
+  return `branz-calories-test-${crypto.randomUUID()}`;
+}
+
+describe('IndexedDbStorageAdapter', () => {
+  it('persists people, targets, logs, and catalog items across instances', async () => {
+    const name = databaseName();
+    const first = new IndexedDbStorageAdapter({ databaseName: name });
+    const person = await first.createPerson({ name: ' Cole ' });
+    const updated = await first.updateTargets(person.id, {
+      targetCalories: 2400,
+      targetProtein: 180,
+      targetCarbs: 250,
+      macroProfile: 'cut',
+    });
+    const item = await first.createCatalogItem(person.id, {
+      name: 'Greek Yogurt',
+      calories: 150,
+      protein: 20,
+      carbs: 12,
+    });
+    await first.quickLogCatalogItems(person.id, {
+      catalogItemIds: [item.id],
+      date: '2026-11-29',
+    });
+
+    const second = new IndexedDbStorageAdapter({ databaseName: name });
+    const found = await second.findPersonByName('cole');
+    const meals = await second.getDailyMeals(person.id, '2026-11-29');
+    const catalog = await second.listCatalogItems(person.id);
+
+    expect(found).toEqual(updated);
+    expect(meals.totals).toEqual({ calories: 150, protein: 20, carbs: 12 });
+    expect(meals.targets).toEqual({
+      calories: 2400,
+      protein: 180,
+      carbs: 250,
+    });
+    expect(meals.entries[0]).toMatchObject({
+      name: 'Greek Yogurt',
+      calories: 150,
+    });
+    expect(catalog[0]).toMatchObject({ name: 'Greek Yogurt', logCount: 1 });
+  });
+
+  it('creates parsed log entries and increments matching catalog items', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const entries = await adapter.createLogEntries(person.id, '2026-11-29', [
+      { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
+      { name: ' banana ', calories: 110, protein: 1, carbs: 28 },
+    ]);
+
+    const catalog = await adapter.listCatalogItems(person.id);
+    expect(entries).toHaveLength(2);
+    expect(catalog).toHaveLength(1);
+    expect(catalog[0]).toMatchObject({
+      name: 'Banana',
+      calories: 105,
+      logCount: 2,
+    });
+
+    const updated = await adapter.updateLogEntry(person.id, entries[0].id, {
+      name: 'Banana (large)',
+      calories: 120,
+      protein: 1,
+      carbs: 31,
+    });
+    await adapter.deleteLogEntry(person.id, entries[1].id);
+    const meals = await adapter.getDailyMeals(person.id, '2026-11-29');
+
+    expect(updated.name).toBe('Banana (large)');
+    expect(meals.entries).toHaveLength(1);
+    expect(meals.totals).toEqual({ calories: 120, protein: 1, carbs: 31 });
+  });
+
+  it('updates, favorites, and deletes catalog items', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const item = await adapter.createCatalogItem(person.id, {
+      name: 'Oats',
+      calories: 300,
+      protein: 10,
+      carbs: 54,
+    });
+
+    const updated = await adapter.updateCatalogItem(person.id, item.id, {
+      name: 'Oats with milk',
+      calories: 420,
+      protein: 18,
+      carbs: 60,
+    });
+    const favorite = await adapter.setCatalogFavorite(person.id, item.id, true);
+    expect(updated).toMatchObject({ name: 'Oats with milk', calories: 420 });
+    expect(favorite.isFavorite).toBe(true);
+
+    await adapter.deleteCatalogItem(person.id, item.id);
+    expect(await adapter.listCatalogItems(person.id)).toEqual([]);
+  });
+
+  it('deletes a person with their logs and catalog items', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const item = await adapter.createCatalogItem(person.id, {
+      name: 'Oats',
+      calories: 300,
+      protein: 10,
+      carbs: 54,
+    });
+    await adapter.quickLogCatalogItems(person.id, {
+      catalogItemIds: [item.id],
+      date: '2026-11-29',
+    });
+
+    await adapter.deletePerson(person.id);
+
+    expect(await adapter.findPersonByName('Cole')).toBeNull();
+    expect(await adapter.listCatalogItems(person.id)).toEqual([]);
+    await expect(
+      adapter.getDailyMeals(person.id, '2026-11-29'),
+    ).rejects.toThrow('User not found');
+  });
+});

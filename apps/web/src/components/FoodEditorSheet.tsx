@@ -6,7 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { mealsApi } from '@/lib/meals-api';
+import { aiApi } from '@/lib/ai-api';
 
 export interface FoodEditorValue extends MacroTotals {
   name: string;
@@ -48,7 +48,7 @@ export function FoodEditorSheet({
 
   const recalcMutation = useMutation({
     mutationFn: (description: string) =>
-      mealsApi.recalculateMacros({
+      aiApi.recalculateMacros({
         item: {
           name: name.trim(),
           calories: macros.calories,

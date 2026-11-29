@@ -3,6 +3,7 @@
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { StorageProvider } from '@/lib/storage/storage-context';
 import { theme } from './theme';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -10,10 +11,12 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
+      <StorageProvider>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {children}
+        </ThemeProvider>
+      </StorageProvider>
     </QueryClientProvider>
   );
 }

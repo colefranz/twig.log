@@ -1,0 +1,853 @@
+import {
+  dateParamSchema,
+  storedCatalogItemSchema,
+  storedLogEntrySchema,
+  storedPersonSchema,
+  type CatalogItem,
+  type CreateCatalogItemInput,
+  type CreateLogEntryInput,
+  type CreatePersonInput,
+  type DailyMealsResponse,
+  type LogEntry,
+  type MacroEntryInput,
+  type MacroTotals,
+  type PersonSummary,
+  type QuickLogCatalogItemsInput,
+  type StoredCatalogItem,
+  type StoredLogEntry,
+  type StoredPerson,
+  type UpdateCatalogItemInput,
+  type UpdateLogEntryInput,
+  type UpdateTargetsInput,
+} from '@branz/contracts';
+import {
+  CATALOG_ITEMS_BY_PERSON_INDEX,
+  CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
+  CATALOG_ITEMS_STORE,
+  LOG_ENTRIES_BY_PERSON_DATE_INDEX,
+  LOG_ENTRIES_BY_PERSON_INDEX,
+  LOG_ENTRIES_STORE,
+  PEOPLE_BY_NAME_INDEX,
+  PEOPLE_STORE,
+  openDatabase,
+  requestToPromise,
+  transactionDone,
+} from './indexed-db';
+import type { StorageAdapter } from './storage-adapter';
+
+const DEFAULT_TARGETS = {
+  targetCalories: 2200,
+  targetProtein: 160,
+  targetCarbs: 220,
+} as const;
+
+const DEFAULT_DATABASE_NAME = 'branz-calories';
+
+export interface IndexedDbStorageAdapterOptions {
+  databaseName?: string;
+  now?: () => Date;
+  createId?: () => string;
+}
+
+function normalizeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function createUuid(): string {
+  if (globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+}
+
+function parseDate(date: string): string {
+  const parsed = dateParamSchema.safeParse(date);
+  if (!parsed.success) {
+    throw new Error('Invalid date format. Expected YYYY-MM-DD');
+  }
+  return parsed.data;
+}
+
+function toPersonSummary(person: StoredPerson): PersonSummary {
+  return {
+    id: person.id,
+    name: person.name,
+    targetCalories: person.targetCalories,
+    targetProtein: person.targetProtein,
+    targetCarbs: person.targetCarbs,
+    macroProfile: person.macroProfile,
+  };
+}
+
+function toLogEntry(entry: StoredLogEntry): LogEntry {
+  return {
+    id: entry.id,
+    personId: entry.personId,
+    loggedDate: entry.loggedDate,
+    name: entry.name,
+    calories: entry.calories,
+    protein: entry.protein,
+    carbs: entry.carbs,
+    createdAt: entry.createdAt,
+  };
+}
+
+function toCatalogItem(item: StoredCatalogItem): CatalogItem {
+  return {
+    id: item.id,
+    personId: item.personId,
+    name: item.name,
+    calories: item.calories,
+    protein: item.protein,
+    carbs: item.carbs,
+    isFavorite: item.isFavorite,
+    logCount: item.logCount,
+    lastLoggedAt: item.lastLoggedAt,
+  };
+}
+
+function sumTotals(entries: LogEntry[]): MacroTotals {
+  return entries.reduce<MacroTotals>(
+    (totals, entry) => ({
+      calories: totals.calories + entry.calories,
+      protein: totals.protein + entry.protein,
+      carbs: totals.carbs + entry.carbs,
+    }),
+    { calories: 0, protein: 0, carbs: 0 },
+  );
+}
+
+function startTransaction(
+  database: IDBDatabase,
+  stores: string[],
+  mode: IDBTransactionMode,
+): { transaction: IDBTransaction; done: Promise<void> } {
+  const transaction = database.transaction(stores, mode);
+  const done = transactionDone(transaction);
+  done.catch(() => undefined);
+  return { transaction, done };
+}
+
+export class IndexedDbStorageAdapter implements StorageAdapter {
+  private readonly databaseName: string;
+  private readonly now: () => Date;
+  private readonly createId: () => string;
+  private databasePromise: Promise<IDBDatabase> | null = null;
+  private lastTimestamp = 0;
+
+  constructor(options: IndexedDbStorageAdapterOptions = {}) {
+    this.databaseName = options.databaseName ?? DEFAULT_DATABASE_NAME;
+    this.now = options.now ?? (() => new Date());
+    this.createId = options.createId ?? createUuid;
+  }
+
+  async listPeople(): Promise<PersonSummary[]> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE],
+      'readonly',
+    );
+    const records = await requestToPromise<unknown[]>(
+      transaction.objectStore(PEOPLE_STORE).getAll(),
+    );
+    await done;
+
+    return records
+      .map((record) => storedPersonSchema.parse(record))
+      .map(toPersonSummary)
+      .sort((left, right) => left.name.localeCompare(right.name));
+  }
+
+  async findPersonByName(name: string): Promise<PersonSummary | null> {
+    const nameKey = normalizeName(name);
+    if (!nameKey) {
+      return null;
+    }
+
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE],
+      'readonly',
+    );
+    const record = await requestToPromise<unknown | undefined>(
+      transaction
+        .objectStore(PEOPLE_STORE)
+        .index(PEOPLE_BY_NAME_INDEX)
+        .get(nameKey),
+    );
+    await done;
+
+    return record ? toPersonSummary(storedPersonSchema.parse(record)) : null;
+  }
+
+  async createPerson(input: CreatePersonInput): Promise<PersonSummary> {
+    const name = input.name.trim();
+    const nameKey = normalizeName(name);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(PEOPLE_STORE);
+    const existing = await requestToPromise<unknown | undefined>(
+      store.index(PEOPLE_BY_NAME_INDEX).get(nameKey),
+    );
+    if (existing) {
+      await done;
+      throw new Error(`User "${name}" already exists`);
+    }
+
+    const timestamp = this.nextTimestamp();
+    const person: StoredPerson = {
+      id: this.createId(),
+      name,
+      nameKey,
+      ...DEFAULT_TARGETS,
+      macroProfile: null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+
+    await requestToPromise(store.add(person));
+    await done;
+    return toPersonSummary(person);
+  }
+
+  async updateTargets(
+    personId: string,
+    input: UpdateTargetsInput,
+  ): Promise<PersonSummary> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(PEOPLE_STORE);
+    const record = await requestToPromise<unknown | undefined>(
+      store.get(personId),
+    );
+    if (!record) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const person = storedPersonSchema.parse(record);
+    const updated: StoredPerson = {
+      ...person,
+      targetCalories: input.targetCalories,
+      targetProtein: input.targetProtein,
+      targetCarbs: input.targetCarbs,
+      macroProfile:
+        input.macroProfile === undefined
+          ? person.macroProfile
+          : input.macroProfile || null,
+      updatedAt: this.nextTimestamp(),
+    };
+
+    await requestToPromise(store.put(updated));
+    await done;
+    return toPersonSummary(updated);
+  }
+
+  async updateMacroProfile(
+    personId: string,
+    profileText: string,
+  ): Promise<PersonSummary> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(PEOPLE_STORE);
+    const record = await requestToPromise<unknown | undefined>(
+      store.get(personId),
+    );
+    if (!record) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const person = storedPersonSchema.parse(record);
+    const updated: StoredPerson = {
+      ...person,
+      macroProfile: profileText.trim() || null,
+      updatedAt: this.nextTimestamp(),
+    };
+
+    await requestToPromise(store.put(updated));
+    await done;
+    return toPersonSummary(updated);
+  }
+
+  async deletePerson(personId: string): Promise<void> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const people = transaction.objectStore(PEOPLE_STORE);
+    const logs = transaction.objectStore(LOG_ENTRIES_STORE);
+    const catalog = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const person = await requestToPromise<unknown | undefined>(
+      people.get(personId),
+    );
+    if (!person) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const logKeys = await requestToPromise<IDBValidKey[]>(
+      logs.index(LOG_ENTRIES_BY_PERSON_INDEX).getAllKeys(personId),
+    );
+    const catalogKeys = await requestToPromise<IDBValidKey[]>(
+      catalog.index(CATALOG_ITEMS_BY_PERSON_INDEX).getAllKeys(personId),
+    );
+
+    await Promise.all([
+      ...logKeys.map((key) => requestToPromise(logs.delete(key))),
+      ...catalogKeys.map((key) => requestToPromise(catalog.delete(key))),
+      requestToPromise(people.delete(personId)),
+    ]);
+    await done;
+  }
+
+  async getDailyMeals(
+    personId: string,
+    date: string,
+  ): Promise<DailyMealsResponse> {
+    const loggedDate = parseDate(date);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE],
+      'readonly',
+    );
+    const personRecord = await requestToPromise<unknown | undefined>(
+      transaction.objectStore(PEOPLE_STORE).get(personId),
+    );
+    if (!personRecord) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const logRecords = await requestToPromise<unknown[]>(
+      transaction
+        .objectStore(LOG_ENTRIES_STORE)
+        .index(LOG_ENTRIES_BY_PERSON_DATE_INDEX)
+        .getAll([personId, loggedDate]),
+    );
+    await done;
+
+    const person = storedPersonSchema.parse(personRecord);
+    const entries = logRecords
+      .map((record) => storedLogEntrySchema.parse(record))
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+      .map(toLogEntry);
+
+    return {
+      entries,
+      totals: sumTotals(entries),
+      targets: {
+        calories: person.targetCalories,
+        protein: person.targetProtein,
+        carbs: person.targetCarbs,
+      },
+    };
+  }
+
+  async createLogEntry(
+    personId: string,
+    input: CreateLogEntryInput,
+  ): Promise<LogEntry> {
+    const loggedDate = parseDate(input.date);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE],
+      'readwrite',
+    );
+    const person = await requestToPromise<unknown | undefined>(
+      transaction.objectStore(PEOPLE_STORE).get(personId),
+    );
+    if (!person) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const timestamp = this.nextTimestamp();
+    const entry: StoredLogEntry = {
+      id: this.createId(),
+      personId,
+      loggedDate,
+      name: input.name.trim(),
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+
+    await requestToPromise(
+      transaction.objectStore(LOG_ENTRIES_STORE).add(entry),
+    );
+    await done;
+    return toLogEntry(entry);
+  }
+
+  async createLogEntries(
+    personId: string,
+    date: string,
+    items: MacroEntryInput[],
+  ): Promise<LogEntry[]> {
+    const loggedDate = parseDate(date);
+    if (items.length === 0) {
+      return [];
+    }
+
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const person = await requestToPromise<unknown | undefined>(
+      transaction.objectStore(PEOPLE_STORE).get(personId),
+    );
+    if (!person) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
+    const catalogStore = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const entries: StoredLogEntry[] = [];
+
+    for (const item of items) {
+      const timestamp = this.nextTimestamp();
+      const entry: StoredLogEntry = {
+        id: this.createId(),
+        personId,
+        loggedDate,
+        name: item.name.trim(),
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      entries.push(entry);
+      await requestToPromise(logStore.add(entry));
+      await this.recordCatalogItem(catalogStore, personId, item, timestamp);
+    }
+
+    await done;
+    return entries.map(toLogEntry);
+  }
+
+  async updateLogEntry(
+    personId: string,
+    id: string,
+    input: UpdateLogEntryInput,
+  ): Promise<LogEntry> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [LOG_ENTRIES_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(LOG_ENTRIES_STORE);
+    const record = await requestToPromise<unknown | undefined>(store.get(id));
+    if (!record) {
+      await done;
+      throw new Error('Log entry not found');
+    }
+
+    const entry = storedLogEntrySchema.parse(record);
+    if (entry.personId !== personId) {
+      await done;
+      throw new Error('Log entry not found');
+    }
+
+    const updated: StoredLogEntry = {
+      ...entry,
+      name: input.name.trim(),
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+      updatedAt: this.nextTimestamp(),
+    };
+
+    await requestToPromise(store.put(updated));
+    await done;
+    return toLogEntry(updated);
+  }
+
+  async deleteLogEntry(personId: string, id: string): Promise<void> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [LOG_ENTRIES_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(LOG_ENTRIES_STORE);
+    const record = await requestToPromise<unknown | undefined>(store.get(id));
+    if (!record) {
+      await done;
+      throw new Error('Log entry not found');
+    }
+
+    const entry = storedLogEntrySchema.parse(record);
+    if (entry.personId !== personId) {
+      await done;
+      throw new Error('Log entry not found');
+    }
+
+    await requestToPromise(store.delete(id));
+    await done;
+  }
+
+  async listCatalogItems(personId: string): Promise<CatalogItem[]> {
+    const items = await this.readCatalogItems(personId);
+    return items
+      .sort(
+        (left, right) =>
+          Number(right.isFavorite) - Number(left.isFavorite) ||
+          right.logCount - left.logCount ||
+          left.name.localeCompare(right.name),
+      )
+      .map(toCatalogItem);
+  }
+
+  async listQuickAddChips(personId: string, limit = 8): Promise<CatalogItem[]> {
+    const items = await this.readCatalogItems(personId);
+    return items
+      .sort(
+        (left, right) =>
+          Number(right.isFavorite) - Number(left.isFavorite) ||
+          right.logCount - left.logCount ||
+          right.lastLoggedAt.localeCompare(left.lastLoggedAt),
+      )
+      .slice(0, limit)
+      .map(toCatalogItem);
+  }
+
+  async createCatalogItem(
+    personId: string,
+    input: CreateCatalogItemInput,
+  ): Promise<CatalogItem> {
+    const name = input.name.trim();
+    const normalizedName = normalizeName(name);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const existing = await requestToPromise<unknown | undefined>(
+      store
+        .index(CATALOG_ITEMS_BY_PERSON_NAME_INDEX)
+        .get([personId, normalizedName]),
+    );
+    if (existing) {
+      await done;
+      throw new Error(`CatalogItem "${name}" already exists`);
+    }
+
+    const timestamp = this.nextTimestamp();
+    const item: StoredCatalogItem = {
+      id: this.createId(),
+      personId,
+      name,
+      normalizedName,
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+      isFavorite: false,
+      logCount: 0,
+      lastLoggedAt: timestamp,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+
+    await requestToPromise(store.add(item));
+    await done;
+    return toCatalogItem(item);
+  }
+
+  async updateCatalogItem(
+    personId: string,
+    id: string,
+    input: UpdateCatalogItemInput,
+  ): Promise<CatalogItem> {
+    const name = input.name.trim();
+    const normalizedName = normalizeName(name);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const record = await requestToPromise<unknown | undefined>(store.get(id));
+    if (!record) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    const item = storedCatalogItemSchema.parse(record);
+    if (item.personId !== personId) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    if (normalizedName !== item.normalizedName) {
+      const existing = await requestToPromise<unknown | undefined>(
+        store
+          .index(CATALOG_ITEMS_BY_PERSON_NAME_INDEX)
+          .get([personId, normalizedName]),
+      );
+      if (existing) {
+        await done;
+        throw new Error(`CatalogItem "${name}" already exists`);
+      }
+    }
+
+    const updated: StoredCatalogItem = {
+      ...item,
+      name,
+      normalizedName,
+      calories: input.calories,
+      protein: input.protein,
+      carbs: input.carbs,
+      updatedAt: this.nextTimestamp(),
+    };
+
+    await requestToPromise(store.put(updated));
+    await done;
+    return toCatalogItem(updated);
+  }
+
+  async setCatalogFavorite(
+    personId: string,
+    id: string,
+    isFavorite: boolean,
+  ): Promise<CatalogItem> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const record = await requestToPromise<unknown | undefined>(store.get(id));
+    if (!record) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    const item = storedCatalogItemSchema.parse(record);
+    if (item.personId !== personId) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    const updated: StoredCatalogItem = {
+      ...item,
+      isFavorite,
+      updatedAt: this.nextTimestamp(),
+    };
+
+    await requestToPromise(store.put(updated));
+    await done;
+    return toCatalogItem(updated);
+  }
+
+  async deleteCatalogItem(personId: string, id: string): Promise<void> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const store = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const record = await requestToPromise<unknown | undefined>(store.get(id));
+    if (!record) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    const item = storedCatalogItemSchema.parse(record);
+    if (item.personId !== personId) {
+      await done;
+      throw new Error('Catalog item not found');
+    }
+
+    await requestToPromise(store.delete(id));
+    await done;
+  }
+
+  async quickLogCatalogItems(
+    personId: string,
+    input: QuickLogCatalogItemsInput,
+  ): Promise<LogEntry[]> {
+    const loggedDate = parseDate(input.date);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const person = await requestToPromise<unknown | undefined>(
+      transaction.objectStore(PEOPLE_STORE).get(personId),
+    );
+    if (!person) {
+      await done;
+      throw new Error('User not found');
+    }
+
+    const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
+    const catalogStore = transaction.objectStore(CATALOG_ITEMS_STORE);
+    const entries: StoredLogEntry[] = [];
+
+    for (const catalogItemId of input.catalogItemIds) {
+      const timestamp = this.nextTimestamp();
+      const record = await requestToPromise<unknown | undefined>(
+        catalogStore.get(catalogItemId),
+      );
+      if (!record) {
+        await done;
+        throw new Error('Catalog item not found');
+      }
+
+      const item = storedCatalogItemSchema.parse(record);
+      if (item.personId !== personId) {
+        await done;
+        throw new Error('Catalog item not found');
+      }
+
+      const entry: StoredLogEntry = {
+        id: this.createId(),
+        personId,
+        loggedDate,
+        name: item.name,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      entries.push(entry);
+      await requestToPromise(logStore.add(entry));
+      await requestToPromise(
+        catalogStore.put({
+          ...item,
+          logCount: item.logCount + 1,
+          lastLoggedAt: timestamp,
+          updatedAt: timestamp,
+        }),
+      );
+    }
+
+    await done;
+    return entries.map(toLogEntry);
+  }
+
+  private nextTimestamp(): string {
+    const next = Math.max(this.now().getTime(), this.lastTimestamp + 1);
+    this.lastTimestamp = next;
+    return new Date(next).toISOString();
+  }
+
+  private async getDatabase(): Promise<IDBDatabase> {
+    if (!this.databasePromise) {
+      this.databasePromise = openDatabase(this.databaseName);
+    }
+    return this.databasePromise;
+  }
+
+  private async readCatalogItems(
+    personId: string,
+  ): Promise<StoredCatalogItem[]> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [CATALOG_ITEMS_STORE],
+      'readonly',
+    );
+    const records = await requestToPromise<unknown[]>(
+      transaction
+        .objectStore(CATALOG_ITEMS_STORE)
+        .index(CATALOG_ITEMS_BY_PERSON_INDEX)
+        .getAll(personId),
+    );
+    await done;
+    return records.map((record) => storedCatalogItemSchema.parse(record));
+  }
+
+  private async recordCatalogItem(
+    store: IDBObjectStore,
+    personId: string,
+    item: MacroEntryInput,
+    timestamp: string,
+  ): Promise<void> {
+    const normalizedName = normalizeName(item.name);
+    if (!normalizedName) {
+      return;
+    }
+
+    const record = await requestToPromise<unknown | undefined>(
+      store
+        .index(CATALOG_ITEMS_BY_PERSON_NAME_INDEX)
+        .get([personId, normalizedName]),
+    );
+
+    if (record) {
+      const existing = storedCatalogItemSchema.parse(record);
+      await requestToPromise(
+        store.put({
+          ...existing,
+          logCount: existing.logCount + 1,
+          lastLoggedAt: timestamp,
+          updatedAt: timestamp,
+        }),
+      );
+      return;
+    }
+
+    const created: StoredCatalogItem = {
+      id: this.createId(),
+      personId,
+      name: item.name.trim(),
+      normalizedName,
+      calories: item.calories,
+      protein: item.protein,
+      carbs: item.carbs,
+      isFavorite: false,
+      logCount: 1,
+      lastLoggedAt: timestamp,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    await requestToPromise(store.add(created));
+  }
+}
