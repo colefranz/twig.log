@@ -1,10 +1,23 @@
 import type { NextConfig } from 'next';
 
+const isDev = process.env.NODE_ENV === 'development';
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-  allowedDevOrigins: ['cole-plex'],
+  ...(isDev
+    ? {
+        allowedDevOrigins: ['cole-plex'],
+        async rewrites() {
+          return {
+            fallback: [
+              {
+                source: '/api/:path*',
+                destination: `${process.env.API_URL ?? 'http://localhost:3001'}/api/:path*`,
+              },
+            ],
+          };
+        },
+      }
+    : { output: 'export', trailingSlash: true }),
   turbopack: {
     rules: {
       '*.css': {
@@ -12,16 +25,6 @@ const nextConfig: NextConfig = {
         as: '*.css',
       },
     },
-  },
-  async rewrites() {
-    return {
-      fallback: [
-        {
-          source: '/api/:path*',
-          destination: `${process.env.API_URL ?? 'http://localhost:3001'}/api/:path*`,
-        },
-      ],
-    };
   },
 };
 

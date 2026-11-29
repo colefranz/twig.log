@@ -14,7 +14,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 src/app           Routes: page.tsx (tracker), catalog/, preferences/, sign-in/
                   Root layout, providers.tsx (query client + MUI theme), theme.ts, globals.css
 src/components    Tracker UI: daily log, macro summary, quick log, editors, sheets
-src/lib           api.ts (fetch wrapper), meals-api.ts, auth.ts (active user store)
+src/lib           meals-api.ts (fetch wrapper), auth.ts (active user store)
 ```
 
 `theme.ts` is the single MUI theme; `providers.tsx` mounts `ThemeProvider` and `CssBaseline`.
+
+Every page is a client component, so `next build` runs as a static export (`output: 'export'`, `trailingSlash`) and the Nest API serves `out/` in production.

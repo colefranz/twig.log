@@ -10,9 +10,9 @@ const paletteTokens = {
   forest: '#34D399', // Mint Emerald (Primary)
   forestLight: '#6EE7B7',
   forestDark: '#10B981',
-  iris: '#A78BFA', // Warm Coral (Carbs)
-  amber: '#FBBF24', // Soft Gold (Calories)
-  sage: '#38BDF8', // Cool Cyan (Protein)
+  iris: '#A78BFA', // Iris (Calories)
+  amber: '#FBBF24', // Soft Gold (Protein)
+  sage: '#38BDF8', // Cool Cyan (Carbs)
   canvas: '#0F1412', // Deep Obsidian Pine background
   surface: '#18201D', // Elevated Slate Card
   ink: '#F1F5F3',

@@ -36,24 +36,9 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       GEMINI_BACKUP_MODEL: ${GEMINI_BACKUP_MODEL:-}
       PORT: 3001
+      WEB_DIST: /app/apps/web/out
     ports:
       - '${API_PORT:-3001}:3001'
-
-  web:
-    build:
-      context: .
-      target: web
-      args:
-        API_URL: http://api:3001
-    container_name: calorie_tracker_web
-    restart: unless-stopped
-    depends_on:
-      - api
-    environment:
-      API_URL: http://api:3001
-      PORT: 3000
-    ports:
-      - '${WEB_PORT:-3000}:3000'
 
 volumes:
   calorie_tracker_pgdata:

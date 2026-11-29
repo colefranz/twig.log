@@ -44,13 +44,17 @@ We have established the core tracking loop, user management, and frictionless re
 
 ## Phase 4: Public Hosting
 
+### Single-Origin Deployment — Done
+
+The web app builds to a static export (`apps/web/out`) and the API serves it alongside `/api`, so production is one Node process and one container. `next dev` keeps its `/api` rewrite and needs no `WEB_DIST`.
+
 ### Hosting Considerations
 
 #### What you need in production
 
 1. **PostgreSQL instance** — any managed Postgres (Supabase, Neon, Railway, Cloud SQL, RDS). Point `DATABASE_URL` at it.
 2. **API server** — a Node.js runtime for the NestJS app. Needs outbound HTTPS to `generativelanguage.googleapis.com`.
-3. **Web server** — a Node.js runtime for Next.js (SSR), or static export if you switch to `output: 'export'`.
+3. **Web server** — none. `next build` is a static export (`apps/web/out`) served by the API at the same origin, so one Node process handles UI and `/api`.
 4. **Gemini API key** — set as a secret/env var on the API server.
 
 #### What to address before going public

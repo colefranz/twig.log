@@ -14,14 +14,10 @@ RUN npm ci
 # Copy the rest of the source code
 COPY . .
 
-# Pass API_URL at build time so Next.js rewrites bake in the Docker service name
-ARG API_URL=http://api:3001
-ENV API_URL=${API_URL}
-
-# Build contracts -> api -> web
+# Build contracts -> api -> web (web is a static export in production)
 RUN npm run build
 
-# --- Stage 2: API Runtime ---
+# --- Stage 2: Runtime (API + static web) ---
 FROM node:22-alpine AS api
 WORKDIR /app
 ENV NODE_ENV=production
@@ -30,19 +26,9 @@ COPY --from=builder /app/package.json /app/package-lock.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/contracts ./packages/contracts
 COPY --from=builder /app/apps/api ./apps/api
+COPY --from=builder /app/apps/web/package.json ./apps/web/
+COPY --from=builder /app/apps/web/out ./apps/web/out
 
+ENV WEB_DIST=/app/apps/web/out
 EXPOSE 3001
 CMD ["npm", "run", "start:prod", "-w", "api"]
-
-# --- Stage 3: Web Runtime ---
-FROM node:22-alpine AS web
-WORKDIR /app
-ENV NODE_ENV=production
-
-COPY --from=builder /app/package.json /app/package-lock.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/packages/contracts ./packages/contracts
-COPY --from=builder /app/apps/web ./apps/web
-
-EXPOSE 3000
-CMD ["npm", "run", "start", "-w", "web"]

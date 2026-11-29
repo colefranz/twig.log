@@ -13,7 +13,7 @@ apps/web             Next.js 16 App Router (:3000): MUI 9 + TanStack Query
 packages/contracts   @branz/contracts: Zod schemas and types shared by both
 ```
 
-`apps/web` proxies `/api/*` to `apps/api` through `next.config.ts` rewrites, so the browser never calls the API directly.
+In development `next dev` proxies `/api/*` to `apps/api` through `next.config.ts` rewrites. The production build is a static export (`apps/web/out`) served by `apps/api`, so UI and API share one origin.
 
 ## Key development rules
 
