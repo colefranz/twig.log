@@ -1,5 +1,6 @@
 'use client';
 
+import { ThemeColor } from '@/app/theme';
 import type { MacroTotals } from '@branz/contracts';
 import { Settings as SettingsIcon } from '@mui/icons-material';
 import {
@@ -24,7 +25,7 @@ interface MacroRowProps {
   current: number;
   target: number;
   unit: string;
-  color: 'primary' | 'success' | 'secondary';
+  color: ThemeColor;
 }
 
 function MacroRow({ label, current, target, unit, color }: MacroRowProps) {

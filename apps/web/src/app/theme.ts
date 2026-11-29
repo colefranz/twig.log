@@ -1,4 +1,9 @@
-import { createTheme, alpha } from '@mui/material/styles';
+import {
+  createTheme,
+  alpha,
+  Palette,
+  PaletteColor,
+} from '@mui/material/styles';
 
 // Palette tokens shared across the theme
 const paletteTokens = {
@@ -222,3 +227,7 @@ export const theme = createTheme({
     },
   },
 });
+
+export type ThemeColor = {
+  [K in keyof Palette]: Palette[K] extends PaletteColor ? K : never;
+}[keyof Palette];

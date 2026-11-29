@@ -1,5 +1,6 @@
 'use client';
 
+import type { ThemeColor } from '@/app/theme';
 import type { MacroTotals } from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
@@ -23,7 +24,7 @@ interface MacroFieldConfig {
   min: number;
   max: number;
   step: number;
-  color: 'secondary' | 'success' | 'warning';
+  color: ThemeColor;
 }
 
 const itemFields: readonly MacroFieldConfig[] = [
