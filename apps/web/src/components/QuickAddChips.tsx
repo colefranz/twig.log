@@ -1,9 +1,7 @@
 'use client';
 
 import type { CatalogItem } from '@branz/contracts';
-import { MenuBook as MenuBookIcon } from '@mui/icons-material';
-import { Button, Stack, Typography } from '@mui/material';
-import Link from 'next/link';
+import { Stack, Typography } from '@mui/material';
 import { CatalogItemChip } from '@/components/CatalogItemChip';
 
 interface QuickAddChipsProps {
@@ -27,23 +25,9 @@ export function QuickAddChips({
 
   return (
     <Stack spacing={1}>
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <Typography variant="caption" color="text.secondary">
-          Quick add
-        </Typography>
-        <Button
-          component={Link}
-          href="/catalog"
-          size="small"
-          startIcon={<MenuBookIcon fontSize="small" />}
-          sx={{ textTransform: 'none', py: 0 }}
-        >
-          Catalog
-        </Button>
-      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        Quick add
+      </Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
         {available.map((item) => (
           <CatalogItemChip

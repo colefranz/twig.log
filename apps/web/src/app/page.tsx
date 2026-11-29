@@ -1,25 +1,6 @@
 'use client';
 
-import {
-  Logout as LogoutIcon,
-  MoreVert as MoreVertIcon,
-} from '@mui/icons-material';
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  IconButton,
-  Menu,
-  MenuItem,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
@@ -34,7 +15,7 @@ import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
-import { clearStoredUser, useActiveUser } from '@/lib/auth';
+import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
 import type { ImageAttachment, LogEntry } from '@branz/contracts';
 
@@ -54,8 +35,6 @@ export default function TrackerPage() {
   const [selectedDateOverride, setSelectedDateOverride] = useState<
     string | null
   >(null);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
   const [stagedChipIds, setStagedChipIds] = useState<string[]>([]);
   const selectedDate = selectedDateOverride ?? today;
@@ -147,25 +126,9 @@ export default function TrackerPage() {
     mutationFn: () => mealsApi.suggestMeals(selectedDate),
   });
 
-  const deleteUserMutation = useMutation({
-    mutationFn: () => mealsApi.deleteCurrentUser(),
-    onSuccess: () => {
-      setConfirmDeleteOpen(false);
-      clearStoredUser();
-      queryClient.clear();
-      router.replace('/sign-in');
-    },
-  });
-
   if (!user) {
     return null;
   }
-
-  const handleLogout = () => {
-    clearStoredUser();
-    queryClient.clear();
-    router.replace('/sign-in');
-  };
 
   const stagedChips = (chipsQuery.data ?? []).filter((item) =>
     stagedChipIds.includes(item.id),
@@ -201,56 +164,10 @@ export default function TrackerPage() {
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
-    deleteMutation.error?.message ??
-    deleteUserMutation.error?.message;
+    deleteMutation.error?.message;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ textTransform: 'capitalize' }}
-          >
-            Signed in as {user}
-          </Typography>
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-            <Button
-              size="small"
-              startIcon={<LogoutIcon />}
-              onClick={handleLogout}
-            >
-              Logout
-            </Button>
-            <IconButton
-              size="small"
-              aria-label="User actions"
-              onClick={(e) => setMenuAnchor(e.currentTarget)}
-            >
-              <MoreVertIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-        </Stack>
-
-        <Menu
-          anchorEl={menuAnchor}
-          open={Boolean(menuAnchor)}
-          onClose={() => setMenuAnchor(null)}
-        >
-          <MenuItem
-            sx={{ color: 'error.main' }}
-            onClick={() => {
-              setMenuAnchor(null);
-              setConfirmDeleteOpen(true);
-            }}
-          >
-            Delete user
-          </MenuItem>
-        </Menu>
-
         {selectedDate && (
           <DateNavigatorHeader
             selectedDate={selectedDate}
@@ -342,41 +259,6 @@ export default function TrackerPage() {
           }
         />
       )}
-
-      <Dialog
-        open={confirmDeleteOpen}
-        onClose={() => {
-          if (!deleteUserMutation.isPending) {
-            setConfirmDeleteOpen(false);
-          }
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>Delete user</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Delete &ldquo;{user}&rdquo; and all of their logged meals? This
-            cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setConfirmDeleteOpen(false)}
-            disabled={deleteUserMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={deleteUserMutation.isPending}
-            onClick={() => deleteUserMutation.mutate()}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Container>
   );
 }

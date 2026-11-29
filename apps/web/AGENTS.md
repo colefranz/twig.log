@@ -11,9 +11,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Project structure
 
 ```
-src/app           Routes: page.tsx (tracker), catalog/, preferences/, sign-in/
+src/app           Routes: page.tsx (tracker), catalog/, account/, sign-in/
                   Root layout, providers.tsx (query client + MUI theme), theme.ts, globals.css
-src/components    Tracker UI: daily log, macro summary, quick log, editors, sheets
+src/components    App shell nav + tracker UI: daily log, macro summary, quick log, editors, sheets
 src/lib           meals-api.ts (fetch wrapper), auth.ts (active user store)
 ```
 

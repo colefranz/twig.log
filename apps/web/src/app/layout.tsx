@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Quicksand as Font } from 'next/font/google';
+import { AppShell } from '@/components/AppShell';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -19,7 +20,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${font.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        <Providers>
+          <AppShell>{children}</AppShell>
+        </Providers>
       </body>
     </html>
   );

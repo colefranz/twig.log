@@ -58,13 +58,13 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
             <Typography variant="subtitle2" color="text.secondary">
               Daily Targets
             </Typography>
-            <Tooltip title="User preferences">
+            <Tooltip title="Account">
               <IconButton
                 edge="end"
                 component={Link}
-                href="/preferences"
+                href="/account"
                 size="small"
-                aria-label="User preferences"
+                aria-label="Account"
               >
                 <SettingsIcon fontSize="small" />
               </IconButton>

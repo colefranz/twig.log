@@ -2,7 +2,6 @@
 
 import type { CatalogItem } from '@branz/contracts';
 import {
-  ArrowBack as ArrowBackIcon,
   Close as CloseIcon,
   EditOutlined as EditOutlineIcon,
   Search as SearchIcon,
@@ -12,7 +11,6 @@ import {
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   Container,
   IconButton,
@@ -23,7 +21,6 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
@@ -105,34 +102,13 @@ export default function CatalogPage() {
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
-        <Stack
-          direction="row"
-          sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <Button
-            component={Link}
-            href="/"
-            size="small"
-            startIcon={<ArrowBackIcon />}
-          >
-            Back
-          </Button>
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ textTransform: 'capitalize' }}
-          >
-            {user}
-          </Typography>
-        </Stack>
-
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 600 }}>
             Food Catalog
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Here are all the foods you've logged! Star items to pin them to your
-            quick-add chips.
+            Here are all the foods you&apos;ve logged! Star items to pin them to
+            your quick-add chips.
           </Typography>
         </Box>
 
