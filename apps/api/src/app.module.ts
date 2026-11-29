@@ -7,6 +7,7 @@ import { LogEntry } from './entities/log-entry.entity.js';
 import { Person } from './entities/person.entity.js';
 import { CatalogItemsModule } from './catalog-items/catalog-items.module.js';
 import { GeminiModule } from './gemini/gemini.module.js';
+import { HealthModule } from './health/health.module.js';
 import { MacrosModule } from './macros/macros.module.js';
 import { MealsModule } from './meals/meals.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -32,6 +33,7 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
     }),
     CatalogItemsModule,
     GeminiModule,
+    HealthModule,
     UsersModule,
     MealsModule,
     MacrosModule,

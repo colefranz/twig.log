@@ -66,7 +66,7 @@ The web app builds to a static export (`apps/web/out`) and the API serves it alo
 | HTTPS / TLS           | ❌     | Terminate at load balancer or platform                                                                                             |
 | Rate limiting         | ✅     | `@nestjs/throttler`: AI endpoints allow 5 requests/min and 20/hour per IP; 120 requests/min elsewhere. Disabled outside production |
 | Env var management    | ❌     | Move secrets to platform secret store                                                                                              |
-| Health check endpoint | ❌     | Add `/api/health` for load balancer probes                                                                                         |
+| Health check endpoint | ✅     | `GET /api/health` returns `{ "status": "ok" }` for load balancer probes                                                            |
 
 #### Platform options
 
