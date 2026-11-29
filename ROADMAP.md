@@ -10,7 +10,8 @@ This app is local-only: it runs on the household LAN, unauthenticated, and is ne
 - **Daily Meal Suggestions:** On-demand agent recommendations based on the day's intake and remaining macros, presented in a shared responsive sheet.
 - **User & Target Management:** Person selection, account page with visible identity, logout and user deletion, and a preferences editor to edit or agent-generate macro targets.
 - **Navigation Shell:** Persistent `BottomNavigation` on mobile and `Tabs` on desktop for Today, Catalog, and Account.
-- **Catalog (`CatalogItem`):** Logged meals elevated into a canonical catalog (`/catalog`) with favorite pinning, search/filtering, and quick-add chips beneath the input on `/`.
+- **Catalog (`CatalogItem`):** Logged meals elevated into a canonical catalog (`/catalog`) with favorite pinning, search/filtering, and quick-add chips beneath the input on `/`. The full catalog is prefetched on `/` and powers typeahead suggestions while logging.
+- **Catalog Typeahead:** Typing a word shows matching catalog items below the input; selecting one stages it as an attachment and removes the word (keyboard: arrows, Enter, Escape).
 - **Entry Editing:** Reusable macro input used for both catalog items and log entries, with quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`).
 - **Gemini Model Failover:** Unified `generate()` with automatic retry on a backup model (`GEMINI_BACKUP_MODEL`) and diagnosable failure details surfaced in the API log.
 - **Warm Botanical Theme:** Custom MUI theme with self-hosted Plus Jakarta Sans, card-based entries, and an AI suggestion CTA as the primary action.

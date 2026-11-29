@@ -17,12 +17,11 @@ import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { useActiveUser } from '@/lib/auth';
 import { mealsApi } from '@/lib/meals-api';
-import type { ImageAttachment, LogEntry } from '@branz/contracts';
+import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
-const MAX_STAGED_CHIPS = 5;
 
 export default function TrackerPage() {
   const router = useRouter();
@@ -58,6 +57,12 @@ export default function TrackerPage() {
     enabled: Boolean(user),
   });
 
+  const catalogQuery = useQuery({
+    queryKey: ['catalog', user],
+    queryFn: () => mealsApi.getCatalog(),
+    enabled: Boolean(user),
+  });
+
   const parseMutation = useMutation({
     mutationFn: ({
       rawText,
@@ -75,6 +80,9 @@ export default function TrackerPage() {
       void queryClient.invalidateQueries({
         queryKey: ['catalogChips', user],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ['catalog', user],
+      });
     },
   });
 
@@ -87,6 +95,9 @@ export default function TrackerPage() {
       });
       void queryClient.invalidateQueries({
         queryKey: ['catalogChips', user],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['catalog', user],
       });
     },
   });
@@ -130,17 +141,22 @@ export default function TrackerPage() {
     return null;
   }
 
-  const stagedChips = (chipsQuery.data ?? []).filter((item) =>
-    stagedChipIds.includes(item.id),
+  const stagedChips = (catalogQuery.data ?? chipsQuery.data ?? []).filter(
+    (item) => stagedChipIds.includes(item.id),
   );
 
   const toggleChip = (catalogItemId: string) => {
-    setStagedChipIds((prev) => {
-      if (prev.includes(catalogItemId)) {
-        return prev.filter((id) => id !== catalogItemId);
-      }
-      return prev.length < MAX_STAGED_CHIPS ? [...prev, catalogItemId] : prev;
-    });
+    setStagedChipIds((prev) =>
+      prev.includes(catalogItemId)
+        ? prev.filter((id) => id !== catalogItemId)
+        : [...prev, catalogItemId],
+    );
+  };
+
+  const stageChip = (item: CatalogItem) => {
+    setStagedChipIds((prev) =>
+      prev.includes(item.id) ? prev : [...prev, item.id],
+    );
   };
 
   const handleSubmit = async (rawText: string, images: ImageAttachment[]) => {
@@ -179,12 +195,14 @@ export default function TrackerPage() {
         )}
 
         <QuickLogInput
+          catalogItems={catalogQuery.data ?? []}
           chipAttachments={stagedChips}
           isPending={
             parseMutation.isPending ||
             quickLogMutation.isPending ||
             !selectedDate
           }
+          onAddChipAttachment={stageChip}
           onRemoveChipAttachment={toggleChip}
           onSubmit={handleSubmit}
         />
@@ -193,11 +211,7 @@ export default function TrackerPage() {
           <QuickAddChips
             items={chipsQuery.data}
             stagedIds={stagedChipIds}
-            disabled={
-              parseMutation.isPending ||
-              quickLogMutation.isPending ||
-              stagedChipIds.length >= MAX_STAGED_CHIPS
-            }
+            disabled={parseMutation.isPending || quickLogMutation.isPending}
             onSelect={toggleChip}
           />
         )}

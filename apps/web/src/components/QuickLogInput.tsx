@@ -14,10 +14,13 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
+  Popper,
   Stack,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
+  useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -26,11 +29,13 @@ import {
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
 import { CatalogItemChip } from '@/components/CatalogItemChip';
+import { CatalogSuggestionList } from '@/components/CatalogSuggestionList';
 import { usePlatform } from '@/hooks/usePlatform';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
 const MAX_IMAGES = 5;
+const MIN_SUGGESTION_LENGTH = 2;
 
 interface ImageAttachmentDraft {
   attachment: ImageAttachment;
@@ -63,28 +68,97 @@ async function compressImage(file: File): Promise<ImageAttachment> {
 }
 
 interface QuickLogInputProps {
+  catalogItems: CatalogItem[];
   chipAttachments: CatalogItem[];
   isPending: boolean;
+  onAddChipAttachment: (item: CatalogItem) => void;
   onRemoveChipAttachment: (catalogItemId: string) => void;
   onSubmit: (rawText: string, images: ImageAttachment[]) => Promise<unknown>;
 }
 
+function getWordAt(
+  value: string,
+  caret: number,
+): { word: string; start: number; end: number } {
+  const before = value.slice(0, caret).match(/\S*$/)?.[0] ?? '';
+  const after = value.slice(caret).match(/^\S*/)?.[0] ?? '';
+  return {
+    word: `${before}${after}`,
+    start: caret - before.length,
+    end: caret + after.length,
+  };
+}
+
 export function QuickLogInput({
+  catalogItems,
   chipAttachments,
   isPending,
+  onAddChipAttachment,
   onRemoveChipAttachment,
   onSubmit,
 }: QuickLogInputProps) {
   const platform = usePlatform();
   const [value, setValue] = useState('');
+  const [caretPosition, setCaretPosition] = useState(0);
+  const [isFocused, setIsFocused] = useState(false);
+  const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
+  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
+  const [inputBox, setInputBox] = useState<HTMLElement | null>(null);
   const [imageAttachments, setImageAttachments] = useState<
     ImageAttachmentDraft[]
   >([]);
   const [attachMenuAnchor, setAttachMenuAnchor] = useState<HTMLElement | null>(
     null,
   );
+  const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
+  const pendingCaretRef = useRef<number | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+
+  const activeWord = getWordAt(value, caretPosition);
+  const matches = useMemo(() => {
+    const query = activeWord.word.trim().toLowerCase();
+    if (query.length < MIN_SUGGESTION_LENGTH) {
+      return [];
+    }
+    return catalogItems.filter((item) =>
+      item.name
+        .toLowerCase()
+        .split(/\s+/)
+        .some((word) => word.startsWith(query)),
+    );
+  }, [catalogItems, activeWord.word]);
+  const showSuggestions = isFocused && suggestionsEnabled;
+  const highlightedIndex = Math.min(
+    activeSuggestionIndex,
+    Math.max(0, matches.length - 1),
+  );
+
+  useEffect(() => {
+    const caret = pendingCaretRef.current;
+    if (caret === null) return;
+    inputRef.current?.focus();
+    inputRef.current?.setSelectionRange(caret, caret);
+    pendingCaretRef.current = null;
+  }, [value]);
+
+  const syncCaret = (element: HTMLTextAreaElement | HTMLInputElement): void => {
+    setCaretPosition(element.selectionStart ?? element.value.length);
+  };
+
+  const pickSuggestion = (item: CatalogItem) => {
+    const { start, end } = getWordAt(value, caretPosition);
+    const nextValue = `${value.slice(0, start)}${value.slice(end)}`.replace(
+      /[ \t]{2,}/g,
+      ' ',
+    );
+    const nextCaret = Math.min(start, nextValue.length);
+    pendingCaretRef.current = nextCaret;
+    setValue(nextValue);
+    setCaretPosition(nextCaret);
+    setSuggestionsEnabled(false);
+    onAddChipAttachment(item);
+  };
 
   const canSubmit =
     (value.trim().length > 0 ||
@@ -121,6 +195,8 @@ export function QuickLogInput({
         imageAttachments.map((image) => image.attachment),
       );
       setValue('');
+      setCaretPosition(0);
+      setSuggestionsEnabled(false);
       imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
       setImageAttachments([]);
     } catch {
@@ -159,6 +235,7 @@ export function QuickLogInput({
   return (
     <form onSubmit={handleSubmit}>
       <Box
+        ref={setInputBox}
         sx={{
           pb: 1,
           bgcolor: 'background.paper',
@@ -190,9 +267,61 @@ export function QuickLogInput({
             multiline
             minRows={1}
             maxRows={6}
+            inputRef={inputRef}
+            inputProps={{
+              'aria-autocomplete': 'list',
+              'aria-expanded': showSuggestions,
+              'aria-controls':
+                showSuggestions && matches.length > 0
+                  ? 'catalog-suggestions'
+                  : undefined,
+              'aria-activedescendant':
+                showSuggestions && matches.length > 0
+                  ? `catalog-suggestion-${highlightedIndex}`
+                  : undefined,
+            }}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              syncCaret(e.target);
+              setSuggestionsEnabled(true);
+              setActiveSuggestionIndex(0);
+            }}
+            onClick={() => {
+              if (inputRef.current) syncCaret(inputRef.current);
+            }}
+            onKeyUp={() => {
+              if (inputRef.current) syncCaret(inputRef.current);
+            }}
+            onFocus={() => {
+              setIsFocused(true);
+              setSuggestionsEnabled(true);
+            }}
+            onBlur={() => setIsFocused(false)}
             onKeyDown={(e) => {
+              if (showSuggestions && !e.shiftKey) {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setSuggestionsEnabled(false);
+                  return;
+                }
+                if (matches.length > 0) {
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const offset = e.key === 'ArrowDown' ? 1 : -1;
+                    setActiveSuggestionIndex(
+                      (highlightedIndex + offset + matches.length) %
+                        matches.length,
+                    );
+                    return;
+                  }
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    pickSuggestion(matches[highlightedIndex]);
+                    return;
+                  }
+                }
+              }
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 void submit();
@@ -289,6 +418,20 @@ export function QuickLogInput({
           </Box>
         )}
       </Box>
+
+      <Popper
+        open={showSuggestions && Boolean(inputBox)}
+        anchorEl={inputBox}
+        placement="bottom-start"
+        sx={{ zIndex: 'modal', width: inputBox?.clientWidth }}
+      >
+        <CatalogSuggestionList
+          items={matches}
+          activeIndex={highlightedIndex}
+          onHover={setActiveSuggestionIndex}
+          onSelect={pickSuggestion}
+        />
+      </Popper>
 
       <Menu
         anchorEl={attachMenuAnchor}
