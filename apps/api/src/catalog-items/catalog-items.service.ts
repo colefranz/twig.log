@@ -110,6 +110,11 @@ export class CatalogItemsService {
     return this.toDto(await this.catalogItemRepo.save(item));
   }
 
+  async delete(person: Person, id: string): Promise<void> {
+    const item = await this.findOneOrThrow(person, id);
+    await this.catalogItemRepo.remove(item);
+  }
+
   async recordLogEntries(
     person: Person,
     items: CatalogItemInput[],

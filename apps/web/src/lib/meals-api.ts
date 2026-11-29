@@ -205,4 +205,10 @@ export const mealsApi = {
       },
     );
   },
+
+  deleteCatalogItem(id: string): Promise<void> {
+    return requestJson<void>(`/api/catalog-items/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
 };

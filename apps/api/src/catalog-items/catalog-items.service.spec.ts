@@ -20,6 +20,7 @@ describe('CatalogItemsService', () => {
     findOne: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     save: ReturnType<typeof vi.fn>;
+    remove: ReturnType<typeof vi.fn>;
   };
   let service: CatalogItemsService;
 
@@ -29,6 +30,7 @@ describe('CatalogItemsService', () => {
       findOne: vi.fn(),
       create: vi.fn((data) => data),
       save: vi.fn(async (data) => data),
+      remove: vi.fn(async (data) => data),
     };
     service = new CatalogItemsService(catalogItemRepo as never);
   });
@@ -128,5 +130,33 @@ describe('CatalogItemsService', () => {
     await expect(
       service.setFavorite(person, 'missing-id', true),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('deletes a catalog item', async () => {
+    const existing = {
+      id: 'c1',
+      personId: person.id,
+      name: 'Banana',
+      normalizedName: 'banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+      isFavorite: false,
+      logCount: 3,
+      lastLoggedAt: new Date('2026-11-24T10:00:00Z'),
+      createdAt: new Date('2026-11-20T10:00:00Z'),
+    };
+    catalogItemRepo.findOne.mockResolvedValue(existing);
+
+    await service.delete(person, 'c1');
+
+    expect(catalogItemRepo.remove).toHaveBeenCalledWith(existing);
+  });
+
+  it('throws NotFoundException when deleting a missing item', async () => {
+    catalogItemRepo.findOne.mockResolvedValue(null);
+    await expect(service.delete(person, 'missing-id')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

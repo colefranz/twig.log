@@ -49,6 +49,7 @@ export function DailyMealLog({
             actions={
               <>
                 <IconButton
+                  size="small"
                   aria-label={`Edit ${entry.name}`}
                   disabled={deletingId === entry.id}
                   onClick={() => onEdit(entry)}
@@ -56,6 +57,7 @@ export function DailyMealLog({
                   <EditOutlineIcon />
                 </IconButton>
                 <IconButton
+                  size="small"
                   edge="end"
                   aria-label={`Delete ${entry.name}`}
                   disabled={deletingId === entry.id}

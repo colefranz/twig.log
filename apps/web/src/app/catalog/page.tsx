@@ -3,6 +3,7 @@
 import type { CatalogItem } from '@branz/contracts';
 import {
   Close as CloseIcon,
+  DeleteOutlined as DeleteOutlineIcon,
   EditOutlined as EditOutlineIcon,
   Search as SearchIcon,
   Star as StarIcon,
@@ -11,8 +12,14 @@ import {
 import {
   Alert,
   Box,
+  Button,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   IconButton,
   InputAdornment,
   Paper,
@@ -37,6 +44,7 @@ export default function CatalogPage() {
   const user = useActiveUser();
   const queryClient = useQueryClient();
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<CatalogItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
@@ -83,6 +91,17 @@ export default function CatalogPage() {
     },
   });
 
+  const deleteItemMutation = useMutation({
+    mutationFn: (id: string) => mealsApi.deleteCatalogItem(id),
+    onSuccess: (_, id) => {
+      setDeletingItem(null);
+      queryClient.setQueryData<CatalogItem[]>(['catalog', user], (prev) =>
+        prev?.filter((item) => item.id !== id),
+      );
+      void queryClient.invalidateQueries({ queryKey: ['catalogChips', user] });
+    },
+  });
+
   if (!user) {
     return null;
   }
@@ -91,7 +110,8 @@ export default function CatalogPage() {
     catalogQuery.error?.message ??
     favoriteMutation.error?.message ??
     updateItemMutation.error?.message ??
-    duplicateItemMutation.error?.message;
+    duplicateItemMutation.error?.message ??
+    deleteItemMutation.error?.message;
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const visibleItems =
@@ -168,6 +188,7 @@ export default function CatalogPage() {
                     actions={
                       <>
                         <IconButton
+                          size="small"
                           aria-label={`Edit ${item.name}`}
                           onClick={() => {
                             updateItemMutation.reset();
@@ -178,7 +199,7 @@ export default function CatalogPage() {
                           <EditOutlineIcon />
                         </IconButton>
                         <IconButton
-                          edge="end"
+                          size="small"
                           aria-label={
                             item.isFavorite
                               ? `Unpin ${item.name}`
@@ -197,6 +218,17 @@ export default function CatalogPage() {
                           }
                         >
                           {item.isFavorite ? <StarIcon /> : <StarBorderIcon />}
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          edge="end"
+                          aria-label={`Delete ${item.name}`}
+                          onClick={() => {
+                            deleteItemMutation.reset();
+                            setDeletingItem(item);
+                          }}
+                        >
+                          <DeleteOutlineIcon />
                         </IconButton>
                       </>
                     }
@@ -247,6 +279,43 @@ export default function CatalogPage() {
           }
         />
       )}
+
+      <Dialog
+        open={Boolean(deletingItem)}
+        onClose={() => {
+          if (!deleteItemMutation.isPending) {
+            setDeletingItem(null);
+          }
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Delete food</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Delete &ldquo;{deletingItem?.name}&rdquo; from your catalog? Logged
+            meals are kept.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setDeletingItem(null)}
+            disabled={deleteItemMutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleteItemMutation.isPending}
+            onClick={() =>
+              deletingItem && deleteItemMutation.mutate(deletingItem.id)
+            }
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }
