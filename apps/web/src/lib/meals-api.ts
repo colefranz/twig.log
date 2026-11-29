@@ -35,13 +35,35 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     clearStoredUser();
   }
   if (!response.ok) {
-    const message = await response.text();
-    throw new Error(message || `Request failed (${response.status})`);
+    throw new Error(await readErrorMessage(response));
   }
   if (response.status === 204) {
     return undefined as T;
   }
   return response.json() as Promise<T>;
+}
+
+async function readErrorMessage(response: Response): Promise<string> {
+  const body = await response.text();
+  const message = parseMessage(body);
+  if (typeof message === 'string') {
+    return message;
+  }
+  if (
+    Array.isArray(message) &&
+    message.every((item) => typeof item === 'string')
+  ) {
+    return message.join(', ');
+  }
+  return body || `Request failed (${response.status})`;
+}
+
+function parseMessage(body: string): unknown {
+  try {
+    return (JSON.parse(body) as { message?: unknown }).message;
+  } catch {
+    return undefined;
+  }
 }
 
 export const mealsApi = {

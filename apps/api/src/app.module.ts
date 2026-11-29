@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CatalogItem } from './entities/catalog-item.entity.js';
 import { LogEntry } from './entities/log-entry.entity.js';
@@ -10,6 +12,7 @@ import { MealsModule } from './meals/meals.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { resolve } from 'node:path';
+import { throttlerOptions } from './throttling/throttle.config.js';
 
 // Single source of truth for dev: the repo-root .env.
 // Resolved from this file so it works from src/ and dist/, regardless of cwd.
@@ -18,6 +21,7 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ROOT_ENV }),
+    ThrottlerModule.forRoot(throttlerOptions),
     TypeOrmModule.forRoot({
       type: 'postgres',
       url:
@@ -32,5 +36,6 @@ const ROOT_ENV = resolve(import.meta.dirname, '../../../.env');
     MealsModule,
     MacrosModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

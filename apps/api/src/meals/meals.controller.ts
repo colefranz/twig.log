@@ -30,6 +30,7 @@ import {
 import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
 import { type Person } from '../entities/person.entity.js';
+import { LlmThrottle } from '../throttling/llm-throttle.decorator.js';
 import { MealsService } from './meals.service.js';
 
 @Controller('meals')
@@ -46,6 +47,7 @@ export class MealsController {
   }
 
   @Post('parse')
+  @LlmThrottle()
   parseMeals(
     @CurrentPerson() person: Person,
     @Body({ schema: parseMealsSchema }) body: ParseMealsInput,
@@ -89,6 +91,7 @@ export class MealsController {
   }
 
   @Post('suggest')
+  @LlmThrottle()
   suggestMeals(
     @CurrentPerson() person: Person,
     @Body({ schema: suggestMealsSchema }) body: SuggestMealsInput,

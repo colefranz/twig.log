@@ -59,6 +59,7 @@ export function MacroSummaryCard({ totals, targets }: MacroSummaryCardProps) {
             </Typography>
             <Tooltip title="User preferences">
               <IconButton
+                edge="end"
                 component={Link}
                 href="/preferences"
                 size="small"

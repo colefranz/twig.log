@@ -55,14 +55,14 @@ We have established the core tracking loop, user management, and frictionless re
 
 #### What to address before going public
 
-| Item                  | Status | Notes                                                                                            |
-| --------------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| TypeORM migrations    | ❌     | Replace `synchronize: true` with generated migrations for safe schema changes                    |
-| Auth                  | ❌     | Currently header-based person selection (`X-Person-Id`); needs real auth (e.g., OAuth, passkeys) |
-| HTTPS / TLS           | ❌     | Terminate at load balancer or platform                                                           |
-| Rate limiting         | ❌     | Protect Gemini API costs with NestJS throttler                                                   |
-| Env var management    | ❌     | Move secrets to platform secret store                                                            |
-| Health check endpoint | ❌     | Add `/api/health` for load balancer probes                                                       |
+| Item                  | Status | Notes                                                                                                                              |
+| --------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| TypeORM migrations    | ❌     | Replace `synchronize: true` with generated migrations for safe schema changes                                                      |
+| Auth                  | ❌     | Currently header-based person selection (`X-Person-Id`); needs real auth (e.g., OAuth, passkeys)                                   |
+| HTTPS / TLS           | ❌     | Terminate at load balancer or platform                                                                                             |
+| Rate limiting         | ✅     | `@nestjs/throttler`: AI endpoints allow 5 requests/min and 20/hour per IP; 120 requests/min elsewhere. Disabled outside production |
+| Env var management    | ❌     | Move secrets to platform secret store                                                                                              |
+| Health check endpoint | ❌     | Add `/api/health` for load balancer probes                                                                                         |
 
 #### Platform options
 

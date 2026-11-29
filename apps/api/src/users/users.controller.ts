@@ -23,6 +23,7 @@ import { CurrentPerson } from '../auth/current-person.decorator.js';
 import { PersonGuard } from '../auth/person.guard.js';
 import { type Person } from '../entities/person.entity.js';
 import { GeminiService } from '../gemini/gemini.service.js';
+import { LlmThrottle } from '../throttling/llm-throttle.decorator.js';
 import { UsersService } from './users.service.js';
 
 @Controller('users')
@@ -61,6 +62,7 @@ export class UsersController {
 
   @Post('me/targets/recommend')
   @UseGuards(PersonGuard)
+  @LlmThrottle()
   async recommendTargets(
     @CurrentPerson() person: Person,
     @Body({ schema: recommendTargetsSchema }) body: RecommendTargetsInput,
