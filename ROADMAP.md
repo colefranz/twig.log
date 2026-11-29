@@ -6,6 +6,9 @@ This app is becoming a static, local-first PWA hosted on GitHub Pages. It has no
 
 - **Local-First Storage:** People, daily logs, catalog items, and macro targets persist in IndexedDB behind a `StorageAdapter`; TanStack Query hooks no longer call REST CRUD endpoints.
 - **Browser AI (BYOK):** Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation run in the browser with the user's Gemini key, including primary/backup model failover.
+- **Portable Backup:** Versioned JSON export/import in Account restores people, logs, catalog items, and targets.
+- **Static GitHub Pages Deployment:** The web app exports to `apps/web/out`, deploys via GitHub Actions, and supports a configurable `basePath` plus static `404.html`.
+- **Installable Offline PWA:** Web manifest, app icons, service-worker app-shell precache, offline banner, and manual/catalog logging without a network connection.
 - **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries, and track progress against macro targets.
 - **Plain-Text Agent Logging:** Natural language input parsed into structured log entries.
 - **Multimodal Food Logging:** Photo logging via camera capture or upload, with client-side compression.
@@ -31,11 +34,11 @@ This app is becoming a static, local-first PWA hosted on GitHub Pages. It has no
    - Typed `StorageAdapter` with CRUD for people, logs, catalog, and targets; IndexedDB implementation with explicit entity schemas, UUIDs, and `updatedAt` timestamps.
 2. **Client-Side Gemini Integration (BYOK)** — Done
    - Meal parsing, photo analysis, suggestions, target recommendations, and recalculation run in the browser with a personal key stored locally.
-3. **Portable JSON Backup & Restore**
+3. **Portable JSON Backup & Restore** — Done
    - Versioned `.json` export/import in Account for moving the local store across devices before automated sync.
-4. **Static Next.js Export & GitHub Pages CI/CD**
+4. **Static Next.js Export & GitHub Pages CI/CD** — Done
    - Static export with `basePath` support, a `404.html` fallback, and a GitHub Actions deployment on `main`.
-5. **Installable Offline-Ready PWA**
+5. **Installable Offline-Ready PWA** — Done
    - Manifest, standalone display, app icons, precached app shell, and an offline indicator that pauses Gemini actions while manual/catalog logging stays active.
 
 ---

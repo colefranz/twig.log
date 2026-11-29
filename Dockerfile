@@ -15,7 +15,7 @@ RUN npm ci
 COPY . .
 
 # Build contracts -> api -> web (web is a static export in production)
-RUN npm run build
+RUN npm run build:all
 
 # --- Stage 2: Runtime (API + static web) ---
 FROM node:22-alpine AS api

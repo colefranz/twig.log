@@ -8,6 +8,7 @@ import type {
   MacroEntryInput,
   PersonSummary,
   QuickLogCatalogItemsInput,
+  StorageSnapshot,
   UpdateCatalogItemInput,
   UpdateLogEntryInput,
   UpdateTargetsInput,
@@ -66,4 +67,7 @@ export interface StorageAdapter {
     personId: string,
     input: QuickLogCatalogItemsInput,
   ): Promise<LogEntry[]>;
+
+  exportSnapshot(): Promise<StorageSnapshot>;
+  importSnapshot(snapshot: StorageSnapshot): Promise<void>;
 }

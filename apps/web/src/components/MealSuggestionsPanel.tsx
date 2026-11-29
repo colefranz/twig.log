@@ -9,11 +9,12 @@ import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { MacroValues } from '@/components/MacroValues';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
+import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface MealSuggestionsPanelProps {
   suggestions: MealSuggestion[];
   isPending: boolean;
-  aiEnabled: boolean;
+  aiDisabledReason: AiDisabledReason;
   error?: string;
   /** Set while no date is selected. */
   disabled?: boolean;
@@ -23,12 +24,13 @@ interface MealSuggestionsPanelProps {
 export function MealSuggestionsPanel({
   suggestions,
   isPending,
-  aiEnabled,
+  aiDisabledReason,
   error,
   disabled = false,
   onSuggest,
 }: MealSuggestionsPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const aiEnabled = aiDisabledReason === null;
 
   const handleOpen = () => {
     setIsOpen(true);
@@ -47,11 +49,15 @@ export function MealSuggestionsPanel({
         What else should I eat today?
       </Button>
 
-      {!aiEnabled && (
+      {aiDisabledReason === 'offline' ? (
+        <Typography variant="caption" color="text.secondary">
+          AI suggestions are paused while offline.
+        </Typography>
+      ) : aiDisabledReason === 'missing-key' ? (
         <Typography variant="caption" color="text.secondary">
           Add a Gemini API key in Account to get suggestions.
         </Typography>
-      )}
+      ) : null}
 
       <ResponsiveSheet
         open={isOpen}
@@ -61,7 +67,7 @@ export function MealSuggestionsPanel({
         loading={isPending}
         skeletonLines={3}
         actions={
-          !isPending && !error ? (
+          !isPending && !error && aiEnabled ? (
             <Button onClick={onSuggest} startIcon={<RefreshIcon />}>
               Regenerate
             </Button>

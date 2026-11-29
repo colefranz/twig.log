@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Quicksand as Font } from 'next/font/google';
 import { AppShell } from '@/components/AppShell';
 import { Providers } from './providers';
@@ -11,9 +11,27 @@ const font = Font({
   variable: '--macros-font-face',
 });
 
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
+
 export const metadata: Metadata = {
   title: 'Calorie Tracker',
-  description: 'Agent-powered calorie and macro tracker',
+  description: 'Local-first calorie and macro tracker',
+  applicationName: 'Calorie Tracker',
+  icons: {
+    apple: `${basePath}/icons/icon-192.png`,
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Calories',
+    statusBarStyle: 'black-translucent',
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0F1412',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

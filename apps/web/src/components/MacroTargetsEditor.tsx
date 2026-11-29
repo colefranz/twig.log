@@ -17,8 +17,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
-import { useGeminiApiKey } from '@/lib/ai/api-key';
 import { gemini } from '@/lib/ai/gemini';
+import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
@@ -37,7 +37,7 @@ function toMacroTotals(person: PersonSummary): MacroTotals {
 export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
   const queryClient = useQueryClient();
   const storage = useStorageAdapter();
-  const apiKey = useGeminiApiKey();
+  const { reason: aiDisabledReason } = useAiAvailability();
   const [targets, setTargets] = useState<MacroTotals>(toMacroTotals(person));
   const [profileText, setProfileText] = useState(person.macroProfile ?? '');
   const [rationale, setRationale] = useState<string | null>(null);
@@ -108,7 +108,7 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
             promptPlaceholder="Tell me about yourself (age, weight, activity level, goals)..."
             submitLabel="Suggest Targets"
             isSubmitting={recommendMutation.isPending}
-            aiEnabled={Boolean(apiKey)}
+            aiDisabledReason={aiDisabledReason}
             rationale={rationale}
             error={errorMessage}
             onMacrosChange={(next) => {

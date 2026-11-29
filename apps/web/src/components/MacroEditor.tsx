@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { SubmitEventHandler, useState } from 'react';
+import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface MacroFieldConfig {
   key: keyof MacroTotals;
@@ -77,7 +78,8 @@ interface MacroEditorProps {
   onPromptChange: (prompt: string) => void;
   onSubmitPrompt: () => void;
   isSubmitting?: boolean;
-  aiEnabled?: boolean;
+  showPrompt?: boolean;
+  aiDisabledReason?: AiDisabledReason;
   rationale?: string | null;
   error?: string | null;
 }
@@ -93,11 +95,13 @@ export function MacroEditor({
   onPromptChange,
   onSubmitPrompt,
   isSubmitting = false,
-  aiEnabled = true,
+  showPrompt = true,
+  aiDisabledReason = null,
   rationale,
   error,
 }: MacroEditorProps) {
   const [isPromptEditing, setIsPromptEditing] = useState(false);
+  const aiEnabled = aiDisabledReason === null;
 
   const updateField = (key: keyof MacroTotals, value: number) => {
     onMacrosChange({ ...macros, [key]: value });
@@ -138,48 +142,52 @@ export function MacroEditor({
 
   return (
     <Stack spacing={3}>
-      <form onSubmit={handleSubmit}>
-        <Stack spacing={1.5}>
-          <TextField
-            fullWidth
-            multiline
-            minRows={2}
-            maxRows={isPromptEditing ? 10 : 5}
-            value={prompt}
-            onChange={(event) => onPromptChange(event.target.value)}
-            onFocus={() => setIsPromptEditing(true)}
-            onBlur={() => setIsPromptEditing(false)}
-            disabled={isSubmitting || !aiEnabled}
-            placeholder={promptPlaceholder}
-          />
-          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-            <Button
-              type="submit"
-              variant="outlined"
-              disabled={!prompt.trim() || isSubmitting || !aiEnabled}
-              startIcon={
-                isSubmitting ? (
-                  <CircularProgress size={16} />
-                ) : (
-                  <AutoAwesomeIcon />
-                )
-              }
-            >
-              {submitLabel}
-            </Button>
+      {showPrompt && (
+        <form onSubmit={handleSubmit}>
+          <Stack spacing={1.5}>
+            <TextField
+              fullWidth
+              multiline
+              minRows={2}
+              maxRows={isPromptEditing ? 10 : 5}
+              value={prompt}
+              onChange={(event) => onPromptChange(event.target.value)}
+              onFocus={() => setIsPromptEditing(true)}
+              onBlur={() => setIsPromptEditing(false)}
+              disabled={isSubmitting || !aiEnabled}
+              placeholder={promptPlaceholder}
+            />
+            <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+              <Button
+                type="submit"
+                variant="outlined"
+                disabled={!prompt.trim() || isSubmitting || !aiEnabled}
+                startIcon={
+                  isSubmitting ? (
+                    <CircularProgress size={16} />
+                  ) : (
+                    <AutoAwesomeIcon />
+                  )
+                }
+              >
+                {submitLabel}
+              </Button>
+            </Stack>
           </Stack>
-        </Stack>
-      </form>
+        </form>
+      )}
 
-      {!aiEnabled && (
+      {showPrompt && aiDisabledReason && (
         <Typography variant="caption" color="text.secondary">
-          Add a Gemini API key in Account to use AI assistance.
+          {aiDisabledReason === 'offline'
+            ? 'AI assistance is paused while offline.'
+            : 'Add a Gemini API key in Account to use AI assistance.'}
         </Typography>
       )}
 
       {rationale && <Alert severity="info">{rationale}</Alert>}
 
-      <Divider />
+      {showPrompt && <Divider />}
 
       {withScale && (
         <Stack direction="row">

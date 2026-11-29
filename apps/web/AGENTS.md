@@ -12,13 +12,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ```
 src/app           Routes: page.tsx (tracker), catalog/, account/, sign-in/
-                  Root layout, providers.tsx (query client + MUI theme + storage), theme.ts, globals.css
-src/components    App shell nav + tracker UI: daily log, macro summary, quick log, editors, sheets
+                  Root layout, manifest.ts, not-found.tsx, providers.tsx, theme.ts, globals.css
+src/components    App shell nav + tracker UI, backup/restore, Gemini key card,
+                  offline banner, service-worker registrar
 src/hooks         useActivePerson (active profile lookup + sign-in redirect)
 src/lib           auth.ts (active user store), storage/ (StorageAdapter, IndexedDB adapter,
-                  context, query keys), ai/ (browser Gemini client + BYOK key store)
+                  context, query keys, snapshots), ai/ (browser Gemini client + BYOK key store)
+public/sw.js      App-shell service worker
+scripts/          generate-sw-manifest.mjs (post-build precache list)
 ```
 
-Every page is a client component, so `next build` runs as a static export (`output: 'export'`, `trailingSlash`) and the Nest API serves `out/` in production.
+Every page is a client component. `next build` runs a static export (`output: 'export'`, `trailingSlash`) to `out/`, deployed to GitHub Pages or served by the legacy Nest API.
 
 Data flows through the `StorageAdapter` context, never through REST CRUD calls. AI requests run in the browser with the user's own Gemini key; the API is not involved.
+
+`NEXT_PUBLIC_BASE_PATH` is baked into the build and must prefix manifest icons, the web manifest scope, and service-worker registration. `npm run build -w web` writes `out/sw-manifest.json`, which the service worker precaches on install.

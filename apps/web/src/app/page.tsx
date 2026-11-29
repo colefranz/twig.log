@@ -1,6 +1,13 @@
 'use client';
 
-import { Alert, CircularProgress, Container, Stack } from '@mui/material';
+import { Add as AddIcon } from '@mui/icons-material';
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  Container,
+  Stack,
+} from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState, useSyncExternalStore } from 'react';
@@ -16,8 +23,8 @@ import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
-import { useGeminiApiKey } from '@/lib/ai/api-key';
 import { gemini } from '@/lib/ai/gemini';
+import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
@@ -25,12 +32,17 @@ import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
+const EMPTY_FOOD: FoodEditorValue = {
+  name: '',
+  calories: 0,
+  protein: 0,
+  carbs: 0,
+};
 
 export default function TrackerPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
-  const apiKey = useGeminiApiKey();
-  const aiEnabled = Boolean(apiKey);
+  const { reason: aiDisabledReason } = useAiAvailability();
   const today = useSyncExternalStore(
     emptySubscribe,
     getTodaySnapshot,
@@ -40,6 +52,7 @@ export default function TrackerPage() {
     string | null
   >(null);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
+  const [isManualLogOpen, setIsManualLogOpen] = useState(false);
   const [stagedChipIds, setStagedChipIds] = useState<string[]>([]);
   const selectedDate = selectedDateOverride ?? today;
   const personId = person?.id;
@@ -180,6 +193,19 @@ export default function TrackerPage() {
     },
   });
 
+  const manualLogMutation = useMutation({
+    mutationFn: ({ date, value }: { date: string; value: FoodEditorValue }) => {
+      if (!person) throw new Error('No active user');
+      return storage.createLogEntry(person.id, { ...value, date });
+    },
+    onSuccess: () => {
+      setIsManualLogOpen(false);
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.meals(personId, selectedDate),
+      });
+    },
+  });
+
   const suggestMutation = useMutation({
     mutationFn: async () => {
       if (!person) throw new Error('No active user');
@@ -252,12 +278,12 @@ export default function TrackerPage() {
           />
         )}
 
-        {!aiEnabled && <GeminiSetupNotice />}
+        {aiDisabledReason === 'missing-key' && <GeminiSetupNotice />}
 
         <QuickLogInput
           catalogItems={catalogQuery.data ?? []}
           chipAttachments={stagedChips}
-          aiEnabled={aiEnabled}
+          aiDisabledReason={aiDisabledReason}
           isPending={
             parseMutation.isPending ||
             quickLogMutation.isPending ||
@@ -276,6 +302,20 @@ export default function TrackerPage() {
             onSelect={toggleChip}
           />
         )}
+
+        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+          <Button
+            size="small"
+            startIcon={<AddIcon />}
+            disabled={!selectedDate}
+            onClick={() => {
+              manualLogMutation.reset();
+              setIsManualLogOpen(true);
+            }}
+          >
+            Log food manually
+          </Button>
+        </Stack>
 
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
@@ -307,7 +347,7 @@ export default function TrackerPage() {
         <MealSuggestionsPanel
           suggestions={suggestMutation.data?.suggestions ?? []}
           isPending={suggestMutation.isPending}
-          aiEnabled={aiEnabled}
+          aiDisabledReason={aiDisabledReason}
           error={suggestMutation.error?.message}
           disabled={!selectedDate}
           onSuggest={() => suggestMutation.mutate()}
@@ -332,6 +372,21 @@ export default function TrackerPage() {
           }
           onSaveSecondary={(value) =>
             logAsNewMutation.mutate({ date: selectedDate, value })
+          }
+        />
+      )}
+      {isManualLogOpen && (
+        <FoodEditorSheet
+          open
+          title="Log food"
+          item={EMPTY_FOOD}
+          isSaving={manualLogMutation.isPending}
+          error={manualLogMutation.error?.message}
+          showAiPrompt={false}
+          withScale={false}
+          onClose={() => setIsManualLogOpen(false)}
+          onSave={(value) =>
+            manualLogMutation.mutate({ date: selectedDate, value })
           }
         />
       )}

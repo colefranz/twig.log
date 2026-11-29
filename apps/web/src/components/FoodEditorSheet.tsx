@@ -6,8 +6,8 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
-import { useGeminiApiKey } from '@/lib/ai/api-key';
 import { gemini } from '@/lib/ai/gemini';
+import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 
 export interface FoodEditorValue extends MacroTotals {
   name: string;
@@ -17,13 +17,15 @@ interface FoodEditorSheetProps {
   open: boolean;
   title: string;
   item: FoodEditorValue;
-  secondaryLabel: string;
+  secondaryLabel?: string;
   isSaving?: boolean;
   isSavingSecondary?: boolean;
   error?: string | null;
+  showAiPrompt?: boolean;
+  withScale?: boolean;
   onClose: () => void;
   onSave: (value: FoodEditorValue) => void;
-  onSaveSecondary: (value: FoodEditorValue) => void;
+  onSaveSecondary?: (value: FoodEditorValue) => void;
 }
 
 export function FoodEditorSheet({
@@ -34,12 +36,14 @@ export function FoodEditorSheet({
   isSaving = false,
   isSavingSecondary = false,
   error,
+  showAiPrompt = true,
+  withScale = true,
   onClose,
   onSave,
   onSaveSecondary,
 }: FoodEditorSheetProps) {
   const [name, setName] = useState(item.name);
-  const apiKey = useGeminiApiKey();
+  const { reason: aiDisabledReason } = useAiAvailability();
   const [macros, setMacros] = useState<MacroTotals>({
     calories: item.calories,
     protein: item.protein,
@@ -86,14 +90,16 @@ export function FoodEditorSheet({
       title={title}
       actions={
         <>
-          <Button
-            variant="outlined"
-            size="small"
-            disabled={!trimmedName || isBusy}
-            onClick={() => onSaveSecondary(value)}
-          >
-            {isSavingSecondary ? 'Saving...' : secondaryLabel}
-          </Button>
+          {secondaryLabel && onSaveSecondary && (
+            <Button
+              variant="outlined"
+              size="small"
+              disabled={!trimmedName || isBusy}
+              onClick={() => onSaveSecondary(value)}
+            >
+              {isSavingSecondary ? 'Saving...' : secondaryLabel}
+            </Button>
+          )}
           <Button
             variant="contained"
             size="small"
@@ -115,18 +121,23 @@ export function FoodEditorSheet({
           disabled={isBusy}
         />
         <MacroEditor
-          withScale
+          withScale={withScale}
           macros={macros}
-          baseline={{
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-          }}
+          baseline={
+            withScale
+              ? {
+                  calories: item.calories,
+                  protein: item.protein,
+                  carbs: item.carbs,
+                }
+              : undefined
+          }
           prompt={prompt}
           promptPlaceholder="Describe changes (portion, ingredients, preparation)..."
           submitLabel="Recalculate"
           isSubmitting={recalcMutation.isPending}
-          aiEnabled={Boolean(apiKey)}
+          showPrompt={showAiPrompt}
+          aiDisabledReason={aiDisabledReason}
           rationale={rationale}
           error={recalcMutation.error?.message}
           onMacrosChange={setMacros}

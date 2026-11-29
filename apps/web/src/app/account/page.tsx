@@ -22,6 +22,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { DataBackupCard } from '@/components/DataBackupCard';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
 import { useActivePerson } from '@/hooks/useActivePerson';
@@ -34,6 +35,7 @@ export default function AccountPage() {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [dataVersion, setDataVersion] = useState(0);
 
   const deleteUserMutation = useMutation({
     mutationFn: () => {
@@ -97,9 +99,16 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
+        <DataBackupCard
+          onRestored={() => setDataVersion((version) => version + 1)}
+        />
+
         {error && <Alert severity="error">{error.message}</Alert>}
 
-        <MacroTargetsEditor key={person.id} person={person} />
+        <MacroTargetsEditor
+          key={`${person.id}-${dataVersion}`}
+          person={person}
+        />
 
         <Card variant="outlined">
           <CardContent>

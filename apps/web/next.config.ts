@@ -1,23 +1,13 @@
 import type { NextConfig } from 'next';
 
-const isDev = process.env.NODE_ENV === 'development';
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
 
 const nextConfig: NextConfig = {
-  ...(isDev
-    ? {
-        allowedDevOrigins: ['cole-plex'],
-        async rewrites() {
-          return {
-            fallback: [
-              {
-                source: '/api/:path*',
-                destination: `${process.env.API_URL ?? 'http://localhost:3001'}/api/:path*`,
-              },
-            ],
-          };
-        },
-      }
-    : { output: 'export', trailingSlash: true }),
+  output: 'export',
+  trailingSlash: true,
+  basePath: basePath || undefined,
+  images: { unoptimized: true },
+  allowedDevOrigins: ['cole-plex'],
   turbopack: {
     rules: {
       '*.css': {

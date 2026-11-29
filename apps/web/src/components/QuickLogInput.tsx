@@ -31,6 +31,7 @@ import type { CatalogItem, ImageAttachment } from '@branz/contracts';
 import { CatalogItemChip } from '@/components/CatalogItemChip';
 import { CatalogSuggestionList } from '@/components/CatalogSuggestionList';
 import { usePlatform } from '@/hooks/usePlatform';
+import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
@@ -70,7 +71,7 @@ async function compressImage(file: File): Promise<ImageAttachment> {
 interface QuickLogInputProps {
   catalogItems: CatalogItem[];
   chipAttachments: CatalogItem[];
-  aiEnabled: boolean;
+  aiDisabledReason: AiDisabledReason;
   isPending: boolean;
   onAddChipAttachment: (item: CatalogItem) => void;
   onRemoveChipAttachment: (catalogItemId: string) => void;
@@ -93,13 +94,14 @@ function getWordAt(
 export function QuickLogInput({
   catalogItems,
   chipAttachments,
-  aiEnabled,
+  aiDisabledReason,
   isPending,
   onAddChipAttachment,
   onRemoveChipAttachment,
   onSubmit,
 }: QuickLogInputProps) {
   const platform = usePlatform();
+  const aiEnabled = aiDisabledReason === null;
   const [value, setValue] = useState('');
   const [caretPosition, setCaretPosition] = useState(0);
   const [isFocused, setIsFocused] = useState(false);
@@ -171,9 +173,12 @@ export function QuickLogInput({
 
   const inputHelp = 'Enter what you ate or attach a photo.';
   const lookaheadHelp = 'Previous entries will match as you type.';
-  const placeholder = aiEnabled
-    ? [inputHelp, lookaheadHelp].join('\n')
-    : 'Quick-add from your catalog, or add a Gemini API key in Account to log with text and photos.';
+  const placeholder =
+    aiDisabledReason === 'offline'
+      ? 'AI logging is paused while offline. Catalog quick-add and manual logging still work.'
+      : aiDisabledReason === 'missing-key'
+        ? 'Quick-add from your catalog, or add a Gemini API key in Account to log with text and photos.'
+        : [inputHelp, lookaheadHelp].join('\n');
 
   const addFiles = async (files: FileList | null) => {
     if (!files || !aiEnabled) return;

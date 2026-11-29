@@ -130,4 +130,49 @@ describe('IndexedDbStorageAdapter', () => {
       adapter.getDailyMeals(person.id, '2026-11-29'),
     ).rejects.toThrow('User not found');
   });
+
+  it('exports a snapshot and restores it over existing data', async () => {
+    const source = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await source.createPerson({ name: 'Cole' });
+    const item = await source.createCatalogItem(person.id, {
+      name: 'Oats',
+      calories: 300,
+      protein: 10,
+      carbs: 54,
+    });
+    await source.quickLogCatalogItems(person.id, {
+      catalogItemIds: [item.id],
+      date: '2026-11-29',
+    });
+    const snapshot = await source.exportSnapshot();
+
+    const target = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const stale = await target.createPerson({ name: 'Stale' });
+    const staleItem = await target.createCatalogItem(stale.id, {
+      name: 'Stale food',
+      calories: 100,
+      protein: 1,
+      carbs: 1,
+    });
+    await target.quickLogCatalogItems(stale.id, {
+      catalogItemIds: [staleItem.id],
+      date: '2026-11-28',
+    });
+    await target.importSnapshot(snapshot);
+
+    const restored = await target.findPersonByName('cole');
+    const meals = await target.getDailyMeals(person.id, '2026-11-29');
+    const catalog = await target.listCatalogItems(person.id);
+
+    expect(snapshot.version).toBe(1);
+    expect(await target.findPersonByName('Stale')).toBeNull();
+    expect(await target.listCatalogItems(stale.id)).toEqual([]);
+    expect(restored).toMatchObject({ id: person.id, name: 'Cole' });
+    expect(meals.entries).toHaveLength(1);
+    expect(catalog).toHaveLength(1);
+  });
 });

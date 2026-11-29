@@ -1,39 +1,52 @@
 # UI Interface Summary
 
-Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and a shared API client ([meals-api.ts](./calories/apps/web/src/lib/meals-api.ts)) backed by `@branz/contracts`.
+Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and a local-first `StorageAdapter` backed by IndexedDB. AI requests run in the browser with the user's Gemini key.
 
 ## Routes
 
-### `/` — Daily Tracker ([page.tsx](./calories/apps/web/src/app/page.tsx))
+### `/` — Daily Tracker ([page.tsx](./apps/web/src/app/page.tsx))
 
-Primary daily logging view, guarded by `useActiveUser()` (redirects to `/sign-in` when unauthenticated). Shared navigation and active-user identity live in the app shell.
+Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-in` when no profile is active). Shared navigation and active-user identity live in the app shell.
 
-- **Date Navigator** ([DateNavigatorHeader.tsx](./calories/apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
-- **Quick Log Input** ([QuickLogInput.tsx](./calories/apps/web/src/components/QuickLogInput.tsx)): Plain-text food input with staged catalog chips and photo attachments, parsed by Gemini (`POST /api/meals/parse`) into structured meal entries. While typing, a popover below the input always shows catalog items with a word starting with the word at the caret (or a hint to keep typing); clicking or Enter stages the item as an attachment and removes the typed word.
-- **Quick-Add Chips** ([QuickAddChips.tsx](./calories/apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency (`GET /api/catalog-items/chips`). Clicking stages the chip on the input instead of logging it. Sending with only chips logs them directly (`POST /api/meals/quick-log`, no LLM call); sending with text or photos passes the chips to Gemini as known foods.
-- **Macro Summary** ([MacroSummaryCard.tsx](./calories/apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets, with a settings gear icon linking to `/account`.
-- **Daily Meal Log** ([DailyMealLog.tsx](./calories/apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item edit and delete. Editing opens the **Food Editor Sheet** (`PATCH /api/meals/:id`) with **Log as new item** (`POST /api/meals`).
-- **Meal Suggestions** ([MealSuggestionsPanel.tsx](./calories/apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas (`POST /api/meals/suggest`) based on remaining daily macros.
+- **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
+- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Plain-text food input with staged catalog chips and photo attachments. With an online Gemini key, text/photos are parsed into structured entries; with only catalog chips, the input logs them directly without AI. Catalog typeahead stages matching foods as attachments.
+- **Quick-Add Chips** ([QuickAddChips.tsx](./apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency. Clicking stages a chip; sending with only chips logs them directly.
+- **Manual Logging**: The **Log food manually** action opens the shared food editor and creates a log entry without AI. It remains available offline.
+- **Macro Summary** ([MacroSummaryCard.tsx](./apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets, with a settings gear icon linking to `/account`.
+- **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
+- **Meal Suggestions** ([MealSuggestionsPanel.tsx](./apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas based on remaining daily macros. Disabled when no key is configured or the device is offline.
 
-### `/account` — Account ([page.tsx](./calories/apps/web/src/app/account/page.tsx))
+### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
 
-Active-user identity page: the signed-in name, a **Logout** button, and a **Delete user** confirmation flow (all cleared via `useActiveUser`). Contains the macro targets editor below.
+Active-user identity page with **Logout** and **Delete user**.
 
-- **Daily Macro Targets** ([MacroTargetsEditor.tsx](./calories/apps/web/src/components/MacroTargetsEditor.tsx)):
-  - AI target assistant input (`POST /api/users/me/targets/recommend`) that auto-fills from and saves `Person.macroProfile`, then sets the sliders without auto-saving.
-  - Manual numeric inputs with mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons, with an explicit **Save** button (`PATCH /api/users/me/targets`).
+- **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
+- **Backup & Restore** ([DataBackupCard.tsx](./apps/web/src/components/DataBackupCard.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
+- **Daily Macro Targets** ([MacroTargetsEditor.tsx](./apps/web/src/components/MacroTargetsEditor.tsx)): Manual target editing plus the AI target assistant. The assistant is disabled when no key is configured or the device is offline.
 
-### Shared Components
+### `/catalog` — Food Catalog ([page.tsx](./apps/web/src/app/catalog/page.tsx))
 
-- **App Shell** ([AppShell.tsx](./calories/apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). The header always shows the active user's name, linking to `/account`; hidden on `/sign-in`.
+List of local `CatalogItem`s elevated from logged meals, showing locked-in macros and log counts, with search. Users can star/unstar items to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** with **Save as duplicate**.
 
-- **Macro Editor** ([MacroEditor.tsx](./calories/apps/web/src/components/MacroEditor.tsx)): Controlled macro form with a free-text prompt and configurable submit label. Calorie/protein/carb inputs have mirrored `-10/-50/-100` and `+10/+50/+100` tap buttons color-matched to each macro, collapsing to a single adjustment row on small screens. `withScale` adds portion multiplier pills recalculated from a baseline, with the applied multiplier highlighted. Specialized editors supply their own save actions.
-- **Food Editor Sheet** ([FoodEditorSheet.tsx](./calories/apps/web/src/components/FoodEditorSheet.tsx)): Shared editable food form rendered in `ResponsiveSheet` with name, macros, and an AI prompt (`POST /api/macros/recalculate`) that revises the numeric fields. Callers supply the primary save action and a secondary label for duplicate/log-anew behavior.
+### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-### `/catalog` — Food Catalog ([page.tsx](./calories/apps/web/src/app/catalog/page.tsx))
+Local profile picker and new-profile creation. The active profile name is stored in local storage; profile records live in IndexedDB.
 
-List of canonical `CatalogItem`s elevated from logged meals (`GET /api/catalog-items`), showing locked-in macros and log counts, with a search bar filtering the list by name. Users can star/unstar items (`PATCH /api/catalog-items/:id/favorite`) to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** (`PATCH /api/catalog-items/:id`) with **Save as duplicate** (`POST /api/catalog-items`).
+### `404` — Static Fallback ([not-found.tsx](./apps/web/src/app/not-found.tsx))
 
-### `/sign-in` — User Selection ([page.tsx](./calories/apps/web/src/app/sign-in/page.tsx))
+Exported as `404.html` for GitHub Pages and static hosts.
 
-Household user picker and new-user creation (`GET/POST /api/users`), storing the active username in local storage (`x-user-name` header).
+## Shared Components
+
+- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
+- **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that catalog/manual logging still works while AI actions are paused.
+- **Macro Editor** ([MacroEditor.tsx](./apps/web/src/components/MacroEditor.tsx)): Controlled macro form with optional AI prompt and portion multipliers.
+- **Food Editor Sheet** ([FoodEditorSheet.tsx](./apps/web/src/components/FoodEditorSheet.tsx)): Shared food form for edits, duplicates, log-as-new, and manual logging.
+- **Service Worker Registrar** ([ServiceWorkerRegistrar.tsx](./apps/web/src/components/ServiceWorkerRegistrar.tsx)): Registers `sw.js` in production builds using the configured base path.
+
+## Persistence, AI, and PWA
+
+- `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and targets, plus versioned snapshot export/import.
+- `IndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps.
+- Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation with primary/backup failover.
+- Web manifest and service worker precache the static app shell for installed/offline use.

@@ -21,6 +21,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { useActiveUser } from '@/lib/auth';
 
 const NAV_ITEMS = [
@@ -122,6 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Stack>
         </Container>
       </Box>
+
+      <OfflineBanner />
 
       <Box component="main" sx={{ flexGrow: 1, pb: { xs: 9, md: 0 } }}>
         {children}

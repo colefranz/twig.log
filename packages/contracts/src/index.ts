@@ -217,3 +217,14 @@ export const storedPersonSchema = personSchema.extend({
   updatedAt: z.string(),
 });
 export type StoredPerson = z.infer<typeof storedPersonSchema>;
+
+export const STORAGE_SNAPSHOT_VERSION = 1;
+
+export const storageSnapshotSchema = z.object({
+  version: z.literal(STORAGE_SNAPSHOT_VERSION),
+  exportedAt: z.string(),
+  people: z.array(storedPersonSchema),
+  logEntries: z.array(storedLogEntrySchema),
+  catalogItems: z.array(storedCatalogItemSchema),
+});
+export type StorageSnapshot = z.infer<typeof storageSnapshotSchema>;

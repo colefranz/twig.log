@@ -1,5 +1,7 @@
 import {
   dateParamSchema,
+  STORAGE_SNAPSHOT_VERSION,
+  storageSnapshotSchema,
   storedCatalogItemSchema,
   storedLogEntrySchema,
   storedPersonSchema,
@@ -13,6 +15,7 @@ import {
   type MacroTotals,
   type PersonSummary,
   type QuickLogCatalogItemsInput,
+  type StorageSnapshot,
   type StoredCatalogItem,
   type StoredLogEntry,
   type StoredPerson,
@@ -770,6 +773,68 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
 
     await done;
     return entries.map(toLogEntry);
+  }
+
+  async exportSnapshot(): Promise<StorageSnapshot> {
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      'readonly',
+    );
+    const [people, logEntries, catalogItems] = await Promise.all([
+      requestToPromise<unknown[]>(
+        transaction.objectStore(PEOPLE_STORE).getAll(),
+      ),
+      requestToPromise<unknown[]>(
+        transaction.objectStore(LOG_ENTRIES_STORE).getAll(),
+      ),
+      requestToPromise<unknown[]>(
+        transaction.objectStore(CATALOG_ITEMS_STORE).getAll(),
+      ),
+    ]);
+    await done;
+
+    return {
+      version: STORAGE_SNAPSHOT_VERSION,
+      exportedAt: this.nextTimestamp(),
+      people: people.map((record) => storedPersonSchema.parse(record)),
+      logEntries: logEntries.map((record) =>
+        storedLogEntrySchema.parse(record),
+      ),
+      catalogItems: catalogItems.map((record) =>
+        storedCatalogItemSchema.parse(record),
+      ),
+    };
+  }
+
+  async importSnapshot(snapshot: StorageSnapshot): Promise<void> {
+    const parsed = storageSnapshotSchema.parse(snapshot);
+    const database = await this.getDatabase();
+    const { transaction, done } = startTransaction(
+      database,
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      'readwrite',
+    );
+    const people = transaction.objectStore(PEOPLE_STORE);
+    const logEntries = transaction.objectStore(LOG_ENTRIES_STORE);
+    const catalogItems = transaction.objectStore(CATALOG_ITEMS_STORE);
+
+    await Promise.all([
+      requestToPromise(people.clear()),
+      requestToPromise(logEntries.clear()),
+      requestToPromise(catalogItems.clear()),
+    ]);
+    await Promise.all([
+      ...parsed.people.map((person) => requestToPromise(people.put(person))),
+      ...parsed.logEntries.map((entry) =>
+        requestToPromise(logEntries.put(entry)),
+      ),
+      ...parsed.catalogItems.map((item) =>
+        requestToPromise(catalogItems.put(item)),
+      ),
+    ]);
+    await done;
   }
 
   private nextTimestamp(): string {

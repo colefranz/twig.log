@@ -21,8 +21,9 @@ import { z } from 'zod';
 import { getGeminiApiKey } from './api-key';
 
 const PRIMARY_MODEL =
-  process.env.NEXT_PUBLIC_GEMINI_MODEL ?? 'gemini-2.5-flash';
-const BACKUP_MODEL = process.env.NEXT_PUBLIC_GEMINI_BACKUP_MODEL;
+  process.env.NEXT_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const BACKUP_MODEL =
+  process.env.NEXT_PUBLIC_GEMINI_BACKUP_MODEL || 'gemini-3.8-flash';
 
 const parsedMealItemSchema = z.object({
   name: z.string().min(1),
