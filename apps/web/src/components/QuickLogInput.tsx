@@ -166,6 +166,10 @@ export function QuickLogInput({
       chipAttachments.length > 0) &&
     !isPending;
 
+  const inputHelp = 'Enter what you ate or attach a photo.';
+  const lookaheadHelp = 'Previous entries will match as you type.';
+  const placeholder = [inputHelp, lookaheadHelp].join('\n');
+
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
     const remaining = MAX_IMAGES - imageAttachments.length;
@@ -265,7 +269,7 @@ export function QuickLogInput({
         >
           <InputBase
             multiline
-            minRows={1}
+            minRows={2}
             maxRows={6}
             inputRef={inputRef}
             inputProps={{
@@ -328,11 +332,7 @@ export function QuickLogInput({
               }
             }}
             disabled={isPending}
-            placeholder={
-              chipAttachments.length > 0
-                ? 'Add a note, or send to log these'
-                : 'Enter what you ate or attach a photo'
-            }
+            placeholder={placeholder}
             sx={{
               flexGrow: 1,
               alignItems: 'flex-start',
@@ -351,6 +351,7 @@ export function QuickLogInput({
                 <AddAPhotoIcon fontSize="small" />
               </IconButton>
               <IconButton
+                edge="end"
                 size="small"
                 onClick={submit}
                 disabled={!canSubmit}
