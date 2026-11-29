@@ -14,8 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { SubmitEventHandler } from 'react';
-import { useState } from 'react';
+import { SubmitEventHandler, useState } from 'react';
 
 interface MacroFieldConfig {
   key: keyof MacroTotals;
@@ -96,6 +95,8 @@ export function MacroEditor({
   rationale,
   error,
 }: MacroEditorProps) {
+  const [isPromptEditing, setIsPromptEditing] = useState(false);
+
   const updateField = (key: keyof MacroTotals, value: number) => {
     onMacrosChange({ ...macros, [key]: value });
   };
@@ -141,8 +142,11 @@ export function MacroEditor({
             fullWidth
             multiline
             minRows={2}
+            maxRows={isPromptEditing ? 10 : 5}
             value={prompt}
             onChange={(event) => onPromptChange(event.target.value)}
+            onFocus={() => setIsPromptEditing(true)}
+            onBlur={() => setIsPromptEditing(false)}
             disabled={isSubmitting}
             placeholder={promptPlaceholder}
           />
