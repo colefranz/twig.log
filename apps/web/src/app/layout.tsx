@@ -18,7 +18,10 @@ export const metadata: Metadata = {
   description: 'Local-first calorie and macro tracker',
   applicationName: 'twig.log',
   icons: {
-    icon: `${basePath}/favicon.ico`,
+    icon: [
+      { url: `${basePath}/favicon.svg`, type: 'image/svg+xml' },
+      { url: `${basePath}/favicon.png`, type: 'image/png', sizes: '32x32' },
+    ],
     apple: `${basePath}/icons/icon-192.png`,
   },
   appleWebApp: {
