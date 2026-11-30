@@ -10,8 +10,6 @@ import {
 import {
   Alert,
   Button,
-  Card,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
@@ -61,7 +59,7 @@ function StatusIcon({ status }: { status: SyncStatus }) {
   }
 }
 
-export function CloudBackupCard() {
+export function CloudBackupSection() {
   const {
     status,
     hasLocalChanges,
@@ -101,80 +99,80 @@ export function CloudBackupCard() {
     : 'No cloud backup yet';
 
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={2}>
-          <div>
-            <Typography variant="h6">Cloud Backup</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Keep a copy of this device in your Google Drive app data folder.
-              Local data stays in this browser and syncs only when you press
-              Sync now.
-            </Typography>
-          </div>
+    <>
+      <Stack spacing={2}>
+        <div>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            Google Drive
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Keeps a copy in your Google Drive app data folder, available on any
+            device you sign into. This browser syncs only when you press Sync
+            now.
+          </Typography>
+        </div>
 
-          {!configured && (
-            <Alert severity="info">
-              Cloud backup is not configured for this deployment.
-            </Alert>
-          )}
+        {!configured && (
+          <Alert severity="info">
+            Cloud backup is not configured for this deployment.
+          </Alert>
+        )}
 
-          {error && <Alert severity="error">{error}</Alert>}
+        {error && <Alert severity="error">{error}</Alert>}
 
-          {isConnected ? (
-            <>
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{ alignItems: 'center', flexWrap: 'wrap' }}
-              >
-                <Chip
-                  size="small"
-                  color={statusColor(status)}
-                  icon={<StatusIcon status={status} />}
-                  label={label}
-                />
-                <Typography variant="body2" color="text.secondary">
-                  {lastSyncedLabel}
-                </Typography>
-              </Stack>
-
-              <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  startIcon={<SyncIcon />}
-                  disabled={busy || status === 'syncing'}
-                  onClick={() => void run(syncNow)}
-                >
-                  Sync now
-                </Button>
-                <Button
-                  color="error"
-                  variant="outlined"
-                  size="small"
-                  disabled={busy}
-                  onClick={() => setConfirmDisconnectOpen(true)}
-                >
-                  Disconnect
-                </Button>
-              </Stack>
-            </>
-          ) : (
-            <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-              <Button
-                variant="contained"
+        {isConnected ? (
+          <>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+            >
+              <Chip
                 size="small"
-                startIcon={<CloudQueueIcon />}
-                disabled={!configured || busy}
-                onClick={() => void run(connect)}
+                color={statusColor(status)}
+                icon={<StatusIcon status={status} />}
+                label={label}
+              />
+              <Typography variant="body2" color="text.secondary">
+                {lastSyncedLabel}
+              </Typography>
+            </Stack>
+
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<SyncIcon />}
+                disabled={busy || status === 'syncing'}
+                onClick={() => void run(syncNow)}
               >
-                {busy ? 'Connecting…' : 'Setup automation'}
+                Sync now
+              </Button>
+              <Button
+                color="error"
+                variant="outlined"
+                size="small"
+                disabled={busy}
+                onClick={() => setConfirmDisconnectOpen(true)}
+              >
+                Disconnect
               </Button>
             </Stack>
-          )}
-        </Stack>
-      </CardContent>
+          </>
+        ) : (
+          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<CloudQueueIcon />}
+              disabled={!configured || busy}
+              onClick={() => void run(connect)}
+            >
+              {busy ? 'Connecting…' : 'Connect Google Drive'}
+            </Button>
+          </Stack>
+        )}
+      </Stack>
 
       <Dialog
         open={confirmDisconnectOpen}
@@ -211,6 +209,6 @@ export function CloudBackupCard() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Card>
+    </>
   );
 }

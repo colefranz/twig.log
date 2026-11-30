@@ -22,8 +22,9 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { DataBackupCard } from '@/components/DataBackupCard';
-import { CloudBackupCard } from '@/components/CloudBackupCard';
+import { BackupCard } from '@/components/BackupCard';
+import { CloudBackupSection } from '@/components/CloudBackupSection';
+import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
 import { useActivePerson } from '@/hooks/useActivePerson';
@@ -100,11 +101,12 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
-        <DataBackupCard
-          onRestored={() => setDataVersion((version) => version + 1)}
-        />
-
-        <CloudBackupCard />
+        <BackupCard>
+          <CloudBackupSection />
+          <DataBackupSection
+            onRestored={() => setDataVersion((version) => version + 1)}
+          />
+        </BackupCard>
 
         {error && <Alert severity="error">{error.message}</Alert>}
 

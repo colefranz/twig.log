@@ -7,8 +7,6 @@ import {
 import {
   Alert,
   Button,
-  Card,
-  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
@@ -22,7 +20,7 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
-export function DataBackupCard({ onRestored }: { onRestored?: () => void }) {
+export function DataBackupSection({ onRestored }: { onRestored?: () => void }) {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -106,51 +104,51 @@ export function DataBackupCard({ onRestored }: { onRestored?: () => void }) {
     : null;
 
   return (
-    <Card variant="outlined">
-      <CardContent>
-        <Stack spacing={2}>
-          <div>
-            <Typography variant="h6">Backup & Restore</Typography>
-            <Typography variant="body2" color="text.secondary">
-              Export a JSON copy of this device, or replace it with a previous
-              backup.
-            </Typography>
-          </div>
+    <>
+      <Stack spacing={2}>
+        <div>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+            Portable file
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            A copy you own. Works without Google and survives losing access to
+            your account.
+          </Typography>
+        </div>
 
-          {error && <Alert severity="error">{error}</Alert>}
-          {notice && <Alert severity="success">{notice}</Alert>}
+        {error && <Alert severity="error">{error}</Alert>}
+        {notice && <Alert severity="success">{notice}</Alert>}
 
-          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-            <Button
-              variant="outlined"
-              startIcon={<DownloadIcon />}
-              disabled={isExporting}
-              onClick={() => void handleExport()}
-            >
-              {isExporting ? 'Exporting...' : 'Export Data (.json)'}
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<UploadIcon />}
-              onClick={() => {
-                setError(null);
-                setNotice(null);
-                fileInputRef.current?.click();
-              }}
-            >
-              Import Data (.json)
-            </Button>
-          </Stack>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(event) => void handleFileChange(event)}
-          />
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+          <Button
+            variant="outlined"
+            startIcon={<DownloadIcon />}
+            disabled={isExporting}
+            onClick={() => void handleExport()}
+          >
+            {isExporting ? 'Exporting...' : 'Export Data'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<UploadIcon />}
+            onClick={() => {
+              setError(null);
+              setNotice(null);
+              fileInputRef.current?.click();
+            }}
+          >
+            Import Data
+          </Button>
         </Stack>
-      </CardContent>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(event) => void handleFileChange(event)}
+        />
+      </Stack>
 
       <Dialog
         open={Boolean(pendingImport)}
@@ -190,6 +188,6 @@ export function DataBackupCard({ onRestored }: { onRestored?: () => void }) {
           </Button>
         </DialogActions>
       </Dialog>
-    </Card>
+    </>
   );
 }
