@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   loadGoogleIdentityServices,
   type GoogleTokenClient,
@@ -11,6 +12,13 @@ export const DRIVE_APPDATA_SCOPE =
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 3600;
 const SILENT_REQUEST_TIMEOUT_MS = 10_000;
+const TOKEN_STORAGE_KEY = 'branz_drive_token';
+
+const storedTokenSchema = z.object({
+  value: z.string().min(1),
+  expiresAt: z.number(),
+});
+type StoredToken = z.infer<typeof storedTokenSchema>;
 
 export class DriveAuthError extends Error {
   readonly interactionRequired: boolean;
@@ -27,11 +35,29 @@ export class DriveAuthError extends Error {
 
 export interface DriveTokenSource {
   ensureToken(options?: { interactive?: boolean }): Promise<string>;
+  invalidateToken(): void;
   signOut(): Promise<void>;
 }
 
 export function getGoogleClientId(): string {
   return (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '').trim();
+}
+
+function readStoredToken(): StoredToken | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const raw = window.sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = storedTokenSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
 }
 
 interface PendingTokenRequest {
@@ -42,15 +68,16 @@ interface PendingTokenRequest {
 }
 
 export class DriveAuth implements DriveTokenSource {
-  private token: { value: string; expiresAt: number } | null = null;
+  private token: StoredToken | null = null;
+  private hydrated = false;
   private clientPromise: Promise<GoogleTokenClient> | null = null;
   private pending: PendingTokenRequest | null = null;
   private requestQueue: Promise<unknown> = Promise.resolve();
 
-  async ensureToken(options: { interactive?: boolean } = {}): Promise<string> {
+  ensureToken(options: { interactive?: boolean } = {}): Promise<string> {
     const cached = this.readValidToken();
     if (cached) {
-      return cached;
+      return Promise.resolve(cached);
     }
     return this.requestToken(options.interactive ?? false);
   }
@@ -66,9 +93,15 @@ export class DriveAuth implements DriveTokenSource {
     return request;
   }
 
-  async signOut(): Promise<void> {
-    const token = this.token;
+  invalidateToken(): void {
     this.token = null;
+    this.hydrated = true;
+    this.clearStoredToken();
+  }
+
+  async signOut(): Promise<void> {
+    const token = this.readValidToken() ?? this.token?.value ?? null;
+    this.invalidateToken();
     this.pending = null;
     if (!token) {
       return;
@@ -77,7 +110,7 @@ export class DriveAuth implements DriveTokenSource {
     try {
       const gis = await loadGoogleIdentityServices();
       await new Promise<void>((resolve) => {
-        gis.accounts.oauth2.revoke(token.value, () => resolve());
+        gis.accounts.oauth2.revoke(token, () => resolve());
       });
     } catch {
       return;
@@ -85,11 +118,15 @@ export class DriveAuth implements DriveTokenSource {
   }
 
   private readValidToken(): string | null {
+    if (!this.hydrated) {
+      this.token = readStoredToken();
+      this.hydrated = true;
+    }
     if (!this.token) {
       return null;
     }
     if (this.token.expiresAt - TOKEN_EXPIRY_MARGIN_MS <= Date.now()) {
-      this.token = null;
+      this.invalidateToken();
       return null;
     }
     return this.token.value;
@@ -189,10 +226,13 @@ export class DriveAuth implements DriveTokenSource {
       ? lifetime
       : DEFAULT_TOKEN_LIFETIME_SECONDS;
 
-    this.token = {
+    const token: StoredToken = {
       value: response.access_token,
       expiresAt: Date.now() + Math.max(expiresIn, 60) * 1000,
     };
+    this.token = token;
+    this.hydrated = true;
+    this.writeStoredToken(token);
     pending.resolve(response.access_token);
   }
 
@@ -210,6 +250,28 @@ export class DriveAuth implements DriveTokenSource {
         { interactionRequired: !pending.interactive },
       ),
     );
+  }
+
+  private writeStoredToken(token: StoredToken): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(token));
+    } catch {
+      return;
+    }
+  }
+
+  private clearStoredToken(): void {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    try {
+      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch {
+      return;
+    }
   }
 
   private takePending(): PendingTokenRequest | null {

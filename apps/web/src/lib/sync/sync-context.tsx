@@ -3,7 +3,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -13,11 +12,7 @@ import { IndexedDbStorageAdapter } from '../storage/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
 import { DriveAuth, getGoogleClientId } from './drive-auth';
 import { GoogleDriveSyncProvider } from './google-drive-sync-provider';
-import {
-  SyncEngine,
-  type ConflictResolution,
-  type SyncState,
-} from './sync-engine';
+import { SyncEngine, type SyncState } from './sync-engine';
 import { TrackedStorageAdapter } from './tracked-storage-adapter';
 
 export interface DriveSyncApi extends SyncState {
@@ -25,7 +20,6 @@ export interface DriveSyncApi extends SyncState {
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   syncNow(): Promise<void>;
-  resolveConflict(choice: ConflictResolution): Promise<void>;
 }
 
 const SyncContext = createContext<DriveSyncApi | null>(null);
@@ -50,8 +44,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   });
 
-  useEffect(() => system.engine.start(), [system]);
-
   const state = useSyncExternalStore(
     system.engine.subscribe,
     system.engine.getState,
@@ -64,7 +56,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     connect: () => system.engine.connect(),
     disconnect: () => system.engine.disconnect(),
     syncNow: () => system.engine.syncNow(),
-    resolveConflict: (choice) => system.engine.resolveConflict(choice),
   };
 
   return (

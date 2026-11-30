@@ -75,6 +75,7 @@ class MemoryDrive implements RemoteSnapshotStore {
 function tokenSource(): DriveTokenSource {
   return {
     ensureToken: () => Promise.resolve('access-token'),
+    invalidateToken: () => undefined,
     signOut: () => Promise.resolve(),
   };
 }
@@ -132,6 +133,7 @@ describe('SyncEngine', () => {
     expect(settings.settings).toMatchObject({
       enabled: true,
       fileId: 'drive-file',
+      pendingChanges: false,
     });
     expect(engine.getState()).toMatchObject({
       status: 'idle',
@@ -172,7 +174,7 @@ describe('SyncEngine', () => {
     expect(engine.getState().status).toBe('idle');
   });
 
-  it('flags a conflict without overwriting either copy', async () => {
+  it('merges local and remote changes instead of overwriting either copy', async () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Local' });
     const remote = new MemoryDrive();
@@ -198,15 +200,16 @@ describe('SyncEngine', () => {
     engine.markDirty();
     await engine.syncNow();
 
+    expect(
+      (await storage.listPeople()).map((person) => person.name).sort(),
+    ).toEqual(['Local', 'Remote']);
+    expect(
+      remote.file?.snapshot.people.map((person) => person.name).sort(),
+    ).toEqual(['Local', 'Remote']);
     expect(engine.getState()).toMatchObject({
-      status: 'conflict',
-      hasLocalChanges: true,
+      status: 'idle',
+      hasLocalChanges: false,
     });
-    expect(settings.settings.pendingChanges).toBe(true);
-    expect(remote.uploads).toBe(0);
-    expect((await storage.listPeople()).map((person) => person.name)).toEqual([
-      'Local',
-    ]);
   });
 
   it('resumes queued local changes after a reload', async () => {
@@ -232,43 +235,5 @@ describe('SyncEngine', () => {
 
     expect(remote.uploads).toBe(1);
     expect(settings.settings.pendingChanges).toBe(false);
-  });
-
-  it('overwrites the cloud copy with local data after a conflict', async () => {
-    const storage = createStorage();
-    await storage.createPerson({ name: 'Local' });
-    const remote = new MemoryDrive();
-    remote.file = {
-      id: 'drive-file',
-      modifiedTime: '2026-11-29T12:00:00.000Z',
-      snapshot: remoteSnapshot('Remote'),
-    };
-    const settings = new MemorySettings({
-      enabled: true,
-      fileId: 'drive-file',
-      lastSyncedAt: '2026-11-29T10:00:00.000Z',
-      pendingChanges: false,
-    });
-    const engine = new SyncEngine({
-      storage,
-      remote,
-      auth: tokenSource(),
-      settings,
-      isOnline: () => true,
-    });
-
-    engine.markDirty();
-    await engine.syncNow();
-    await engine.resolveConflict('local');
-
-    expect(remote.uploads).toBe(1);
-    expect(settings.settings.pendingChanges).toBe(false);
-    expect(remote.file?.snapshot.people.map((person) => person.name)).toEqual([
-      'Local',
-    ]);
-    expect(engine.getState()).toMatchObject({
-      status: 'idle',
-      hasLocalChanges: false,
-    });
   });
 });

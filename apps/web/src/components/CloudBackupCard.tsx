@@ -30,8 +30,6 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   idle: 'Synced',
   syncing: 'Syncing…',
   offline: 'Offline — changes queued',
-  conflict: 'Conflict',
-  reconnect: 'Reconnect required',
   error: 'Sync failed',
 };
 
@@ -72,7 +70,6 @@ export function CloudBackupCard() {
     connect,
     disconnect,
     syncNow,
-    resolveConflict,
   } = useDriveSync();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -97,7 +94,7 @@ export function CloudBackupCard() {
   const isConnected = status !== 'disconnected';
   const label =
     status === 'idle' && hasLocalChanges
-      ? 'Waiting to sync'
+      ? 'Unsynced changes'
       : STATUS_LABELS[status];
   const lastSyncedLabel = lastSyncedAt
     ? `Last synced ${new Date(lastSyncedAt).toLocaleString()}`
@@ -111,7 +108,8 @@ export function CloudBackupCard() {
             <Typography variant="h6">Cloud Backup</Typography>
             <Typography variant="body2" color="text.secondary">
               Keep a copy of this device in your Google Drive app data folder.
-              Local data stays in this browser.
+              Local data stays in this browser and syncs only when you press
+              Sync now.
             </Typography>
           </div>
 
@@ -141,61 +139,12 @@ export function CloudBackupCard() {
                 </Typography>
               </Stack>
 
-              {status === 'reconnect' && (
-                <Alert
-                  severity="warning"
-                  action={
-                    <Button
-                      color="inherit"
-                      size="small"
-                      disabled={busy}
-                      onClick={() => void run(connect)}
-                    >
-                      Reconnect
-                    </Button>
-                  }
-                >
-                  Google Drive needs you to sign in again.
-                </Alert>
-              )}
-
-              {status === 'conflict' && (
-                <Alert severity="warning">
-                  This device and Google Drive both changed since the last sync.
-                  Keep Local overwrites the cloud copy; Restore Cloud overwrites
-                  this device.
-                </Alert>
-              )}
-
-              {status === 'conflict' && (
-                <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    disabled={busy}
-                    onClick={() => void run(() => resolveConflict('local'))}
-                  >
-                    Keep Local
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    disabled={busy}
-                    onClick={() => void run(() => resolveConflict('remote'))}
-                  >
-                    Restore Cloud
-                  </Button>
-                </Stack>
-              )}
-
               <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
                 <Button
                   variant="outlined"
                   size="small"
                   startIcon={<SyncIcon />}
-                  disabled={
-                    busy || status === 'syncing' || status === 'conflict'
-                  }
+                  disabled={busy || status === 'syncing'}
                   onClick={() => void run(syncNow)}
                 >
                   Sync now

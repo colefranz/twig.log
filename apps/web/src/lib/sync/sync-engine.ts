@@ -11,17 +11,10 @@ import type {
   RemoteSnapshotFile,
   RemoteSnapshotStore,
 } from './google-drive-sync-provider';
+import { mergeSnapshots } from './snapshot-merge';
 
 export type SyncStatus =
-  | 'disconnected'
-  | 'idle'
-  | 'syncing'
-  | 'offline'
-  | 'conflict'
-  | 'reconnect'
-  | 'error';
-
-export type ConflictResolution = 'local' | 'remote';
+  'disconnected' | 'idle' | 'syncing' | 'offline' | 'error';
 
 export interface SyncState {
   status: SyncStatus;
@@ -35,11 +28,8 @@ export interface SyncEngineOptions {
   auth: DriveTokenSource;
   onRemoteApplied?: () => void;
   settings?: DriveSyncSettingsStore;
-  debounceMs?: number;
   isOnline?: () => boolean;
 }
-
-const DEFAULT_DEBOUNCE_MS = 8000;
 
 const DISCONNECTED_STATE: SyncState = Object.freeze({
   status: 'disconnected',
@@ -60,7 +50,6 @@ export class SyncEngine {
   private readonly remote: RemoteSnapshotStore;
   private readonly auth: DriveTokenSource;
   private readonly settingsStore: DriveSyncSettingsStore;
-  private readonly debounceMs: number;
   private readonly isOnline: () => boolean;
   private readonly onRemoteApplied?: () => void;
   private readonly listeners = new Set<() => void>();
@@ -69,7 +58,6 @@ export class SyncEngine {
   private state: SyncState;
   private syncing = false;
   private dirtyGeneration = 0;
-  private pushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: SyncEngineOptions) {
     this.storage = options.storage;
@@ -77,7 +65,6 @@ export class SyncEngine {
     this.auth = options.auth;
     this.onRemoteApplied = options.onRemoteApplied;
     this.settingsStore = options.settings ?? localDriveSyncSettings;
-    this.debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
     this.isOnline =
       options.isOnline ??
       (() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -103,36 +90,6 @@ export class SyncEngine {
 
   getServerState = (): SyncState => DISCONNECTED_STATE;
 
-  start(): () => void {
-    if (typeof window === 'undefined') {
-      return () => undefined;
-    }
-
-    if (this.settings.enabled) {
-      void this.syncNow();
-    }
-
-    const wake = () => {
-      void this.syncNow();
-    };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        wake();
-      }
-    };
-
-    window.addEventListener('online', wake);
-    window.addEventListener('focus', wake);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    return () => {
-      window.removeEventListener('online', wake);
-      window.removeEventListener('focus', wake);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      this.cancelScheduledPush();
-    };
-  }
-
   markDirty(): void {
     if (!this.settings.enabled) {
       return;
@@ -140,22 +97,13 @@ export class SyncEngine {
 
     this.dirtyGeneration += 1;
     this.persist({ pendingChanges: true });
-    this.setState({ hasLocalChanges: true });
-
-    if (this.state.status === 'conflict') {
-      return;
-    }
-
-    if (!this.isOnline()) {
-      this.setState({ status: 'offline' });
-      return;
-    }
-
-    this.schedulePush();
+    this.setState({
+      hasLocalChanges: true,
+      status: this.isOnline() ? this.state.status : 'offline',
+    });
   }
 
   async connect(): Promise<void> {
-    this.setState({ status: 'syncing' });
     try {
       await this.auth.ensureToken({ interactive: true });
       const file = await this.remote.findFile();
@@ -166,53 +114,44 @@ export class SyncEngine {
         lastSyncedAt: null,
         pendingChanges: false,
       });
+      this.setState({ status: 'syncing' });
 
       if (!file) {
         this.dirtyGeneration += 1;
         this.persist({ pendingChanges: true });
         this.setState({ hasLocalChanges: true });
-        await this.runSync();
+        await this.push();
         return;
       }
 
       const local = await this.storage.exportSnapshot();
       if (isEmptySnapshot(local)) {
-        await this.runSync();
+        await this.restoreFromRemote(file);
         return;
       }
 
-      this.persist({ pendingChanges: true });
-      this.setState({ status: 'conflict', hasLocalChanges: true });
+      await this.mergeWithRemote(file);
     } catch (error) {
-      this.settingsStore.clear();
-      this.settings = DISABLED_DRIVE_SYNC;
-      this.setState({
-        status: 'disconnected',
-        hasLocalChanges: false,
-        lastSyncedAt: null,
-      });
+      if (this.settings.enabled) {
+        this.handleSyncError(error);
+      } else {
+        this.settingsStore.clear();
+        this.settings = DISABLED_DRIVE_SYNC;
+        this.setState(DISCONNECTED_STATE);
+      }
       throw error;
     }
   }
 
   async disconnect(): Promise<void> {
-    this.cancelScheduledPush();
     await this.auth.signOut();
     this.settingsStore.clear();
     this.settings = DISABLED_DRIVE_SYNC;
-    this.setState({
-      status: 'disconnected',
-      hasLocalChanges: false,
-      lastSyncedAt: null,
-    });
+    this.setState(DISCONNECTED_STATE);
   }
 
   async syncNow(): Promise<void> {
-    if (!this.settings.enabled) {
-      return;
-    }
-
-    if (this.state.status === 'conflict' || this.syncing) {
+    if (!this.settings.enabled || this.syncing) {
       return;
     }
 
@@ -221,105 +160,96 @@ export class SyncEngine {
       return;
     }
 
-    await this.runSync();
+    await this.runSync(true);
   }
 
-  async resolveConflict(choice: ConflictResolution): Promise<void> {
-    if (!this.settings.enabled || this.state.status !== 'conflict') {
-      return;
-    }
-
-    this.setState({ status: 'syncing' });
-    try {
-      if (choice === 'local') {
-        await this.push();
-        return;
-      }
-
-      const file = await this.remote.findFile();
-      if (!file) {
-        this.setState({ status: 'idle', hasLocalChanges: false });
-        return;
-      }
-      await this.restoreFromRemote(file, true);
-    } catch (error) {
-      this.handleSyncError(error);
-    }
-  }
-
-  private async runSync(): Promise<void> {
-    if (this.syncing) {
-      return;
-    }
-
+  private async runSync(interactive: boolean): Promise<void> {
     this.syncing = true;
     this.setState({ status: 'syncing' });
     try {
-      const file = await this.remote.findFile();
-      const remoteChanged =
-        file !== null && this.isRemoteNewerThanLastSync(file);
-
-      if (remoteChanged && this.state.hasLocalChanges) {
-        this.setState({ status: 'conflict' });
-        return;
+      await this.auth.ensureToken({ interactive });
+      try {
+        await this.reconcile();
+      } catch (error) {
+        if (!(error instanceof DriveAuthError)) {
+          throw error;
+        }
+        this.auth.invalidateToken();
+        await this.auth.ensureToken({ interactive });
+        await this.reconcile();
       }
-
-      if (remoteChanged && file) {
-        await this.restoreFromRemote(file, false);
-        return;
-      }
-
-      if (this.state.hasLocalChanges) {
-        await this.push();
-        return;
-      }
-
-      this.setState({ status: 'idle' });
     } catch (error) {
       this.handleSyncError(error);
+      throw error;
     } finally {
       this.syncing = false;
-      if (this.state.status === 'syncing' && this.state.hasLocalChanges) {
-        this.schedulePush();
-      }
     }
+  }
+
+  private async reconcile(): Promise<void> {
+    const file = await this.remote.findFile();
+
+    if (file && this.isRemoteNewerThanLastSync(file)) {
+      if (this.state.hasLocalChanges) {
+        await this.mergeWithRemote(file);
+        return;
+      }
+      await this.restoreFromRemote(file);
+      return;
+    }
+
+    if (this.state.hasLocalChanges) {
+      await this.push();
+      return;
+    }
+
+    this.setState({ status: 'idle' });
   }
 
   private async push(): Promise<void> {
     const generation = this.dirtyGeneration;
     const snapshot = await this.storage.exportSnapshot();
     const file = await this.remote.upload(snapshot, this.settings.fileId);
+    const hasLocalChanges = generation !== this.dirtyGeneration;
 
-    if (generation === this.dirtyGeneration) {
-      this.persist({
-        fileId: file.id,
-        lastSyncedAt: file.modifiedTime,
-        pendingChanges: false,
-      });
-      this.setState({
-        status: 'idle',
-        hasLocalChanges: false,
-        lastSyncedAt: file.modifiedTime,
-      });
-      return;
-    }
-
-    this.persist({ fileId: file.id, lastSyncedAt: file.modifiedTime });
-    this.setState({ lastSyncedAt: file.modifiedTime });
-    this.schedulePush();
+    this.persist({
+      fileId: file.id,
+      lastSyncedAt: file.modifiedTime,
+      pendingChanges: hasLocalChanges,
+    });
+    this.setState({
+      status: 'idle',
+      hasLocalChanges,
+      lastSyncedAt: file.modifiedTime,
+    });
   }
 
-  private async restoreFromRemote(
-    file: RemoteSnapshotFile,
-    force: boolean,
-  ): Promise<void> {
+  private async mergeWithRemote(file: RemoteSnapshotFile): Promise<void> {
+    const generation = this.dirtyGeneration;
+    const local = await this.storage.exportSnapshot();
+    const remote = await this.remote.download(file.id);
+    const merged = mergeSnapshots(local, remote);
+    const uploaded = await this.remote.upload(merged, this.settings.fileId);
+
+    const current = await this.storage.exportSnapshot();
+    await this.storage.importSnapshot(mergeSnapshots(current, merged));
+
+    const hasLocalChanges = generation !== this.dirtyGeneration;
+    this.persist({
+      fileId: uploaded.id,
+      lastSyncedAt: uploaded.modifiedTime,
+      pendingChanges: hasLocalChanges,
+    });
+    this.setState({
+      status: 'idle',
+      hasLocalChanges,
+      lastSyncedAt: uploaded.modifiedTime,
+    });
+    this.onRemoteApplied?.();
+  }
+
+  private async restoreFromRemote(file: RemoteSnapshotFile): Promise<void> {
     const snapshot = await this.remote.download(file.id);
-
-    if (!force && this.state.hasLocalChanges) {
-      this.setState({ status: 'conflict' });
-      return;
-    }
-
     await this.storage.importSnapshot(snapshot);
     this.persist({
       fileId: file.id,
@@ -343,36 +273,11 @@ export class SyncEngine {
     );
   }
 
-  private schedulePush(): void {
-    if (this.syncing) {
-      return;
-    }
-
-    this.cancelScheduledPush();
-    this.pushTimer = setTimeout(() => {
-      this.pushTimer = null;
-      void this.syncNow();
-    }, this.debounceMs);
-  }
-
-  private cancelScheduledPush(): void {
-    if (this.pushTimer !== null) {
-      clearTimeout(this.pushTimer);
-      this.pushTimer = null;
-    }
-  }
-
   private handleSyncError(error: unknown): void {
-    if (error instanceof DriveAuthError && error.interactionRequired) {
-      this.setState({ status: 'reconnect' });
-      return;
-    }
-
     if (!this.isOnline() || error instanceof TypeError) {
       this.setState({ status: 'offline' });
       return;
     }
-
     this.setState({ status: 'error' });
   }
 
