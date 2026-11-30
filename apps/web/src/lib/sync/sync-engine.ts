@@ -1,4 +1,3 @@
-import type { StorageSnapshot } from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
 import { DriveAuthError, type DriveTokenSource } from './drive-auth';
 import {
@@ -11,7 +10,7 @@ import type {
   RemoteSnapshotFile,
   RemoteSnapshotStore,
 } from './google-drive-sync-provider';
-import { mergeSnapshots } from './snapshot-merge';
+import { mergeSnapshots, snapshotsEqual } from './snapshot-merge';
 
 export type SyncStatus =
   'disconnected' | 'idle' | 'syncing' | 'offline' | 'error';
@@ -36,14 +35,6 @@ const DISCONNECTED_STATE: SyncState = Object.freeze({
   hasLocalChanges: false,
   lastSyncedAt: null,
 });
-
-function isEmptySnapshot(snapshot: StorageSnapshot): boolean {
-  return (
-    snapshot.people.length === 0 &&
-    snapshot.logEntries.length === 0 &&
-    snapshot.catalogItems.length === 0
-  );
-}
 
 export class SyncEngine {
   private readonly storage: StorageAdapter;
@@ -124,12 +115,6 @@ export class SyncEngine {
         return;
       }
 
-      const local = await this.storage.exportSnapshot();
-      if (isEmptySnapshot(local)) {
-        await this.restoreFromRemote(file);
-        return;
-      }
-
       await this.mergeWithRemote(file);
     } catch (error) {
       if (this.settings.enabled) {
@@ -190,11 +175,7 @@ export class SyncEngine {
     const file = await this.remote.findFile();
 
     if (file && this.isRemoteNewerThanLastSync(file)) {
-      if (this.state.hasLocalChanges) {
-        await this.mergeWithRemote(file);
-        return;
-      }
-      await this.restoreFromRemote(file);
+      await this.mergeWithRemote(file);
       return;
     }
 
@@ -229,37 +210,31 @@ export class SyncEngine {
     const local = await this.storage.exportSnapshot();
     const remote = await this.remote.download(file.id);
     const merged = mergeSnapshots(local, remote);
-    const uploaded = await this.remote.upload(merged, this.settings.fileId);
+
+    const uploaded = snapshotsEqual(merged, remote)
+      ? null
+      : await this.remote.upload(merged, this.settings.fileId);
 
     const current = await this.storage.exportSnapshot();
-    await this.storage.importSnapshot(mergeSnapshots(current, merged));
+    await this.storage.importSnapshot(
+      generation === this.dirtyGeneration
+        ? merged
+        : mergeSnapshots(current, merged),
+    );
 
     const hasLocalChanges = generation !== this.dirtyGeneration;
+    const fileId = uploaded?.id ?? file.id;
+    const modifiedTime = uploaded?.modifiedTime ?? file.modifiedTime;
+
     this.persist({
-      fileId: uploaded.id,
-      lastSyncedAt: uploaded.modifiedTime,
+      fileId,
+      lastSyncedAt: modifiedTime,
       pendingChanges: hasLocalChanges,
     });
     this.setState({
       status: 'idle',
       hasLocalChanges,
-      lastSyncedAt: uploaded.modifiedTime,
-    });
-    this.onRemoteApplied?.();
-  }
-
-  private async restoreFromRemote(file: RemoteSnapshotFile): Promise<void> {
-    const snapshot = await this.remote.download(file.id);
-    await this.storage.importSnapshot(snapshot);
-    this.persist({
-      fileId: file.id,
-      lastSyncedAt: file.modifiedTime,
-      pendingChanges: false,
-    });
-    this.setState({
-      status: 'idle',
-      hasLocalChanges: false,
-      lastSyncedAt: file.modifiedTime,
+      lastSyncedAt: modifiedTime,
     });
     this.onRemoteApplied?.();
   }

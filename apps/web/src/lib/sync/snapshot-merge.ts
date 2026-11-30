@@ -22,6 +22,10 @@ function isNewer(
   return Date.parse(candidate.updatedAt) > Date.parse(current.updatedAt);
 }
 
+function mapPersonId(personId: string, remap: Map<string, string>): string {
+  return remap.get(personId) ?? personId;
+}
+
 function mergePeople(
   local: readonly StoredPerson[],
   remote: readonly StoredPerson[],
@@ -62,10 +66,6 @@ function mergePeople(
   }
 
   return { people, remap };
-}
-
-function mapPersonId(personId: string, remap: Map<string, string>): string {
-  return remap.get(personId) ?? personId;
 }
 
 function mergeLogEntries(
@@ -146,4 +146,37 @@ export function mergeSnapshots(
       remap,
     ),
   };
+}
+
+export function normalizeSnapshot(snapshot: StorageSnapshot): StorageSnapshot {
+  return mergeSnapshots(
+    {
+      version: snapshot.version,
+      exportedAt: snapshot.exportedAt,
+      people: [],
+      logEntries: [],
+      catalogItems: [],
+    },
+    snapshot,
+  );
+}
+
+function recordVersions(
+  records: readonly { id: string; updatedAt: string }[],
+): string {
+  return records
+    .map((record) => `${record.id}@${record.updatedAt}`)
+    .sort()
+    .join('|');
+}
+
+export function snapshotsEqual(
+  a: StorageSnapshot,
+  b: StorageSnapshot,
+): boolean {
+  return (
+    recordVersions(a.people) === recordVersions(b.people) &&
+    recordVersions(a.logEntries) === recordVersions(b.logEntries) &&
+    recordVersions(a.catalogItems) === recordVersions(b.catalogItems)
+  );
 }

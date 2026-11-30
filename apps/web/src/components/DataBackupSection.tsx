@@ -19,6 +19,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
+import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
 
 export function DataBackupSection({ onRestored }: { onRestored?: () => void }) {
   const storage = useStorageAdapter();
@@ -89,7 +90,7 @@ export function DataBackupSection({ onRestored }: { onRestored?: () => void }) {
         setError('This file is not a valid twig.log backup.');
         return;
       }
-      setPendingImport(result.data);
+      setPendingImport(normalizeSnapshot(result.data));
     } catch {
       setError('This file is not valid JSON.');
     }

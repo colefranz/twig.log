@@ -212,6 +212,114 @@ describe('SyncEngine', () => {
     });
   });
 
+  it('repairs a cloud copy that lists the same person twice', async () => {
+    const storage = createStorage();
+    const keptId = '0e81c634-1876-4d19-8c3f-ff8bf68b7af2';
+    const droppedId = '9525bd96-67d7-4b9d-b33d-56c188d3ffd3';
+    const entryId = crypto.randomUUID();
+    const remote = new MemoryDrive();
+    remote.file = {
+      id: 'drive-file',
+      modifiedTime: '2026-11-30T23:17:35.986Z',
+      snapshot: {
+        version: 1,
+        exportedAt: '2026-11-30T23:17:35.986Z',
+        people: [
+          {
+            id: keptId,
+            name: 'Cole',
+            nameKey: 'cole',
+            targetCalories: 2800,
+            targetProtein: 170,
+            targetCarbs: 315,
+            macroProfile: null,
+            createdAt: '2026-11-30T01:40:52.882Z',
+            updatedAt: '2026-11-30T02:04:56.571Z',
+          },
+          {
+            id: droppedId,
+            name: 'Cole',
+            nameKey: 'cole',
+            targetCalories: 2200,
+            targetProtein: 160,
+            targetCarbs: 220,
+            macroProfile: null,
+            createdAt: '2026-11-30T00:23:47.207Z',
+            updatedAt: '2026-11-30T00:23:47.207Z',
+          },
+        ],
+        logEntries: [
+          {
+            id: entryId,
+            personId: droppedId,
+            loggedDate: '2026-11-24',
+            name: 'Banana',
+            calories: 105,
+            protein: 1,
+            carbs: 27,
+            createdAt: '2026-11-30T02:04:33.923Z',
+            updatedAt: '2026-11-30T02:04:33.923Z',
+          },
+        ],
+        catalogItems: [],
+      },
+    };
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: 'drive-file',
+      lastSyncedAt: '2026-11-30T00:00:00.000Z',
+      pendingChanges: false,
+    });
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+    });
+
+    await engine.syncNow();
+
+    const people = await storage.listPeople();
+    expect(people).toHaveLength(1);
+    expect(remote.file?.snapshot.people).toHaveLength(1);
+    const meals = await storage.getDailyMeals(people[0]!.id, '2026-11-24');
+    expect(meals.entries.map((entry) => entry.name)).toEqual(['Banana']);
+  });
+
+  it('leaves the cloud copy untouched when both copies already match', async () => {
+    const storage = createStorage();
+    await storage.createPerson({ name: 'Cole' });
+    const snapshot = await storage.exportSnapshot();
+    const remote = new MemoryDrive();
+    remote.file = {
+      id: 'drive-file',
+      modifiedTime: '2026-11-30T12:00:00.000Z',
+      snapshot,
+    };
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: 'drive-file',
+      lastSyncedAt: '2026-11-30T10:00:00.000Z',
+      pendingChanges: false,
+    });
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+    });
+
+    await engine.syncNow();
+
+    expect(remote.uploads).toBe(0);
+    expect(engine.getState()).toMatchObject({
+      status: 'idle',
+      hasLocalChanges: false,
+    });
+  });
+
   it('resumes queued local changes after a reload', async () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Local' });
