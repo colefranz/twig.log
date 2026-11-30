@@ -6,8 +6,8 @@ const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Calorie Tracker',
-    short_name: 'Calories',
+    name: 'twig.log',
+    short_name: 'twig.log',
     description: 'Local-first calorie and macro tracker',
     id: `${basePath}/`,
     start_url: `${basePath}/`,

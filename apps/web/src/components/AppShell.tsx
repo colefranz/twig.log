@@ -16,6 +16,7 @@ import {
   Stack,
   Tab,
   Tabs,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import Link from 'next/link';
@@ -76,9 +77,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             }}
           >
             <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                Calories
-              </Typography>
+              <Tooltip title="My first girlfriend called me Twig, and a log is a big twig. Also it's a logging app.">
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  twig.log
+                </Typography>
+              </Tooltip>
               <Tabs
                 value={activeHref}
                 sx={{ display: { xs: 'none', md: 'flex' }, minHeight: 48 }}

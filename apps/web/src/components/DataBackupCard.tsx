@@ -62,7 +62,7 @@ export function DataBackupCard({ onRestored }: { onRestored?: () => void }) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `branz-calories-${new Date().toISOString().slice(0, 10)}.json`;
+      link.download = `twiglog-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -88,7 +88,7 @@ export function DataBackupCard({ onRestored }: { onRestored?: () => void }) {
       const parsed: unknown = JSON.parse(await file.text());
       const result = storageSnapshotSchema.safeParse(parsed);
       if (!result.success) {
-        setError('This file is not a valid Calorie Tracker backup.');
+        setError('This file is not a valid twig.log backup.');
         return;
       }
       setPendingImport(result.data);

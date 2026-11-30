@@ -251,7 +251,7 @@ export function QuickLogInput({
       <Box
         ref={setInputBox}
         sx={{
-          pb: 1,
+          py: 1.5,
           bgcolor: 'background.paper',
           borderRadius: '16px',
           border: '1px solid',
@@ -273,8 +273,7 @@ export function QuickLogInput({
           direction="row"
           sx={{
             alignItems: 'start',
-            px: 1,
-            pt: 1.5,
+            px: 2,
           }}
         >
           <InputBase

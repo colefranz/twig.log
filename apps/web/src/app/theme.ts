@@ -7,37 +7,46 @@ import {
 
 // Palette tokens shared across the theme
 const paletteTokens = {
-  forest: '#34D399', // Mint Emerald (Primary)
-  forestLight: '#6EE7B7',
-  forestDark: '#10B981',
-  iris: '#A78BFA', // Iris (Calories)
-  amber: '#FBBF24', // Soft Gold (Protein)
-  sage: '#38BDF8', // Cool Cyan (Carbs)
-  canvas: '#0F1412', // Deep Obsidian Pine background
-  surface: '#18201D', // Elevated Slate Card
-  ink: '#F1F5F3',
-  inkMuted: '#94A39D',
-  border: '#26332E',
+  // Primary: Mossy Woodland Green (replaces neon mint #34D399)
+  moss: '#6B9E78', // Desaturated lichen/fern green (Primary)
+  mossLight: '#8FBC9A',
+  mossDark: '#4D7A59',
+
+  // Macro Accents (muted & warm so they harmonize with brown/moss)
+  plum: '#A688C4', // Dusty Heather / Wild Plum (Calories - Secondary)
+  ochre: '#D99B52', // Warm Cedar / Honey Ochre (Protein - Warning)
+  clay: '#C27D63', // Bark / Terracotta Clay (Carbs - Info or custom)
+  sage: '#78A89A', // Muted River Sage (Success)
+
+  // Earthy Dark Surfaces (warm peat/espresso-charcoal instead of cool slate)
+  canvas: '#12110F', // Deep Peat / Dark Bark background
+  surface: '#1C1A17', // Warm Loam Card
+  ink: '#EFECE6', // Warm Parchment / Birch white
+  inkMuted: '#9E978D', // Driftwood Taupe
+  border: '#2E2A24', // Twigs / Dark Umber border
 };
 
 export const theme = createTheme({
   palette: {
     mode: 'dark',
     primary: {
-      main: paletteTokens.forest,
-      light: paletteTokens.forestLight,
-      dark: paletteTokens.forestDark,
-      contrastText: '#FFFFFF',
+      main: paletteTokens.moss,
+      light: paletteTokens.mossLight,
+      dark: paletteTokens.mossDark,
+      contrastText: '#12110F',
     },
     secondary: {
-      main: paletteTokens.iris,
-      contrastText: '#FFFFFF',
+      main: paletteTokens.plum,
+      contrastText: '#12110F',
     },
     success: {
       main: paletteTokens.sage,
     },
     warning: {
-      main: paletteTokens.amber,
+      main: paletteTokens.ochre,
+    },
+    info: {
+      main: paletteTokens.clay,
     },
     background: {
       default: paletteTokens.canvas,
@@ -129,8 +138,8 @@ export const theme = createTheme({
           borderColor: paletteTokens.border,
           backgroundColor: paletteTokens.surface,
           '&:hover': {
-            borderColor: paletteTokens.forest,
-            backgroundColor: alpha(paletteTokens.forest, 0.04),
+            borderColor: paletteTokens.moss,
+            backgroundColor: alpha(paletteTokens.moss, 0.04),
           },
         },
       },
@@ -139,7 +148,7 @@ export const theme = createTheme({
           props: { variant: 'contained', color: 'primary' },
           style: {
             '&:hover': {
-              backgroundColor: paletteTokens.forestDark,
+              backgroundColor: paletteTokens.mossDark,
               transform: 'translateY(-1px)',
             },
           },
@@ -147,11 +156,11 @@ export const theme = createTheme({
         {
           props: { variant: 'outlined', color: 'primary' },
           style: {
-            borderColor: alpha(paletteTokens.forest, 0.35),
-            backgroundColor: alpha(paletteTokens.forest, 0.03),
+            borderColor: alpha(paletteTokens.moss, 0.35),
+            backgroundColor: alpha(paletteTokens.moss, 0.03),
             '&:hover': {
-              borderColor: paletteTokens.forest,
-              backgroundColor: alpha(paletteTokens.forest, 0.08),
+              borderColor: paletteTokens.moss,
+              backgroundColor: alpha(paletteTokens.moss, 0.08),
             },
           },
         },
@@ -170,12 +179,12 @@ export const theme = createTheme({
             transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: alpha(paletteTokens.forest, 0.5),
+            borderColor: alpha(paletteTokens.moss, 0.5),
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: paletteTokens.forest,
+            borderColor: paletteTokens.moss,
             borderWidth: 1.5,
-            boxShadow: `0 0 0 4px ${alpha(paletteTokens.forest, 0.1)}`,
+            boxShadow: `0 0 0 4px ${alpha(paletteTokens.moss, 0.1)}`,
           },
         },
       },
@@ -203,15 +212,15 @@ export const theme = createTheme({
           color: paletteTokens.inkMuted,
           transition: 'all 0.15s ease',
           '&:hover': {
-            backgroundColor: alpha(paletteTokens.forest, 0.08),
-            color: paletteTokens.forest,
+            backgroundColor: alpha(paletteTokens.moss, 0.08),
+            color: paletteTokens.moss,
           },
         },
         colorPrimary: {
-          color: paletteTokens.forest,
+          color: paletteTokens.moss,
           '&:hover': {
-            backgroundColor: alpha(paletteTokens.forest, 0.12),
-            color: paletteTokens.forestLight,
+            backgroundColor: alpha(paletteTokens.moss, 0.12),
+            color: paletteTokens.mossLight,
           },
         },
       },

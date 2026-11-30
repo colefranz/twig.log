@@ -14,15 +14,15 @@ const font = Font({
 const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
 
 export const metadata: Metadata = {
-  title: 'Calorie Tracker',
+  title: 'twig.log',
   description: 'Local-first calorie and macro tracker',
-  applicationName: 'Calorie Tracker',
+  applicationName: 'twig.log',
   icons: {
     apple: `${basePath}/icons/icon-192.png`,
   },
   appleWebApp: {
     capable: true,
-    title: 'Calories',
+    title: 'twig.log',
     statusBarStyle: 'black-translucent',
   },
 };

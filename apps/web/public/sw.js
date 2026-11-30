@@ -1,4 +1,4 @@
-const CACHE_NAME = 'branz-calories-v1';
+const CACHE_NAME = 'twiglog-v1';
 const scopeUrl = new URL(self.registration.scope);
 const APP_SHELL = ['', 'catalog/', 'account/', 'sign-in/', '404.html'];
 
@@ -56,7 +56,10 @@ self.addEventListener('activate', (event) => {
       await Promise.all(
         keys
           .filter(
-            (key) => key.startsWith('branz-calories-') && key !== CACHE_NAME,
+            (key) =>
+              (key.startsWith('twiglog-') ||
+                key.startsWith('branz-calories-')) &&
+              key !== CACHE_NAME,
           )
           .map((key) => caches.delete(key)),
       );

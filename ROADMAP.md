@@ -1,4 +1,4 @@
-# Product Roadmap: AI-Powered Calorie Tracker
+# Product Roadmap: twig.log
 
 This app is becoming a static, local-first PWA hosted on GitHub Pages. It has no accounts or runtime backend; the Nest API remains temporarily for AI requests and legacy routes during the pivot.
 
