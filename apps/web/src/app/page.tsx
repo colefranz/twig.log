@@ -1,13 +1,6 @@
 'use client';
 
-import { Add as AddIcon } from '@mui/icons-material';
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Container,
-  Stack,
-} from '@mui/material';
+import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState, useSyncExternalStore } from 'react';
@@ -291,6 +284,10 @@ export default function TrackerPage() {
           }
           onAddChipAttachment={stageChip}
           onRemoveChipAttachment={toggleChip}
+          onManualLog={() => {
+            manualLogMutation.reset();
+            setIsManualLogOpen(true);
+          }}
           onSubmit={handleSubmit}
         />
 
@@ -302,20 +299,6 @@ export default function TrackerPage() {
             onSelect={toggleChip}
           />
         )}
-
-        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-          <Button
-            size="small"
-            startIcon={<AddIcon />}
-            disabled={!selectedDate}
-            onClick={() => {
-              manualLogMutation.reset();
-              setIsManualLogOpen(true);
-            }}
-          >
-            Log food manually
-          </Button>
-        </Stack>
 
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 

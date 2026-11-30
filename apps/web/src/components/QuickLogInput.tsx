@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Add as AddIcon,
   AddAPhoto as AddAPhotoIcon,
   Close as CloseIcon,
   PhotoLibrary as PhotoLibraryIcon,
@@ -8,6 +9,7 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
+  Button,
   CircularProgress,
   IconButton,
   InputBase,
@@ -75,6 +77,7 @@ interface QuickLogInputProps {
   isPending: boolean;
   onAddChipAttachment: (item: CatalogItem) => void;
   onRemoveChipAttachment: (catalogItemId: string) => void;
+  onManualLog: () => void;
   onSubmit: (rawText: string, images: ImageAttachment[]) => Promise<unknown>;
 }
 
@@ -98,6 +101,7 @@ export function QuickLogInput({
   isPending,
   onAddChipAttachment,
   onRemoveChipAttachment,
+  onManualLog,
   onSubmit,
 }: QuickLogInputProps) {
   const platform = usePlatform();
@@ -165,6 +169,8 @@ export function QuickLogInput({
   };
 
   const hasAiInput = value.trim().length > 0 || imageAttachments.length > 0;
+  const hasAttachments =
+    chipAttachments.length > 0 || imageAttachments.length > 0;
   const canSubmit =
     !isPending &&
     (aiEnabled
@@ -372,7 +378,7 @@ export function QuickLogInput({
           )}
         </Stack>
 
-        {(chipAttachments.length > 0 || imageAttachments.length > 0) && (
+        {hasAttachments && (
           <Box
             sx={{
               display: 'flex',
@@ -425,6 +431,20 @@ export function QuickLogInput({
                 </IconButton>
               </Box>
             ))}
+          </Box>
+        )}
+
+        {!hasAttachments && (
+          <Box sx={{ px: 2, pt: 0.5 }}>
+            <Button
+              size="small"
+              startIcon={<AddIcon />}
+              disabled={isPending}
+              onClick={onManualLog}
+              sx={{ ml: -1 }}
+            >
+              Log food manually
+            </Button>
           </Box>
         )}
       </Box>
