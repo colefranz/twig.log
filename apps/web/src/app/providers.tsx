@@ -4,7 +4,7 @@ import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
-import { StorageProvider } from '@/lib/storage/storage-context';
+import { SyncProvider } from '@/lib/sync/sync-context';
 import { theme } from './theme';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -12,13 +12,13 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <StorageProvider>
+      <SyncProvider>
         <ThemeProvider theme={theme}>
           <CssBaseline />
           <ServiceWorkerRegistrar />
           {children}
         </ThemeProvider>
-      </StorageProvider>
+      </SyncProvider>
     </QueryClientProvider>
   );
 }

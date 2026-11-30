@@ -6,11 +6,17 @@ import type { StorageAdapter } from './storage-adapter';
 
 const StorageAdapterContext = createContext<StorageAdapter | null>(null);
 
-export function StorageProvider({ children }: { children: ReactNode }) {
-  const [adapter] = useState(() => new IndexedDbStorageAdapter());
+export function StorageProvider({
+  children,
+  adapter,
+}: {
+  children: ReactNode;
+  adapter?: StorageAdapter;
+}) {
+  const [storage] = useState(() => adapter ?? new IndexedDbStorageAdapter());
 
   return (
-    <StorageAdapterContext.Provider value={adapter}>
+    <StorageAdapterContext.Provider value={storage}>
       {children}
     </StorageAdapterContext.Provider>
   );

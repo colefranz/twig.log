@@ -22,6 +22,7 @@ Active-user identity page with **Logout** and **Delete user**.
 
 - **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
 - **Backup & Restore** ([DataBackupCard.tsx](./apps/web/src/components/DataBackupCard.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
+- **Cloud Backup** ([CloudBackupCard.tsx](./apps/web/src/components/CloudBackupCard.tsx)): Opt-in Google Drive backup into the `appDataFolder`. Shows sync status, a manual **Sync now**, and **Disconnect**; resolve cloud/local conflicts with **Keep Local** or **Restore Cloud**.
 - **Daily Macro Targets** ([MacroTargetsEditor.tsx](./apps/web/src/components/MacroTargetsEditor.tsx)): Manual target editing plus the AI target assistant. The assistant is disabled when no key is configured or the device is offline.
 
 ### `/catalog` — Food Catalog ([page.tsx](./apps/web/src/app/catalog/page.tsx))

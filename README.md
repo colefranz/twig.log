@@ -44,6 +44,7 @@ The web app needs no environment variables in development. The Gemini key is ent
 | `NEXT_PUBLIC_BASE_PATH`           | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time |
 | `NEXT_PUBLIC_GEMINI_MODEL`        | web     | No       | Primary browser model (default: `gemini-2.5-flash`)               |
 | `NEXT_PUBLIC_GEMINI_BACKUP_MODEL` | web     | No       | Fallback model on primary failure                                 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | web     | No       | OAuth Web Client ID enabling optional Google Drive backup         |
 
 ## Quick Start
 
