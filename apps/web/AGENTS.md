@@ -22,8 +22,8 @@ public/sw.js      App-shell service worker
 scripts/          generate-sw-manifest.mjs (post-build precache list)
 ```
 
-Every page is a client component. `next build` runs a static export (`output: 'export'`, `trailingSlash`) to `out/`, deployed to GitHub Pages or served by the legacy Nest API.
+Every page is a client component. `next build` runs a static export (`output: 'export'`, `trailingSlash`) to `out/`, deployed to GitHub Pages.
 
-Data flows through the `StorageAdapter` context, never through REST CRUD calls. AI requests run in the browser with the user's own Gemini key; the API is not involved.
+Data flows through the `StorageAdapter` context, never through REST CRUD calls. AI requests run in the browser with the user's own Gemini key.
 
 `NEXT_PUBLIC_BASE_PATH` is baked into the build and must prefix manifest icons, the web manifest scope, and service-worker registration. `npm run build -w web` writes `out/sw-manifest.json`, which the service worker precaches on install.

@@ -1,12 +1,11 @@
 ## Project structure
 
 ```
-apps/api             NestJS API (:3001): TypeORM + Gemini
 apps/web             Next.js 16 App Router (:3000): MUI 9 + TanStack Query
 packages/contracts   @branz/contracts: Zod schemas and types shared by both
 ```
 
-In development `next dev` proxies `/api/*` to `apps/api` through `next.config.ts` rewrites. The production build is a static export (`apps/web/out`) served by `apps/api`, so UI and API share one origin.
+The app is a local-first PWA: it persists to IndexedDB and calls Gemini from the browser with the user's own key. `npm run build` produces a static export in `apps/web/out`, which GitHub Pages serves.
 
 ## Key development rules
 
@@ -25,8 +24,8 @@ In development `next dev` proxies `/api/*` to `apps/api` through `next.config.ts
 ## Working Memory & Scratchpad
 
 - **Never use code comments as breadcrumbs.** Do not leave inline comments explaining cross-file flows, downstream side effects, or "why this connects to X" inside source files. Keep source code strictly self-contained.
-- Only promote a note to permanent docs (`ARCHITECTURE.md` or module scoped `AGENTS.md`) if it represents a non-obvious invariant.
+- Only promote a note to permanent docs (`ARCHITECTURE.md`) if it represents a non-obvious invariant.
 
 ## You should know
 
-We have a rough roadmap at ROADMAP.md. You should update it as we finish and add new items. Product decisions only.
+A running list of high level architecture/app state is held at `./ARCHITECTURE.md`
