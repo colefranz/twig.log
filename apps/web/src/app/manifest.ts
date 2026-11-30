@@ -18,6 +18,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#0F1412',
     icons: [
       {
+        src: `${basePath}/icons/icon-120.png`,
+        sizes: '120x120',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
         src: `${basePath}/icons/icon-192.png`,
         sizes: '192x192',
         type: 'image/png',
