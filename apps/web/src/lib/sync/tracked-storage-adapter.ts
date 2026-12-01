@@ -106,8 +106,8 @@ export class TrackedStorageAdapter implements StorageAdapter {
     return this.delegate.listCatalogItems(personId);
   }
 
-  listQuickAddChips(personId: string, limit?: number): Promise<CatalogItem[]> {
-    return this.delegate.listQuickAddChips(personId, limit);
+  listQuickAddChips(personId: string): Promise<CatalogItem[]> {
+    return this.delegate.listQuickAddChips(personId);
   }
 
   async createCatalogItem(

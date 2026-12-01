@@ -364,25 +364,6 @@ export function QuickLogInput({
                       : undefined
                   }
                   placeholder={placeholder}
-                  renderPlaceholder={({ attributes, children }) => (
-                    <span
-                      {...attributes}
-                      style={{
-                        ...attributes.style,
-                        opacity: 1,
-                        whiteSpace: 'pre-line',
-                      }}
-                    >
-                      <Typography
-                        component="span"
-                        variant="body1"
-                        color="text.secondary"
-                        sx={{ whiteSpace: 'pre-line' }}
-                      >
-                        {children}
-                      </Typography>
-                    </span>
-                  )}
                   renderElement={renderElement}
                   onFocus={() => {
                     setIsFocused(true);

@@ -46,6 +46,8 @@ const DEFAULT_TARGETS = {
 
 const DEFAULT_DATABASE_NAME = 'branz-calories';
 
+const QUICK_ADD_CATALOG_LIMIT = 6;
+
 export interface IndexedDbStorageAdapterOptions {
   databaseName?: string;
   now?: () => Date;
@@ -385,7 +387,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     const database = await this.getDatabase();
     const { transaction, done } = startTransaction(
       database,
-      [PEOPLE_STORE, LOG_ENTRIES_STORE],
+      [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
       'readwrite',
     );
     const person = await requestToPromise<unknown | undefined>(
@@ -411,6 +413,12 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
 
     await requestToPromise(
       transaction.objectStore(LOG_ENTRIES_STORE).add(entry),
+    );
+    await this.recordCatalogItem(
+      transaction.objectStore(CATALOG_ITEMS_STORE),
+      personId,
+      entry,
+      timestamp,
     );
     await done;
     return toLogEntry(entry);
@@ -540,17 +548,19 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       .map(toCatalogItem);
   }
 
-  async listQuickAddChips(personId: string, limit = 8): Promise<CatalogItem[]> {
+  async listQuickAddChips(personId: string): Promise<CatalogItem[]> {
     const items = await this.readCatalogItems(personId);
-    return items
-      .sort(
-        (left, right) =>
-          Number(right.isFavorite) - Number(left.isFavorite) ||
-          right.logCount - left.logCount ||
-          right.lastLoggedAt.localeCompare(left.lastLoggedAt),
-      )
-      .slice(0, limit)
-      .map(toCatalogItem);
+    const sorted = items.sort(
+      (left, right) =>
+        Number(right.isFavorite) - Number(left.isFavorite) ||
+        right.logCount - left.logCount ||
+        right.lastLoggedAt.localeCompare(left.lastLoggedAt),
+    );
+    const favorites = sorted.filter((item) => item.isFavorite);
+    const others = sorted.filter((item) => !item.isFavorite);
+    const otherLimit = Math.max(0, QUICK_ADD_CATALOG_LIMIT - favorites.length);
+
+    return [...favorites, ...others.slice(0, otherLimit)].map(toCatalogItem);
   }
 
   async createCatalogItem(

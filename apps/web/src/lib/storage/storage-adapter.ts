@@ -46,7 +46,7 @@ export interface StorageAdapter {
   deleteLogEntry(personId: string, id: string): Promise<void>;
 
   listCatalogItems(personId: string): Promise<CatalogItem[]>;
-  listQuickAddChips(personId: string, limit?: number): Promise<CatalogItem[]>;
+  listQuickAddChips(personId: string): Promise<CatalogItem[]>;
   createCatalogItem(
     personId: string,
     input: CreateCatalogItemInput,

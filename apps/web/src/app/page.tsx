@@ -147,6 +147,12 @@ export default function TrackerPage() {
       void queryClient.invalidateQueries({
         queryKey: storageKeys.meals(personId, selectedDate),
       });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalog(personId),
+      });
     },
   });
 
@@ -159,6 +165,12 @@ export default function TrackerPage() {
       setIsManualLogOpen(false);
       void queryClient.invalidateQueries({
         queryKey: storageKeys.meals(personId, selectedDate),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalogChips(personId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: storageKeys.catalog(personId),
       });
     },
   });

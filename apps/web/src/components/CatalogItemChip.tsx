@@ -25,6 +25,9 @@ export function CatalogItemChip({
           </Box>
         </>
       }
+      sx={{
+        maxWidth: (theme) => `calc(50% - ${theme.spacing(1)})`,
+      }}
       icon={item.isFavorite ? <StarIcon fontSize="small" /> : undefined}
       color="default"
       variant="outlined"
