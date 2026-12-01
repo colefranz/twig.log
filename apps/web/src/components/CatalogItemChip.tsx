@@ -7,17 +7,13 @@ import { Box, Chip } from '@mui/material';
 interface CatalogItemChipProps {
   item: CatalogItem;
   disabled?: boolean;
-  highlighted?: boolean;
   onClick?: () => void;
-  onDelete?: () => void;
 }
 
 export function CatalogItemChip({
   item,
   disabled,
-  highlighted = false,
   onClick,
-  onDelete,
 }: CatalogItemChipProps) {
   return (
     <Chip
@@ -30,12 +26,11 @@ export function CatalogItemChip({
         </>
       }
       icon={item.isFavorite ? <StarIcon fontSize="small" /> : undefined}
-      color={highlighted ? 'primary' : 'default'}
+      color="default"
       variant="outlined"
       clickable={Boolean(onClick)}
       disabled={disabled}
       onClick={onClick}
-      onDelete={onDelete}
     />
   );
 }

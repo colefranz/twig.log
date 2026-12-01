@@ -12,28 +12,49 @@ import {
   Button,
   CircularProgress,
   IconButton,
-  InputBase,
   ListItemIcon,
   Menu,
   MenuItem,
   Popper,
   Stack,
+  Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
-import { CatalogItemChip } from '@/components/CatalogItemChip';
+import { createEditor, type Descendant } from 'slate';
+import { withHistory } from 'slate-history';
+import {
+  Editable,
+  ReactEditor,
+  Slate,
+  withReact,
+  type RenderElementProps,
+} from 'slate-react';
+import { CatalogItemToken } from '@/components/CatalogItemToken';
 import { CatalogSuggestionList } from '@/components/CatalogSuggestionList';
+import { QuickAddChips } from '@/components/QuickAddChips';
 import { usePlatform } from '@/hooks/usePlatform';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
+import type { CustomElement } from '@/lib/slate-types';
+import {
+  appendCatalogItem,
+  getActiveWord,
+  hasContent,
+  INITIAL_VALUE,
+  insertCatalogItem,
+  listInlineItems,
+  resetEditor,
+  serializeInput,
+} from '@/lib/inline-editor';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
@@ -72,44 +93,60 @@ async function compressImage(file: File): Promise<ImageAttachment> {
 
 interface QuickLogInputProps {
   catalogItems: CatalogItem[];
-  chipAttachments: CatalogItem[];
+  quickAddItems: CatalogItem[];
   aiDisabledReason: AiDisabledReason;
   isPending: boolean;
-  onAddChipAttachment: (item: CatalogItem) => void;
-  onRemoveChipAttachment: (catalogItemId: string) => void;
   onManualLog: () => void;
-  onSubmit: (rawText: string, images: ImageAttachment[]) => Promise<unknown>;
+  onSubmit: (
+    rawText: string,
+    images: ImageAttachment[],
+    attachedFoods: CatalogItem[],
+  ) => Promise<unknown>;
 }
 
-function getWordAt(
-  value: string,
-  caret: number,
-): { word: string; start: number; end: number } {
-  const before = value.slice(0, caret).match(/\S*$/)?.[0] ?? '';
-  const after = value.slice(caret).match(/^\S*/)?.[0] ?? '';
-  return {
-    word: `${before}${after}`,
-    start: caret - before.length,
-    end: caret + after.length,
-  };
+function renderElement({ attributes, children, element }: RenderElementProps) {
+  if (element.type === 'catalog-item') {
+    return (
+      <CatalogItemToken attributes={attributes} element={element}>
+        {children}
+      </CatalogItemToken>
+    );
+  }
+  return (
+    <p {...attributes} style={{ margin: 0 }}>
+      {children}
+    </p>
+  );
 }
 
 export function QuickLogInput({
   catalogItems,
-  chipAttachments,
+  quickAddItems,
   aiDisabledReason,
   isPending,
-  onAddChipAttachment,
-  onRemoveChipAttachment,
   onManualLog,
   onSubmit,
 }: QuickLogInputProps) {
   const platform = usePlatform();
   const aiEnabled = aiDisabledReason === null;
-  const [value, setValue] = useState('');
-  const [caretPosition, setCaretPosition] = useState(0);
+  const editor = useMemo(() => {
+    const next = withHistory(withReact(createEditor()));
+    const { isInline, isVoid } = next;
+    next.isInline = (element: CustomElement) =>
+      element.type === 'catalog-item' || isInline(element);
+    next.isVoid = (element: CustomElement) =>
+      element.type === 'catalog-item' || isVoid(element);
+    return next;
+  }, []);
+
+  const [value, setValue] = useState<Descendant[]>(INITIAL_VALUE);
+  const activeItemIds = useMemo(
+    () => listInlineItems(value).map((item) => item.id),
+    [value],
+  );
+  const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
-  const [suggestionsEnabled, setSuggestionsEnabled] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
   const [inputBox, setInputBox] = useState<HTMLElement | null>(null);
   const [imageAttachments, setImageAttachments] = useState<
@@ -118,14 +155,10 @@ export function QuickLogInput({
   const [attachMenuAnchor, setAttachMenuAnchor] = useState<HTMLElement | null>(
     null,
   );
-  const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
-  const pendingCaretRef = useRef<number | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  const activeWord = getWordAt(value, caretPosition);
   const matches = useMemo(() => {
-    const query = activeWord.word.trim().toLowerCase();
     if (query.length < MIN_SUGGESTION_LENGTH) {
       return [];
     }
@@ -135,55 +168,27 @@ export function QuickLogInput({
         .split(/\s+/)
         .some((word) => word.startsWith(query)),
     );
-  }, [catalogItems, activeWord.word]);
-  const showSuggestions = isFocused && suggestionsEnabled;
+  }, [catalogItems, query]);
+  const showSuggestions =
+    isFocused && !dismissed && query.length >= MIN_SUGGESTION_LENGTH;
   const highlightedIndex = Math.min(
     activeSuggestionIndex,
     Math.max(0, matches.length - 1),
   );
 
-  useEffect(() => {
-    const caret = pendingCaretRef.current;
-    if (caret === null) return;
-    inputRef.current?.focus();
-    inputRef.current?.setSelectionRange(caret, caret);
-    pendingCaretRef.current = null;
-  }, [value]);
-
-  const syncCaret = (element: HTMLTextAreaElement | HTMLInputElement): void => {
-    setCaretPosition(element.selectionStart ?? element.value.length);
-  };
-
-  const pickSuggestion = (item: CatalogItem) => {
-    const { start, end } = getWordAt(value, caretPosition);
-    const nextValue = `${value.slice(0, start)}${value.slice(end)}`.replace(
-      /[ \t]{2,}/g,
-      ' ',
-    );
-    const nextCaret = Math.min(start, nextValue.length);
-    pendingCaretRef.current = nextCaret;
-    setValue(nextValue);
-    setCaretPosition(nextCaret);
-    setSuggestionsEnabled(false);
-    onAddChipAttachment(item);
-  };
-
-  const hasAiInput = value.trim().length > 0 || imageAttachments.length > 0;
-  const hasAttachments =
-    chipAttachments.length > 0 || imageAttachments.length > 0;
+  const hasAttachments = imageAttachments.length > 0;
   const canSubmit =
     !isPending &&
-    (aiEnabled
-      ? hasAiInput || chipAttachments.length > 0
-      : chipAttachments.length > 0 && !hasAiInput);
+    aiEnabled &&
+    (hasContent(value) || imageAttachments.length > 0);
 
   const inputHelp = 'Enter what you ate or attach a photo.';
   const lookaheadHelp = 'Previous entries will match as you type.';
   const placeholder =
     aiDisabledReason === 'offline'
-      ? 'AI logging is paused while offline. Catalog quick-add and manual logging still work.'
+      ? 'AI logging is paused while offline. Manual logging still works.'
       : aiDisabledReason === 'missing-key'
-        ? 'Quick-add from your catalog, or add a Gemini API key in Account to log with text and photos.'
+        ? 'Add a Gemini API key in Account to log with text and photos.'
         : [inputHelp, lookaheadHelp].join('\n');
 
   const addFiles = async (files: FileList | null) => {
@@ -207,16 +212,29 @@ export function QuickLogInput({
     });
   };
 
+  const pickSuggestion = (item: CatalogItem) => {
+    insertCatalogItem(editor, item);
+    setDismissed(true);
+    setQuery('');
+  };
+
+  const addQuickItem = (item: CatalogItem) => {
+    appendCatalogItem(editor, item);
+    ReactEditor.focus(editor);
+  };
+
   const submit = async () => {
     if (!canSubmit) return;
+    const { text, items } = serializeInput(editor.children);
     try {
       await onSubmit(
-        value.trim(),
+        text,
         imageAttachments.map((image) => image.attachment),
+        items,
       );
-      setValue('');
-      setCaretPosition(0);
-      setSuggestionsEnabled(false);
+      resetEditor(editor);
+      setQuery('');
+      setDismissed(true);
       imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
       setImageAttachments([]);
     } catch {
@@ -227,6 +245,38 @@ export function QuickLogInput({
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     void submit();
+  };
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (ReactEditor.isComposing(editor)) {
+      return;
+    }
+    if (showSuggestions) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDismissed(true);
+        return;
+      }
+      if (matches.length > 0) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const offset = event.key === 'ArrowDown' ? 1 : -1;
+          setActiveSuggestionIndex(
+            (highlightedIndex + offset + matches.length) % matches.length,
+          );
+          return;
+        }
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          pickSuggestion(matches[highlightedIndex]);
+          return;
+        }
+      }
+    }
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      void submit();
+    }
   };
 
   const handleAttachClick = (event: MouseEvent<HTMLElement>) => {
@@ -253,251 +303,246 @@ export function QuickLogInput({
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <Box
-        ref={setInputBox}
-        sx={{
-          py: 1.5,
-          bgcolor: 'background.paper',
-          borderRadius: '16px',
-          border: '1px solid',
-          borderColor: 'divider',
-          boxShadow: '0 2px 10px rgba(24, 28, 26, 0.03)',
-          transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-          opacity: isPending ? 0.6 : 1,
-          '&:hover': {
-            borderColor: (theme) => alpha(theme.palette.primary.main, 0.5),
-          },
-          '&:focus-within': {
-            borderColor: 'primary.main',
-            boxShadow: (theme) =>
-              `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
-          },
-        }}
-      >
-        <Stack
-          direction="row"
+    <>
+      <form onSubmit={handleSubmit}>
+        <Box
+          ref={setInputBox}
           sx={{
-            alignItems: 'start',
-            px: 2,
+            py: 1.5,
+            bgcolor: 'background.paper',
+            borderRadius: '16px',
+            border: '1px solid',
+            borderColor: 'divider',
+            boxShadow: '0 2px 10px rgba(24, 28, 26, 0.03)',
+            transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+            opacity: isPending ? 0.6 : 1,
+            '&:hover': {
+              borderColor: (theme) => alpha(theme.palette.primary.main, 0.5),
+            },
+            '&:focus-within': {
+              borderColor: 'primary.main',
+              boxShadow: (theme) =>
+                `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
+            },
           }}
         >
-          <InputBase
-            multiline
-            minRows={2}
-            maxRows={6}
-            inputRef={inputRef}
-            inputProps={{
-              'aria-autocomplete': 'list',
-              'aria-expanded': showSuggestions,
-              'aria-controls':
-                showSuggestions && matches.length > 0
-                  ? 'catalog-suggestions'
-                  : undefined,
-              'aria-activedescendant':
-                showSuggestions && matches.length > 0
-                  ? `catalog-suggestion-${highlightedIndex}`
-                  : undefined,
-            }}
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              syncCaret(e.target);
-              setSuggestionsEnabled(true);
-              setActiveSuggestionIndex(0);
-            }}
-            onClick={() => {
-              if (inputRef.current) syncCaret(inputRef.current);
-            }}
-            onKeyUp={() => {
-              if (inputRef.current) syncCaret(inputRef.current);
-            }}
-            onFocus={() => {
-              setIsFocused(true);
-              setSuggestionsEnabled(true);
-            }}
-            onBlur={() => setIsFocused(false)}
-            onKeyDown={(e) => {
-              if (showSuggestions && !e.shiftKey) {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  setSuggestionsEnabled(false);
-                  return;
-                }
-                if (matches.length > 0) {
-                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    const offset = e.key === 'ArrowDown' ? 1 : -1;
-                    setActiveSuggestionIndex(
-                      (highlightedIndex + offset + matches.length) %
-                        matches.length,
-                    );
-                    return;
-                  }
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    pickSuggestion(matches[highlightedIndex]);
-                    return;
-                  }
-                }
-              }
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                void submit();
-              }
-            }}
-            disabled={isPending}
-            placeholder={placeholder}
+          <Stack
+            direction="row"
             sx={{
-              flexGrow: 1,
-              alignItems: 'flex-start',
-              '& .MuiInputBase-input': { p: 0 },
-            }}
-          />
-          {isPending ? (
-            <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
-          ) : (
-            <>
-              <IconButton
-                size="small"
-                onClick={handleAttachClick}
-                disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
-              >
-                <AddAPhotoIcon fontSize="small" />
-              </IconButton>
-              <IconButton
-                edge="end"
-                size="small"
-                onClick={submit}
-                disabled={!canSubmit}
-                color="primary"
-              >
-                <SendIcon fontSize="small" />
-              </IconButton>
-            </>
-          )}
-        </Stack>
-
-        {hasAttachments && (
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              px: 1,
-              pt: 1,
+              alignItems: 'start',
+              px: 2,
             }}
           >
-            {chipAttachments.map((item) => (
-              <CatalogItemChip
-                key={item.id}
-                item={item}
-                highlighted
-                onDelete={
-                  isPending ? undefined : () => onRemoveChipAttachment(item.id)
-                }
-              />
-            ))}
-            {imageAttachments.map((img, i) => (
-              <Box
-                key={img.preview}
-                sx={{ position: 'relative', width: 64, height: 64 }}
+            <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+              <Slate
+                editor={editor}
+                value={value}
+                onChange={(nextValue) => {
+                  setValue(nextValue);
+                  setQuery(getActiveWord(editor).toLowerCase());
+                  setDismissed(false);
+                  setActiveSuggestionIndex(0);
+                }}
+                onSelectionChange={() => {
+                  setQuery(getActiveWord(editor).toLowerCase());
+                }}
               >
-                <Box
-                  component="img"
-                  src={img.preview}
-                  alt={`Attachment ${i + 1}`}
-                  sx={{
-                    width: 64,
-                    height: 64,
-                    objectFit: 'cover',
-                    borderRadius: 1,
+                <Editable
+                  readOnly={isPending}
+                  role="combobox"
+                  aria-label="Food log"
+                  aria-autocomplete="list"
+                  aria-expanded={showSuggestions}
+                  aria-controls={
+                    showSuggestions && matches.length > 0
+                      ? 'catalog-suggestions'
+                      : undefined
+                  }
+                  aria-activedescendant={
+                    showSuggestions && matches.length > 0
+                      ? `catalog-suggestion-${highlightedIndex}`
+                      : undefined
+                  }
+                  placeholder={placeholder}
+                  renderPlaceholder={({ attributes, children }) => (
+                    <span
+                      {...attributes}
+                      style={{
+                        ...attributes.style,
+                        opacity: 1,
+                        whiteSpace: 'pre-line',
+                      }}
+                    >
+                      <Typography
+                        component="span"
+                        variant="body1"
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line' }}
+                      >
+                        {children}
+                      </Typography>
+                    </span>
+                  )}
+                  renderElement={renderElement}
+                  onFocus={() => {
+                    setIsFocused(true);
+                    setDismissed(false);
+                  }}
+                  onBlur={() => setIsFocused(false)}
+                  onKeyDown={handleKeyDown}
+                  style={{
+                    minHeight: 48,
+                    maxHeight: 144,
+                    overflowY: 'auto',
+                    outline: 'none',
+                    fontSize: '0.95rem',
+                    lineHeight: 1.5,
                   }}
                 />
+              </Slate>
+            </Box>
+            {isPending ? (
+              <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
+            ) : (
+              <>
                 <IconButton
                   size="small"
-                  onClick={() => removeImage(i)}
-                  sx={{
-                    position: 'absolute',
-                    top: -8,
-                    right: -8,
-                    bgcolor: 'background.paper',
-                    boxShadow: 1,
-                    p: 0.25,
-                  }}
+                  onClick={handleAttachClick}
+                  disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
                 >
-                  <CloseIcon sx={{ fontSize: 14 }} />
+                  <AddAPhotoIcon fontSize="small" />
                 </IconButton>
-              </Box>
-            ))}
-          </Box>
-        )}
+                <IconButton
+                  edge="end"
+                  size="small"
+                  onClick={submit}
+                  disabled={!canSubmit}
+                  color="primary"
+                >
+                  <SendIcon fontSize="small" />
+                </IconButton>
+              </>
+            )}
+          </Stack>
 
-        {!hasAttachments && (
-          <Box sx={{ px: 2, pt: 0.5 }}>
-            <Button
-              size="small"
-              startIcon={<AddIcon />}
-              disabled={isPending}
-              onClick={onManualLog}
-              sx={{ ml: -1 }}
+          {hasAttachments && (
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1,
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                px: 1,
+                pt: 1,
+              }}
             >
-              Log food manually
-            </Button>
-          </Box>
-        )}
-      </Box>
+              {imageAttachments.map((img, i) => (
+                <Box
+                  key={img.preview}
+                  sx={{ position: 'relative', width: 64, height: 64 }}
+                >
+                  <Box
+                    component="img"
+                    src={img.preview}
+                    alt={`Attachment ${i + 1}`}
+                    sx={{
+                      width: 64,
+                      height: 64,
+                      objectFit: 'cover',
+                      borderRadius: 1,
+                    }}
+                  />
+                  <IconButton
+                    size="small"
+                    onClick={() => removeImage(i)}
+                    sx={{
+                      position: 'absolute',
+                      top: -8,
+                      right: -8,
+                      bgcolor: 'background.paper',
+                      boxShadow: 1,
+                      p: 0.25,
+                    }}
+                  >
+                    <CloseIcon sx={{ fontSize: 14 }} />
+                  </IconButton>
+                </Box>
+              ))}
+            </Box>
+          )}
 
-      <Popper
-        open={showSuggestions && Boolean(inputBox)}
-        anchorEl={inputBox}
-        placement="bottom-start"
-        sx={{ zIndex: 'modal', width: inputBox?.clientWidth }}
-      >
-        <CatalogSuggestionList
-          items={matches}
-          activeIndex={highlightedIndex}
-          onHover={setActiveSuggestionIndex}
-          onSelect={pickSuggestion}
+          {!hasAttachments && (
+            <Box sx={{ px: 2, pt: 0.5 }}>
+              <Button
+                size="small"
+                startIcon={<AddIcon />}
+                disabled={isPending}
+                onClick={onManualLog}
+                sx={{ ml: -1 }}
+              >
+                Log food manually
+              </Button>
+            </Box>
+          )}
+        </Box>
+
+        <Popper
+          open={showSuggestions && Boolean(inputBox)}
+          anchorEl={inputBox}
+          placement="bottom-start"
+          sx={{ zIndex: 'modal', width: inputBox?.clientWidth }}
+        >
+          <CatalogSuggestionList
+            items={matches}
+            activeIndex={highlightedIndex}
+            onHover={setActiveSuggestionIndex}
+            onSelect={pickSuggestion}
+          />
+        </Popper>
+
+        <Menu
+          anchorEl={attachMenuAnchor}
+          open={Boolean(attachMenuAnchor)}
+          onClose={() => setAttachMenuAnchor(null)}
+        >
+          <MenuItem onClick={chooseCamera}>
+            <ListItemIcon>
+              <AddAPhotoIcon fontSize="small" />
+            </ListItemIcon>
+            Take photo
+          </MenuItem>
+          <MenuItem onClick={chooseGallery}>
+            <ListItemIcon>
+              <PhotoLibraryIcon fontSize="small" />
+            </ListItemIcon>
+            Choose from gallery
+          </MenuItem>
+        </Menu>
+
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={handleFileChange}
         />
-      </Popper>
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={handleFileChange}
+        />
+      </form>
 
-      <Menu
-        anchorEl={attachMenuAnchor}
-        open={Boolean(attachMenuAnchor)}
-        onClose={() => setAttachMenuAnchor(null)}
-      >
-        <MenuItem onClick={chooseCamera}>
-          <ListItemIcon>
-            <AddAPhotoIcon fontSize="small" />
-          </ListItemIcon>
-          Take photo
-        </MenuItem>
-        <MenuItem onClick={chooseGallery}>
-          <ListItemIcon>
-            <PhotoLibraryIcon fontSize="small" />
-          </ListItemIcon>
-          Choose from gallery
-        </MenuItem>
-      </Menu>
-
-      <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        hidden
-        onChange={handleFileChange}
+      <QuickAddChips
+        items={quickAddItems}
+        activeIds={activeItemIds}
+        disabled={isPending}
+        onSelect={addQuickItem}
       />
-      <input
-        ref={galleryInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={handleFileChange}
-      />
-    </form>
+    </>
   );
 }

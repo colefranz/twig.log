@@ -6,14 +6,14 @@ import { CatalogItemChip } from '@/components/CatalogItemChip';
 
 interface QuickAddChipsProps {
   items: CatalogItem[];
-  stagedIds: string[];
+  activeIds: string[];
   disabled: boolean;
-  onSelect: (catalogItemId: string) => void;
+  onSelect: (item: CatalogItem) => void;
 }
 
 export function QuickAddChips({
   items,
-  stagedIds,
+  activeIds,
   disabled,
   onSelect,
 }: QuickAddChipsProps) {
@@ -21,20 +21,18 @@ export function QuickAddChips({
     return null;
   }
 
-  const available = items.filter((item) => !stagedIds.includes(item.id));
-
   return (
     <Stack spacing={1}>
       <Typography variant="caption" color="text.secondary">
         Quick add
       </Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-        {available.map((item) => (
+        {items.map((item) => (
           <CatalogItemChip
             key={item.id}
             item={item}
-            disabled={disabled}
-            onClick={() => onSelect(item.id)}
+            disabled={disabled || activeIds.includes(item.id)}
+            onClick={() => onSelect(item)}
           />
         ))}
       </Stack>

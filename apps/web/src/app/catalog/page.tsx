@@ -151,7 +151,7 @@ export default function CatalogPage() {
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Here are all the foods you&apos;ve logged! Star items to pin them to
-            your quick-add chips.
+            the top of the list.
           </Typography>
         </Box>
 

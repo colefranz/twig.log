@@ -115,7 +115,7 @@ function formatAttachedFoods(
     )
     .join('\n');
   return [
-    `Foods selected by the user from their catalog:\n${foods}`,
+    `Foods selected by the user from their catalog (log each exactly once):\n${foods}`,
     rawText ? `User notes:\n${rawText}` : '',
   ]
     .filter(Boolean)
@@ -155,7 +155,8 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
       'You are a nutrition tracking assistant.',
       'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
       'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
-      'Foods selected from the catalog are already-known entries with exact macros: include every one of them as an item, keeping the stated macros unless the user notes change the portion or composition (e.g. "had half of this" halves the macros; "no mayo" removes it). Do not drop a selected food and do not count it twice.',
+      'Foods selected from the catalog are already-known entries with exact macros: include every one of them as an item, keeping the stated macros unless the user notes change the portion or composition (e.g. "had half of this" halves the macros; "no mayo" removes it). Do not drop a selected food.',
+      'The user notes may also name a selected food—exactly, in the plural or singular, abbreviated, or with a typo. Any mention that plainly refers to a selected food is that same entry: output it once with the selected macros and never as a separate item. Only output an additional item when it is genuinely different food.',
       'Attachment notes may refer to one, some, or all of the selected foods; apply them to the foods they plainly describe.',
       'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
       'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',

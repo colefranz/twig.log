@@ -9,8 +9,8 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-in` when no profile is active). Shared navigation and active-user identity live in the app shell.
 
 - **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
-- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Plain-text food input with staged catalog chips and photo attachments. With an online Gemini key, text/photos are parsed into structured entries; with only catalog chips, the input logs them directly without AI. Catalog typeahead stages matching foods as attachments.
-- **Quick-Add Chips** ([QuickAddChips.tsx](./apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency. Clicking stages a chip; sending with only chips logs them directly.
+- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips and photo attachments. Selecting a typeahead match replaces the typed word with a chip carrying the item name, calories, and exact macros. With an online Gemini key, text and photos are parsed into structured entries.
+- **Quick-Add Chips** ([QuickAddChips.tsx](./apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency. Clicking one appends an inline chip to the log input; chips whose item is already in the input are disabled.
 - **Manual Logging**: The **Log food manually** action opens the shared food editor and creates a log entry without AI. It remains available offline.
 - **Macro Summary** ([MacroSummaryCard.tsx](./apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets, with a settings gear icon linking to `/account`.
 - **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
@@ -28,7 +28,7 @@ Active-user identity page with **Logout** and **Delete user**.
 
 ### `/catalog` — Food Catalog ([page.tsx](./apps/web/src/app/catalog/page.tsx))
 
-List of local `CatalogItem`s elevated from logged meals, showing locked-in macros and log counts, with search. Users can star/unstar items to pin them to Quick-Add Chips, or edit name and macros in the **Food Editor Sheet** with **Save as duplicate**.
+List of local `CatalogItem`s elevated from logged meals, showing locked-in macros and log counts, with search. Users can star/unstar items to pin them to the top of the list, or edit name and macros in the **Food Editor Sheet** with **Save as duplicate**.
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
@@ -41,7 +41,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 ## Shared Components
 
 - **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
-- **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that catalog/manual logging still works while AI actions are paused.
+- **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
 - **Macro Editor** ([MacroEditor.tsx](./apps/web/src/components/MacroEditor.tsx)): Controlled macro form with optional AI prompt and portion multipliers.
 - **Food Editor Sheet** ([FoodEditorSheet.tsx](./apps/web/src/components/FoodEditorSheet.tsx)): Shared food form for edits, duplicates, log-as-new, and manual logging.
 - **Service Worker Registrar** ([ServiceWorkerRegistrar.tsx](./apps/web/src/components/ServiceWorkerRegistrar.tsx)): Registers `sw.js` in production builds using the configured base path.

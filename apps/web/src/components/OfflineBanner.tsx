@@ -12,7 +12,7 @@ export function OfflineBanner() {
 
   return (
     <Alert severity="warning" square sx={{ borderRadius: 0 }}>
-      Offline — catalog and manual logging still work. AI actions are paused.
+      Offline — manual logging still works. AI actions are paused.
     </Alert>
   );
 }

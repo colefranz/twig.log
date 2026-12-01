@@ -13,7 +13,6 @@ import {
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
-import { QuickAddChips } from '@/components/QuickAddChips';
 import { QuickLogInput } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { gemini } from '@/lib/ai/gemini';
@@ -46,7 +45,6 @@ export default function TrackerPage() {
   >(null);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
   const [isManualLogOpen, setIsManualLogOpen] = useState(false);
-  const [stagedChipIds, setStagedChipIds] = useState<string[]>([]);
   const selectedDate = selectedDateOverride ?? today;
   const personId = person?.id;
   const queryClient = useQueryClient();
@@ -60,15 +58,6 @@ export default function TrackerPage() {
     enabled: Boolean(personId && selectedDate),
   });
 
-  const chipsQuery = useQuery({
-    queryKey: storageKeys.catalogChips(personId),
-    queryFn: () => {
-      if (!personId) throw new Error('No active user');
-      return storage.listQuickAddChips(personId);
-    },
-    enabled: Boolean(personId),
-  });
-
   const catalogQuery = useQuery({
     queryKey: storageKeys.catalog(personId),
     queryFn: () => {
@@ -78,62 +67,37 @@ export default function TrackerPage() {
     enabled: Boolean(personId),
   });
 
+  const chipsQuery = useQuery({
+    queryKey: storageKeys.catalogChips(personId),
+    queryFn: () => {
+      if (!personId) throw new Error('No active user');
+      return storage.listQuickAddChips(personId);
+    },
+    enabled: Boolean(personId),
+  });
+
   const parseMutation = useMutation({
     mutationFn: async ({
       rawText,
       images,
-      catalogItemIds,
+      attachedFoods,
     }: {
       rawText: string;
       images: ImageAttachment[];
-      catalogItemIds: string[];
+      attachedFoods: CatalogItem[];
     }) => {
       if (!person) throw new Error('No active user');
-      const catalogById = new Map(
-        [...(catalogQuery.data ?? []), ...(chipsQuery.data ?? [])].map(
-          (item) => [item.id, item],
-        ),
-      );
-      const attachedFoods = catalogItemIds.flatMap((id) => {
-        const item = catalogById.get(id);
-        return item
-          ? [
-              {
-                name: item.name,
-                calories: item.calories,
-                protein: item.protein,
-                carbs: item.carbs,
-              },
-            ]
-          : [];
-      });
       const items = await gemini.parseMeals({
         rawText,
         images,
-        attachedFoods,
+        attachedFoods: attachedFoods.map((item) => ({
+          name: item.name,
+          calories: item.calories,
+          protein: item.protein,
+          carbs: item.carbs,
+        })),
       });
       return storage.createLogEntries(person.id, selectedDate, items);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.meals(personId, selectedDate),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalog(personId),
-      });
-    },
-  });
-
-  const quickLogMutation = useMutation({
-    mutationFn: (catalogItemIds: string[]) => {
-      if (!person) throw new Error('No active user');
-      return storage.quickLogCatalogItems(person.id, {
-        catalogItemIds,
-        date: selectedDate,
-      });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({
@@ -218,45 +182,17 @@ export default function TrackerPage() {
     return null;
   }
 
-  const stagedChips = (catalogQuery.data ?? chipsQuery.data ?? []).filter(
-    (item) => stagedChipIds.includes(item.id),
-  );
-
-  const toggleChip = (catalogItemId: string) => {
-    setStagedChipIds((prev) =>
-      prev.includes(catalogItemId)
-        ? prev.filter((id) => id !== catalogItemId)
-        : [...prev, catalogItemId],
-    );
-  };
-
-  const stageChip = (item: CatalogItem) => {
-    setStagedChipIds((prev) =>
-      prev.includes(item.id) ? prev : [...prev, item.id],
-    );
-  };
-
-  const handleSubmit = async (rawText: string, images: ImageAttachment[]) => {
-    if (
-      stagedChipIds.length > 0 &&
-      rawText.length === 0 &&
-      images.length === 0
-    ) {
-      await quickLogMutation.mutateAsync(stagedChipIds);
-    } else {
-      await parseMutation.mutateAsync({
-        rawText,
-        images,
-        catalogItemIds: stagedChipIds,
-      });
-    }
-    setStagedChipIds([]);
+  const handleSubmit = async (
+    rawText: string,
+    images: ImageAttachment[],
+    attachedFoods: CatalogItem[],
+  ) => {
+    await parseMutation.mutateAsync({ rawText, images, attachedFoods });
   };
 
   const errorMessage =
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
-    quickLogMutation.error?.message ??
     deleteMutation.error?.message;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -275,30 +211,15 @@ export default function TrackerPage() {
 
         <QuickLogInput
           catalogItems={catalogQuery.data ?? []}
-          chipAttachments={stagedChips}
+          quickAddItems={chipsQuery.data ?? []}
           aiDisabledReason={aiDisabledReason}
-          isPending={
-            parseMutation.isPending ||
-            quickLogMutation.isPending ||
-            !selectedDate
-          }
-          onAddChipAttachment={stageChip}
-          onRemoveChipAttachment={toggleChip}
+          isPending={parseMutation.isPending || !selectedDate}
           onManualLog={() => {
             manualLogMutation.reset();
             setIsManualLogOpen(true);
           }}
           onSubmit={handleSubmit}
         />
-
-        {chipsQuery.data && (
-          <QuickAddChips
-            items={chipsQuery.data}
-            stagedIds={stagedChipIds}
-            disabled={parseMutation.isPending || quickLogMutation.isPending}
-            onSelect={toggleChip}
-          />
-        )}
 
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
