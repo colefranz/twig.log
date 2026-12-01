@@ -12,20 +12,18 @@ export const INITIAL_VALUE: Descendant[] = [
   { type: 'paragraph', children: [{ text: '' }] },
 ];
 
-export function getActiveWord(editor: Editor): string {
+export function getActiveMention(editor: Editor): string | null {
   const { selection } = editor;
   if (!selection || !Range.isCollapsed(selection)) {
-    return '';
+    return null;
   }
   const [node] = Editor.node(editor, selection.anchor.path);
   if (!Text.isText(node)) {
-    return '';
+    return null;
   }
-  const before =
-    node.text.slice(0, selection.anchor.offset).match(/\S*$/)?.[0] ?? '';
-  const after =
-    node.text.slice(selection.anchor.offset).match(/^\S*/)?.[0] ?? '';
-  return `${before}${after}`.trim();
+  const before = node.text.slice(0, selection.anchor.offset);
+  const match = before.match(/(?:^|\s)@(\S*)$/);
+  return match ? match[1] : null;
 }
 
 export function hasContent(nodes: Descendant[]): boolean {
@@ -91,6 +89,23 @@ export function serializeInput(nodes: Descendant[]): {
       return true;
     }),
   };
+}
+
+export function insertMentionTrigger(editor: Editor): void {
+  if (!editor.selection) {
+    Transforms.select(editor, Editor.end(editor, []));
+  }
+  const { selection } = editor;
+  if (!selection) {
+    return;
+  }
+  const [node] = Editor.node(editor, selection.anchor.path);
+  const previousChar =
+    Text.isText(node) && selection.anchor.offset > 0
+      ? node.text[selection.anchor.offset - 1]
+      : '';
+  const prefix = previousChar && !/\s/.test(previousChar) ? ' @' : '@';
+  Transforms.insertText(editor, prefix);
 }
 
 export function insertCatalogItem(editor: Editor, item: CatalogItem): void {

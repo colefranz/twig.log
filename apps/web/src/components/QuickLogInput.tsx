@@ -3,6 +3,7 @@
 import {
   Add as AddIcon,
   AddAPhoto as AddAPhotoIcon,
+  AlternateEmail as AlternateEmailIcon,
   Close as CloseIcon,
   PhotoLibrary as PhotoLibraryIcon,
   Send as SendIcon,
@@ -47,10 +48,11 @@ import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 import type { CustomElement } from '@/lib/slate-types';
 import {
   appendCatalogItem,
-  getActiveWord,
+  getActiveMention,
   hasContent,
   INITIAL_VALUE,
   insertCatalogItem,
+  insertMentionTrigger,
   listInlineItems,
   resetEditor,
   serializeInput,
@@ -59,7 +61,6 @@ import {
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
 const MAX_IMAGES = 5;
-const MIN_SUGGESTION_LENGTH = 2;
 
 interface ImageAttachmentDraft {
   attachment: ImageAttachment;
@@ -144,7 +145,7 @@ export function QuickLogInput({
     () => listInlineItems(value).map((item) => item.id),
     [value],
   );
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
@@ -159,18 +160,21 @@ export function QuickLogInput({
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const matches = useMemo(() => {
-    if (query.length < MIN_SUGGESTION_LENGTH) {
+    if (query === null) {
       return [];
+    }
+    const needle = query.toLowerCase();
+    if (!needle) {
+      return catalogItems;
     }
     return catalogItems.filter((item) =>
       item.name
         .toLowerCase()
         .split(/\s+/)
-        .some((word) => word.startsWith(query)),
+        .some((word) => word.startsWith(needle)),
     );
   }, [catalogItems, query]);
-  const showSuggestions =
-    isFocused && !dismissed && query.length >= MIN_SUGGESTION_LENGTH;
+  const showSuggestions = isFocused && !dismissed && query !== null;
   const highlightedIndex = Math.min(
     activeSuggestionIndex,
     Math.max(0, matches.length - 1),
@@ -183,7 +187,7 @@ export function QuickLogInput({
     (hasContent(value) || imageAttachments.length > 0);
 
   const inputHelp = 'Enter what you ate or attach a photo.';
-  const lookaheadHelp = 'Previous entries will match as you type.';
+  const lookaheadHelp = 'Type @ to match previous entries.';
   const placeholder =
     aiDisabledReason === 'offline'
       ? 'AI logging is paused while offline. Manual logging still works.'
@@ -215,11 +219,19 @@ export function QuickLogInput({
   const pickSuggestion = (item: CatalogItem) => {
     insertCatalogItem(editor, item);
     setDismissed(true);
-    setQuery('');
+    setQuery(null);
   };
 
   const addQuickItem = (item: CatalogItem) => {
     appendCatalogItem(editor, item);
+    setDismissed(true);
+    setQuery(null);
+    ReactEditor.focus(editor);
+  };
+
+  const addMention = () => {
+    insertMentionTrigger(editor);
+    setDismissed(false);
     ReactEditor.focus(editor);
   };
 
@@ -233,7 +245,7 @@ export function QuickLogInput({
         items,
       );
       resetEditor(editor);
-      setQuery('');
+      setQuery(null);
       setDismissed(true);
       imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
       setImageAttachments([]);
@@ -339,12 +351,12 @@ export function QuickLogInput({
                 value={value}
                 onChange={(nextValue) => {
                   setValue(nextValue);
-                  setQuery(getActiveWord(editor).toLowerCase());
+                  setQuery(getActiveMention(editor));
                   setDismissed(false);
                   setActiveSuggestionIndex(0);
                 }}
                 onSelectionChange={() => {
-                  setQuery(getActiveWord(editor).toLowerCase());
+                  setQuery(getActiveMention(editor));
                 }}
               >
                 <Editable
@@ -364,6 +376,25 @@ export function QuickLogInput({
                       : undefined
                   }
                   placeholder={placeholder}
+                  renderPlaceholder={({ attributes, children }) => (
+                    <span
+                      {...attributes}
+                      style={{
+                        ...attributes.style,
+                        opacity: 1,
+                        whiteSpace: 'pre-line',
+                      }}
+                    >
+                      <Typography
+                        component="span"
+                        variant="body1"
+                        color="text.secondary"
+                        sx={{ whiteSpace: 'pre-line' }}
+                      >
+                        {children}
+                      </Typography>
+                    </span>
+                  )}
                   renderElement={renderElement}
                   onFocus={() => {
                     setIsFocused(true);
@@ -453,17 +484,19 @@ export function QuickLogInput({
           )}
 
           {!hasAttachments && (
-            <Box sx={{ px: 2, pt: 0.5 }}>
+            <Stack direction="row" spacing={0.5} sx={{ px: 2, pt: 0.5 }}>
+              <IconButton size="small" onClick={addMention} sx={{ ml: -1 }}>
+                <AlternateEmailIcon fontSize="small" />
+              </IconButton>
               <Button
                 size="small"
                 startIcon={<AddIcon />}
                 disabled={isPending}
                 onClick={onManualLog}
-                sx={{ ml: -1 }}
               >
                 Log food manually
               </Button>
-            </Box>
+            </Stack>
           )}
         </Box>
 

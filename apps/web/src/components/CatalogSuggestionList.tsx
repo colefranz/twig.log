@@ -29,14 +29,14 @@ export function CatalogSuggestionList({
     return (
       <Paper elevation={8} sx={{ mt: 0.5, p: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          Keep typing to see previously logged foods.
+          No matching catalog items.
         </Typography>
       </Paper>
     );
   }
 
   return (
-    <Paper elevation={8} sx={{ mt: 0.5, maxHeight: 280, overflowY: 'auto' }}>
+    <Paper elevation={8} sx={{ mt: 0.5, maxHeight: '60vh', overflowY: 'auto' }}>
       <List id="catalog-suggestions" role="listbox" dense disablePadding>
         {items.map((item, index) => (
           <ListItemButton
