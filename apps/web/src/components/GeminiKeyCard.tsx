@@ -56,6 +56,60 @@ export function GeminiKeyCard() {
             </Typography>
           </Box>
 
+          {!apiKey && (
+            <Box
+              sx={{
+                p: 2,
+                borderRadius: 2,
+                bgcolor: 'action.hover',
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                Get a free key in about a minute
+              </Typography>
+              <Box
+                component="ol"
+                sx={{
+                  m: 0,
+                  pl: 2.5,
+                  display: 'grid',
+                  rowGap: 0.75,
+                }}
+              >
+                <Typography
+                  component="li"
+                  variant="body2"
+                  color="text.secondary"
+                >
+                  Open{' '}
+                  <Link
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Google AI Studio
+                  </Link>{' '}
+                  and sign in with a Google account.
+                </Typography>
+                <Typography
+                  component="li"
+                  variant="body2"
+                  color="text.secondary"
+                >
+                  Select <strong>Create API key</strong> and copy the key it
+                  generates.
+                </Typography>
+                <Typography
+                  component="li"
+                  variant="body2"
+                  color="text.secondary"
+                >
+                  Paste the key below and choose <strong>Save key</strong>.
+                </Typography>
+              </Box>
+            </Box>
+          )}
+
           <TextField
             fullWidth
             size="small"
@@ -68,19 +122,7 @@ export function GeminiKeyCard() {
               setDraft(event.target.value);
               setSavedNotice(false);
             }}
-            helperText={
-              <>
-                Stored only in this browser. Create a key at{' '}
-                <Link
-                  href="https://aistudio.google.com/app/apikey"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Google AI Studio
-                </Link>
-                .
-              </>
-            }
+            helperText="Stored only in this browser."
             slotProps={{
               input: {
                 endAdornment: (
@@ -103,12 +145,6 @@ export function GeminiKeyCard() {
             <Alert severity="success">
               Gemini API key saved on this device.
             </Alert>
-          )}
-
-          {!apiKey && (
-            <Typography variant="body2" color="text.secondary">
-              AI actions stay disabled until a key is saved.
-            </Typography>
           )}
 
           <Stack

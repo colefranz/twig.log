@@ -9,8 +9,8 @@ import {
 } from '@mui/icons-material';
 import {
   Alert,
+  Box,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -31,12 +31,13 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   error: 'Sync failed',
 };
 
-function statusColor(
-  status: SyncStatus,
-): 'default' | 'success' | 'info' | 'warning' | 'error' {
+type StatusTone = 'success' | 'info' | 'warning' | 'error';
+
+function statusTone(status: SyncStatus, hasLocalChanges: boolean): StatusTone {
+  if (status === 'idle') {
+    return hasLocalChanges ? 'warning' : 'success';
+  }
   switch (status) {
-    case 'idle':
-      return 'success';
     case 'syncing':
       return 'info';
     case 'error':
@@ -46,16 +47,25 @@ function statusColor(
   }
 }
 
-function StatusIcon({ status }: { status: SyncStatus }) {
+function StatusIcon({
+  status,
+  hasLocalChanges,
+}: {
+  status: SyncStatus;
+  hasLocalChanges: boolean;
+}) {
+  if (status === 'idle' && hasLocalChanges) {
+    return <CloudQueueIcon fontSize="small" />;
+  }
   switch (status) {
     case 'idle':
-      return <CloudDoneIcon />;
+      return <CloudDoneIcon fontSize="small" />;
     case 'syncing':
-      return <CloudSyncIcon />;
+      return <CloudSyncIcon fontSize="small" />;
     case 'offline':
-      return <CloudQueueIcon />;
+      return <CloudQueueIcon fontSize="small" />;
     default:
-      return <CloudOffIcon />;
+      return <CloudOffIcon fontSize="small" />;
   }
 }
 
@@ -97,6 +107,7 @@ export function CloudBackupSection() {
   const lastSyncedLabel = lastSyncedAt
     ? `Last synced ${new Date(lastSyncedAt).toLocaleString()}`
     : 'No cloud backup yet';
+  const tone = statusTone(status, hasLocalChanges);
 
   return (
     <>
@@ -124,18 +135,26 @@ export function CloudBackupSection() {
           <>
             <Stack
               direction="row"
-              spacing={1}
-              sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+              spacing={1.5}
+              sx={{
+                alignItems: 'center',
+                px: 1.5,
+                py: 1.25,
+                borderRadius: 2,
+                bgcolor: 'action.hover',
+              }}
             >
-              <Chip
-                size="small"
-                color={statusColor(status)}
-                icon={<StatusIcon status={status} />}
-                label={label}
-              />
-              <Typography variant="body2" color="text.secondary">
-                {lastSyncedLabel}
-              </Typography>
+              <Box sx={{ display: 'flex', color: `${tone}.main` }}>
+                <StatusIcon status={status} hasLocalChanges={hasLocalChanges} />
+              </Box>
+              <Stack sx={{ minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {label}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {lastSyncedLabel}
+                </Typography>
+              </Stack>
             </Stack>
 
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
