@@ -3,6 +3,7 @@
 import type { CatalogItem } from '@branz/contracts';
 import { Star as StarIcon } from '@mui/icons-material';
 import { List, ListItemButton, Paper, Stack, Typography } from '@mui/material';
+import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 import { useEffect, useRef } from 'react';
 import { MacroValues } from '@/components/MacroValues';
 
@@ -12,6 +13,17 @@ interface CatalogSuggestionListProps {
   onHover: (index: number) => void;
   onSelect: (item: CatalogItem) => void;
 }
+
+const popoverSx: SxProps<Theme> = {
+  mt: 0.5,
+  maxHeight: '60vh',
+  overflowY: 'auto',
+  borderColor: (theme) => alpha(theme.palette.primary.main, 0.28),
+  boxShadow: (theme) => {
+    const shadow = theme.palette.common.black;
+    return `0 12px 32px ${alpha(shadow, 0.75)}, 0 2px 6px ${alpha(shadow, 0.5)}`;
+  },
+};
 
 export function CatalogSuggestionList({
   items,
@@ -27,16 +39,16 @@ export function CatalogSuggestionList({
 
   if (items.length === 0) {
     return (
-      <Paper elevation={8} sx={{ mt: 0.5, p: 2 }}>
+      <Paper elevation={8} sx={{ ...popoverSx, p: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          No matching catalog items.
+          No matching catalog items. Only items you've logged are shown here!
         </Typography>
       </Paper>
     );
   }
 
   return (
-    <Paper elevation={8} sx={{ mt: 0.5, maxHeight: '60vh', overflowY: 'auto' }}>
+    <Paper elevation={8} sx={popoverSx}>
       <List id="catalog-suggestions" role="listbox" dense disablePadding>
         {items.map((item, index) => (
           <ListItemButton
