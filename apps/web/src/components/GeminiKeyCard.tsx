@@ -17,7 +17,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import {
   clearGeminiApiKey,
   setGeminiApiKey,
@@ -44,10 +44,16 @@ export function GeminiKeyCard() {
     setSavedNotice(false);
   };
 
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (!value.trim() || !isDirty) return;
+    handleSave();
+  };
+
   return (
     <Card variant="outlined">
       <CardContent>
-        <Stack spacing={2}>
+        <Stack component="form" onSubmit={handleSubmit} spacing={2}>
           <Box>
             <Typography variant="h6">Gemini API Key</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -163,10 +169,10 @@ export function GeminiKeyCard() {
               </Button>
             )}
             <Button
+              type="submit"
               variant="contained"
               size="small"
               disabled={!value.trim() || !isDirty}
-              onClick={handleSave}
             >
               Save key
             </Button>

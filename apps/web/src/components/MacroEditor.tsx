@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { SubmitEventHandler, useState } from 'react';
+import { useState } from 'react';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface MacroFieldConfig {
@@ -135,46 +135,39 @@ export function MacroEditor({
     return itemFields.every((field) => macros[field.key] === scaled[field.key]);
   };
 
-  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
-    event.preventDefault();
-    onSubmitPrompt();
-  };
-
   return (
     <Stack spacing={3}>
       {showPrompt && (
-        <form onSubmit={handleSubmit}>
-          <Stack spacing={1.5}>
-            <TextField
-              fullWidth
-              multiline
-              minRows={2}
-              maxRows={isPromptEditing ? 10 : 5}
-              value={prompt}
-              onChange={(event) => onPromptChange(event.target.value)}
-              onFocus={() => setIsPromptEditing(true)}
-              onBlur={() => setIsPromptEditing(false)}
-              disabled={isSubmitting || !aiEnabled}
-              placeholder={promptPlaceholder}
-            />
-            <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-              <Button
-                type="submit"
-                variant="outlined"
-                disabled={!prompt.trim() || isSubmitting || !aiEnabled}
-                startIcon={
-                  isSubmitting ? (
-                    <CircularProgress size={16} />
-                  ) : (
-                    <AutoAwesomeIcon />
-                  )
-                }
-              >
-                {submitLabel}
-              </Button>
-            </Stack>
+        <Stack spacing={1.5}>
+          <TextField
+            fullWidth
+            multiline
+            minRows={2}
+            maxRows={isPromptEditing ? 10 : 5}
+            value={prompt}
+            onChange={(event) => onPromptChange(event.target.value)}
+            onFocus={() => setIsPromptEditing(true)}
+            onBlur={() => setIsPromptEditing(false)}
+            disabled={isSubmitting || !aiEnabled}
+            placeholder={promptPlaceholder}
+          />
+          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+            <Button
+              onClick={onSubmitPrompt}
+              variant="outlined"
+              disabled={!prompt.trim() || isSubmitting || !aiEnabled}
+              startIcon={
+                isSubmitting ? (
+                  <CircularProgress size={16} />
+                ) : (
+                  <AutoAwesomeIcon />
+                )
+              }
+            >
+              {submitLabel}
+            </Button>
           </Stack>
-        </form>
+        </Stack>
       )}
 
       {showPrompt && aiDisabledReason && (

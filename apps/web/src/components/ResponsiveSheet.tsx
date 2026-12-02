@@ -12,7 +12,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { useId, type ReactNode } from 'react';
+import { useId, type ReactNode, type SubmitEventHandler } from 'react';
 
 const noop = () => {};
 
@@ -34,6 +34,8 @@ interface ResponsiveSheetProps {
   skeletonLines?: number;
   /** Optional sticky footer, e.g. a single action button. */
   actions?: ReactNode;
+  /** Wraps the body and footer in a form. */
+  onSubmit?: SubmitEventHandler<HTMLFormElement>;
   maxWidth?: 'xs' | 'sm' | 'md';
   children: ReactNode;
 }
@@ -51,6 +53,7 @@ export function ResponsiveSheet({
   loading = false,
   skeletonLines = 3,
   actions,
+  onSubmit,
   maxWidth = 'sm',
   children,
 }: ResponsiveSheetProps) {
@@ -58,33 +61,35 @@ export function ResponsiveSheet({
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const titleId = useId();
 
-  const content = (
-    <>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: 'flex-start', px: 2, pt: isCompact ? 1 : 2, pb: 1 }}
-      >
-        <Stack sx={{ flex: 1, minWidth: 0 }} spacing={0.25}>
-          <Typography
-            id={titleId}
-            component="h2"
-            variant="h6"
-            sx={{ fontWeight: 600 }}
-          >
-            {title}
+  const header = (
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: 'flex-start', px: 2, pt: isCompact ? 1 : 2, pb: 1 }}
+    >
+      <Stack sx={{ flex: 1, minWidth: 0 }} spacing={0.25}>
+        <Typography
+          id={titleId}
+          component="h2"
+          variant="h6"
+          sx={{ fontWeight: 600 }}
+        >
+          {title}
+        </Typography>
+        {subtitle && (
+          <Typography variant="body2" color="text.secondary">
+            {subtitle}
           </Typography>
-          {subtitle && (
-            <Typography variant="body2" color="text.secondary">
-              {subtitle}
-            </Typography>
-          )}
-        </Stack>
-        <IconButton size="small" aria-label="Close" onClick={onClose}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
+        )}
       </Stack>
+      <IconButton size="small" aria-label="Close" onClick={onClose}>
+        <CloseIcon fontSize="small" />
+      </IconButton>
+    </Stack>
+  );
 
+  const bodyAndActions = (
+    <>
       <Box
         sx={{
           flex: 1,
@@ -113,6 +118,28 @@ export function ResponsiveSheet({
         >
           {actions}
         </Stack>
+      )}
+    </>
+  );
+
+  const content = (
+    <>
+      {header}
+      {onSubmit ? (
+        <Box
+          component="form"
+          onSubmit={onSubmit}
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
+          }}
+        >
+          {bodyAndActions}
+        </Box>
+      ) : (
+        bodyAndActions
       )}
     </>
   );

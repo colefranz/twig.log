@@ -15,7 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
@@ -87,13 +87,24 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
     recommendMutation.mutate(trimmed);
   };
 
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (!isDirty || saveMutation.isPending) return;
+    saveMutation.mutate({
+      targetCalories: targets.calories,
+      targetProtein: targets.protein,
+      targetCarbs: targets.carbs,
+      macroProfile: normalizedProfile,
+    });
+  };
+
   const errorMessage =
     recommendMutation.error?.message ?? saveMutation.error?.message;
 
   return (
     <Card variant="outlined">
       <CardContent>
-        <Stack spacing={3}>
+        <Stack component="form" onSubmit={handleSubmit} spacing={3}>
           <Box>
             <Typography variant="h6">Daily Macro Targets</Typography>
             <Typography variant="body2" color="text.secondary">
@@ -123,16 +134,9 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
 
           <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
             <Button
+              type="submit"
               variant="contained"
               disabled={!isDirty || saveMutation.isPending}
-              onClick={() =>
-                saveMutation.mutate({
-                  targetCalories: targets.calories,
-                  targetProtein: targets.protein,
-                  targetCarbs: targets.carbs,
-                  macroProfile: normalizedProfile,
-                })
-              }
             >
               {saveMutation.isPending ? 'Saving...' : 'Save'}
             </Button>

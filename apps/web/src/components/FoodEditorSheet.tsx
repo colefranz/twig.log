@@ -3,7 +3,7 @@
 import type { MacroTotals } from '@branz/contracts';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { gemini } from '@/lib/ai/gemini';
@@ -83,11 +83,18 @@ export function FoodEditorSheet({
     recalcMutation.mutate(prompt.trim());
   };
 
+  const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+    if (!isDirty || !trimmedName || isBusy) return;
+    onSave(value);
+  };
+
   return (
     <ResponsiveSheet
       open={open}
       onClose={onClose}
       title={title}
+      onSubmit={handleSubmit}
       actions={
         <>
           {secondaryLabel && onSaveSecondary && (
@@ -101,10 +108,10 @@ export function FoodEditorSheet({
             </Button>
           )}
           <Button
+            type="submit"
             variant="contained"
             size="small"
             disabled={!isDirty || !trimmedName || isBusy}
-            onClick={() => onSave(value)}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </Button>
