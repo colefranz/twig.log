@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  Add as AddIcon,
   AddAPhoto as AddAPhotoIcon,
   AlternateEmail as AlternateEmailIcon,
   Close as CloseIcon,
@@ -10,7 +9,6 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
-  Button,
   CircularProgress,
   IconButton,
   ListItemIcon,
@@ -18,7 +16,6 @@ import {
   MenuItem,
   Popper,
   Stack,
-  Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
@@ -50,6 +47,7 @@ import {
   appendCatalogItem,
   getActiveMention,
   hasContent,
+  hasFreeText,
   INITIAL_VALUE,
   insertCatalogItem,
   insertMentionTrigger,
@@ -92,17 +90,19 @@ async function compressImage(file: File): Promise<ImageAttachment> {
   return { data, mimeType: 'image/jpeg' };
 }
 
+export interface QuickLogSubmission {
+  rawText: string;
+  images: ImageAttachment[];
+  attachedFoods: CatalogItem[];
+  isCatalogOnly: boolean;
+}
+
 interface QuickLogInputProps {
   catalogItems: CatalogItem[];
   quickAddItems: CatalogItem[];
   aiDisabledReason: AiDisabledReason;
   isPending: boolean;
-  onManualLog: () => void;
-  onSubmit: (
-    rawText: string,
-    images: ImageAttachment[],
-    attachedFoods: CatalogItem[],
-  ) => Promise<unknown>;
+  onSubmit: (submission: QuickLogSubmission) => Promise<unknown>;
 }
 
 function renderElement({ attributes, children, element }: RenderElementProps) {
@@ -125,7 +125,6 @@ export function QuickLogInput({
   quickAddItems,
   aiDisabledReason,
   isPending,
-  onManualLog,
   onSubmit,
 }: QuickLogInputProps) {
   const platform = usePlatform();
@@ -181,19 +180,20 @@ export function QuickLogInput({
   );
 
   const hasAttachments = imageAttachments.length > 0;
+  const isCatalogOnly =
+    !hasFreeText(value) && activeItemIds.length > 0 && !hasAttachments;
   const canSubmit =
     !isPending &&
-    aiEnabled &&
-    (hasContent(value) || imageAttachments.length > 0);
+    (isCatalogOnly || (aiEnabled && (hasContent(value) || hasAttachments)));
 
   const inputHelp = 'Enter what you ate or attach a photo.';
   const lookaheadHelp = 'Type @ to match previous entries.';
   const placeholder =
     aiDisabledReason === 'offline'
-      ? 'AI logging is paused while offline. Manual logging still works.'
+      ? 'AI logging is paused while offline. Logging old entries still works.'
       : aiDisabledReason === 'missing-key'
         ? 'Add a Gemini API key in Account to log with text and photos.'
-        : [inputHelp, lookaheadHelp].join('\n');
+        : [inputHelp, lookaheadHelp].join(' ');
 
   const addFiles = async (files: FileList | null) => {
     if (!files || !aiEnabled) return;
@@ -239,11 +239,15 @@ export function QuickLogInput({
     if (!canSubmit) return;
     const { text, items } = serializeInput(editor.children);
     try {
-      await onSubmit(
-        text,
-        imageAttachments.map((image) => image.attachment),
-        items,
-      );
+      await onSubmit({
+        rawText: text,
+        images: imageAttachments.map((image) => image.attachment),
+        attachedFoods: items,
+        isCatalogOnly:
+          !hasFreeText(editor.children) &&
+          items.length > 0 &&
+          imageAttachments.length === 0,
+      });
       resetEditor(editor);
       setQuery(null);
       setDismissed(true);
@@ -397,24 +401,15 @@ export function QuickLogInput({
             {isPending ? (
               <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
             ) : (
-              <>
-                <IconButton
-                  size="small"
-                  onClick={handleAttachClick}
-                  disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
-                >
-                  <AddAPhotoIcon fontSize="small" />
-                </IconButton>
-                <IconButton
-                  edge="end"
-                  size="small"
-                  onClick={submit}
-                  disabled={!canSubmit}
-                  color="primary"
-                >
-                  <SendIcon fontSize="small" />
-                </IconButton>
-              </>
+              <IconButton
+                edge="end"
+                size="small"
+                onClick={submit}
+                disabled={!canSubmit}
+                color="primary"
+              >
+                <SendIcon fontSize="medium" />
+              </IconButton>
             )}
           </Stack>
 
@@ -464,21 +459,18 @@ export function QuickLogInput({
             </Box>
           )}
 
-          {!hasAttachments && (
-            <Stack direction="row" spacing={0.5} sx={{ px: 2, pt: 0.5 }}>
-              <IconButton size="small" onClick={addMention} sx={{ ml: -1 }}>
-                <AlternateEmailIcon fontSize="small" />
-              </IconButton>
-              <Button
-                size="small"
-                startIcon={<AddIcon />}
-                disabled={isPending}
-                onClick={onManualLog}
-              >
-                Log food manually
-              </Button>
-            </Stack>
-          )}
+          <Stack direction="row" spacing={0.5} sx={{ px: 2, pt: 0.5 }}>
+            <IconButton size="small" onClick={addMention} sx={{ ml: -1 }}>
+              <AlternateEmailIcon fontSize="small" />
+            </IconButton>
+            <IconButton
+              size="small"
+              onClick={handleAttachClick}
+              disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
+            >
+              <AddAPhotoIcon fontSize="small" />
+            </IconButton>
+          </Stack>
         </Box>
 
         <Popper

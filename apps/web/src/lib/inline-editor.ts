@@ -38,6 +38,18 @@ export function hasContent(nodes: Descendant[]): boolean {
   });
 }
 
+export function hasFreeText(nodes: Descendant[]): boolean {
+  return nodes.some((node) => {
+    if (Text.isText(node)) {
+      return node.text.trim().length > 0;
+    }
+    if (node.type === 'catalog-item') {
+      return false;
+    }
+    return hasFreeText(node.children);
+  });
+}
+
 export function listInlineItems(nodes: Descendant[]): CatalogItem[] {
   const items = new Map<string, CatalogItem>();
   for (const node of nodes) {

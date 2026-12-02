@@ -159,7 +159,7 @@ export const createCatalogItemSchema = macroEntrySchema;
 export type CreateCatalogItemInput = z.infer<typeof createCatalogItemSchema>;
 
 export const quickLogCatalogItemsSchema = z.object({
-  catalogItemIds: z.array(z.string().uuid()).min(1).max(5),
+  catalogItemIds: z.array(z.string().uuid()).min(1),
   date: dateParamSchema,
 });
 export type QuickLogCatalogItemsInput = z.infer<

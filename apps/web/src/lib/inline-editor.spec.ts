@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appendCatalogItem,
   getActiveMention,
+  hasFreeText,
   insertCatalogItem,
   insertMentionTrigger,
   listInlineItems,
@@ -155,6 +156,34 @@ describe('inline editor', () => {
     ];
 
     expect(listInlineItems(nodes)).toEqual([banana]);
+  });
+
+  it('detects free text alongside catalog items', () => {
+    expect(
+      hasFreeText([
+        {
+          type: 'paragraph',
+          children: [
+            { text: 'I have half of ' },
+            { type: 'catalog-item', item: banana, children: [{ text: '' }] },
+          ],
+        },
+      ]),
+    ).toBe(true);
+  });
+
+  it('ignores catalog items when detecting free text', () => {
+    expect(
+      hasFreeText([
+        {
+          type: 'paragraph',
+          children: [
+            { text: '  ' },
+            { type: 'catalog-item', item: banana, children: [{ text: '' }] },
+          ],
+        },
+      ]),
+    ).toBe(false);
   });
 
   it('reads the mention query at the caret', () => {

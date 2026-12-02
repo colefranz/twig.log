@@ -78,7 +78,6 @@ interface MacroEditorProps {
   onPromptChange: (prompt: string) => void;
   onSubmitPrompt: () => void;
   isSubmitting?: boolean;
-  showPrompt?: boolean;
   aiDisabledReason?: AiDisabledReason;
   rationale?: string | null;
   error?: string | null;
@@ -95,7 +94,6 @@ export function MacroEditor({
   onPromptChange,
   onSubmitPrompt,
   isSubmitting = false,
-  showPrompt = true,
   aiDisabledReason = null,
   rationale,
   error,
@@ -137,40 +135,38 @@ export function MacroEditor({
 
   return (
     <Stack spacing={3}>
-      {showPrompt && (
-        <Stack spacing={1.5}>
-          <TextField
-            fullWidth
-            multiline
-            minRows={2}
-            maxRows={isPromptEditing ? 10 : 5}
-            value={prompt}
-            onChange={(event) => onPromptChange(event.target.value)}
-            onFocus={() => setIsPromptEditing(true)}
-            onBlur={() => setIsPromptEditing(false)}
-            disabled={isSubmitting || !aiEnabled}
-            placeholder={promptPlaceholder}
-          />
-          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-            <Button
-              onClick={onSubmitPrompt}
-              variant="outlined"
-              disabled={!prompt.trim() || isSubmitting || !aiEnabled}
-              startIcon={
-                isSubmitting ? (
-                  <CircularProgress size={16} />
-                ) : (
-                  <AutoAwesomeIcon />
-                )
-              }
-            >
-              {submitLabel}
-            </Button>
-          </Stack>
+      <Stack spacing={1.5}>
+        <TextField
+          fullWidth
+          multiline
+          minRows={2}
+          maxRows={isPromptEditing ? 10 : 5}
+          value={prompt}
+          onChange={(event) => onPromptChange(event.target.value)}
+          onFocus={() => setIsPromptEditing(true)}
+          onBlur={() => setIsPromptEditing(false)}
+          disabled={isSubmitting || !aiEnabled}
+          placeholder={promptPlaceholder}
+        />
+        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+          <Button
+            onClick={onSubmitPrompt}
+            variant="outlined"
+            disabled={!prompt.trim() || isSubmitting || !aiEnabled}
+            startIcon={
+              isSubmitting ? (
+                <CircularProgress size={16} />
+              ) : (
+                <AutoAwesomeIcon />
+              )
+            }
+          >
+            {submitLabel}
+          </Button>
         </Stack>
-      )}
+      </Stack>
 
-      {showPrompt && aiDisabledReason && (
+      {aiDisabledReason && (
         <Typography variant="caption" color="text.secondary">
           {aiDisabledReason === 'offline'
             ? 'AI assistance is paused while offline.'
@@ -180,7 +176,7 @@ export function MacroEditor({
 
       {rationale && <Alert severity="info">{rationale}</Alert>}
 
-      {showPrompt && <Divider />}
+      <Divider />
 
       {withScale && (
         <Stack direction="row">

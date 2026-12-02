@@ -13,7 +13,10 @@ import {
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
-import { QuickLogInput } from '@/components/QuickLogInput';
+import {
+  QuickLogInput,
+  type QuickLogSubmission,
+} from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
@@ -24,12 +27,6 @@ import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
-const EMPTY_FOOD: FoodEditorValue = {
-  name: '',
-  calories: 0,
-  protein: 0,
-  carbs: 0,
-};
 
 export default function TrackerPage() {
   const { person } = useActivePerson();
@@ -44,10 +41,21 @@ export default function TrackerPage() {
     string | null
   >(null);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
-  const [isManualLogOpen, setIsManualLogOpen] = useState(false);
   const selectedDate = selectedDateOverride ?? today;
   const personId = person?.id;
   const queryClient = useQueryClient();
+
+  const invalidateLogData = () => {
+    void queryClient.invalidateQueries({
+      queryKey: storageKeys.meals(personId, selectedDate),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: storageKeys.catalogChips(personId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: storageKeys.catalog(personId),
+    });
+  };
 
   const mealsQuery = useQuery({
     queryKey: storageKeys.meals(personId, selectedDate),
@@ -99,17 +107,18 @@ export default function TrackerPage() {
       });
       return storage.createLogEntries(person.id, selectedDate, items);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.meals(personId, selectedDate),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalog(personId),
+    onSuccess: invalidateLogData,
+  });
+
+  const quickLogMutation = useMutation({
+    mutationFn: (catalogItemIds: string[]) => {
+      if (!person) throw new Error('No active user');
+      return storage.quickLogCatalogItems(person.id, {
+        catalogItemIds,
+        date: selectedDate,
       });
     },
+    onSuccess: invalidateLogData,
   });
 
   const deleteMutation = useMutation({
@@ -144,34 +153,7 @@ export default function TrackerPage() {
     },
     onSuccess: () => {
       setEditingEntry(null);
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.meals(personId, selectedDate),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalog(personId),
-      });
-    },
-  });
-
-  const manualLogMutation = useMutation({
-    mutationFn: ({ date, value }: { date: string; value: FoodEditorValue }) => {
-      if (!person) throw new Error('No active user');
-      return storage.createLogEntry(person.id, { ...value, date });
-    },
-    onSuccess: () => {
-      setIsManualLogOpen(false);
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.meals(personId, selectedDate),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalog(personId),
-      });
+      invalidateLogData();
     },
   });
 
@@ -194,17 +176,23 @@ export default function TrackerPage() {
     return null;
   }
 
-  const handleSubmit = async (
-    rawText: string,
-    images: ImageAttachment[],
-    attachedFoods: CatalogItem[],
-  ) => {
+  const handleSubmit = async ({
+    rawText,
+    images,
+    attachedFoods,
+    isCatalogOnly,
+  }: QuickLogSubmission) => {
+    if (isCatalogOnly) {
+      await quickLogMutation.mutateAsync(attachedFoods.map((item) => item.id));
+      return;
+    }
     await parseMutation.mutateAsync({ rawText, images, attachedFoods });
   };
 
   const errorMessage =
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
+    quickLogMutation.error?.message ??
     deleteMutation.error?.message;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -225,11 +213,11 @@ export default function TrackerPage() {
           catalogItems={catalogQuery.data ?? []}
           quickAddItems={chipsQuery.data ?? []}
           aiDisabledReason={aiDisabledReason}
-          isPending={parseMutation.isPending || !selectedDate}
-          onManualLog={() => {
-            manualLogMutation.reset();
-            setIsManualLogOpen(true);
-          }}
+          isPending={
+            parseMutation.isPending ||
+            quickLogMutation.isPending ||
+            !selectedDate
+          }
           onSubmit={handleSubmit}
         />
 
@@ -288,21 +276,6 @@ export default function TrackerPage() {
           }
           onSaveSecondary={(value) =>
             logAsNewMutation.mutate({ date: selectedDate, value })
-          }
-        />
-      )}
-      {isManualLogOpen && (
-        <FoodEditorSheet
-          open
-          title="Log food"
-          item={EMPTY_FOOD}
-          isSaving={manualLogMutation.isPending}
-          error={manualLogMutation.error?.message}
-          showAiPrompt={false}
-          withScale={false}
-          onClose={() => setIsManualLogOpen(false)}
-          onSave={(value) =>
-            manualLogMutation.mutate({ date: selectedDate, value })
           }
         />
       )}
