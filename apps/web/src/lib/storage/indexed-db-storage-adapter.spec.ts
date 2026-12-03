@@ -131,6 +131,90 @@ describe('IndexedDbStorageAdapter', () => {
     ).rejects.toThrow('User not found');
   });
 
+  it('keeps deleted records as tombstones so a restore cannot revive them', async () => {
+    const name = databaseName();
+    const source = new IndexedDbStorageAdapter({ databaseName: name });
+    const person = await source.createPerson({ name: 'Cole' });
+    const entries = await source.createLogEntries(person.id, '2026-11-29', [
+      { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
+    ]);
+    const item = await source.createCatalogItem(person.id, {
+      name: 'Oats',
+      calories: 300,
+      protein: 10,
+      carbs: 54,
+    });
+    await source.deleteLogEntry(person.id, entries[0].id);
+    await source.deleteCatalogItem(person.id, item.id);
+
+    const snapshot = await source.exportSnapshot();
+    expect(snapshot.logEntries[0]?.deletedAt).not.toBeNull();
+    expect(
+      snapshot.catalogItems.find((candidate) => candidate.id === item.id)
+        ?.deletedAt,
+    ).not.toBeNull();
+
+    const target = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    await target.importSnapshot(snapshot);
+
+    expect(await target.getDailyMeals(person.id, '2026-11-29')).toMatchObject({
+      entries: [],
+    });
+    expect(await target.listCatalogItems(person.id)).not.toContainEqual(
+      expect.objectContaining({ id: item.id }),
+    );
+  });
+
+  it('revives a deleted catalog item when the same food is logged again', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const item = await adapter.createCatalogItem(person.id, {
+      name: 'Oats',
+      calories: 300,
+      protein: 10,
+      carbs: 54,
+    });
+    await adapter.deleteCatalogItem(person.id, item.id);
+
+    await adapter.createLogEntry(person.id, {
+      date: '2026-11-29',
+      name: 'Oats',
+      calories: 310,
+      protein: 11,
+      carbs: 55,
+    });
+
+    expect(await adapter.listCatalogItems(person.id)).toEqual([
+      expect.objectContaining({ id: item.id, logCount: 1, calories: 310 }),
+    ]);
+  });
+
+  it('revives a deleted person with the same name and no old logs', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    await adapter.createLogEntry(person.id, {
+      date: '2026-11-29',
+      name: 'Banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+    });
+    await adapter.deletePerson(person.id);
+
+    const revived = await adapter.createPerson({ name: 'Cole' });
+
+    expect(revived.id).toBe(person.id);
+    expect(await adapter.getDailyMeals(person.id, '2026-11-29')).toMatchObject({
+      entries: [],
+    });
+  });
+
   it('exports a snapshot and restores it over existing data', async () => {
     const source = new IndexedDbStorageAdapter({
       databaseName: databaseName(),

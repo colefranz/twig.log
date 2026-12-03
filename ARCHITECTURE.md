@@ -3,7 +3,7 @@
 - **Local-First Storage:** People, daily logs, catalog items, and macro targets persist in IndexedDB behind a `StorageAdapter`; TanStack Query hooks no longer call REST CRUD endpoints.
 - **Browser AI (BYOK):** Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation run in the browser with the user's Gemini key, including primary/backup model failover.
 - **Portable Backup:** Versioned JSON export/import in Account restores people, logs, catalog items, and targets.
-- **Optional Cloud Backup:** Opt-in Google Drive `appDataFolder` snapshot sync, run only on an explicit **Sync now**, that unions local and remote copies per record (`id` + newest `updatedAt`) before writing.
+- **Optional Cloud Backup:** Opt-in Google Drive `appDataFolder` snapshot sync, run only on an explicit **Sync now**, that unions local and remote copies per record (`id` + newest `updatedAt`) before writing. Deletions are retained as `deletedAt` tombstones so a merge cannot resurrect them.
 - **Static GitHub Pages Deployment:** The web app exports to `apps/web/out`, deploys via GitHub Actions, and supports a configurable `basePath` plus static `404.html`.
 - **Installable Offline PWA:** Web manifest, app icons, service-worker app-shell precache, offline banner, and logging old entries without a network connection.
 - **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries, and track progress against macro targets.

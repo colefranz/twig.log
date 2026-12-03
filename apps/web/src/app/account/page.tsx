@@ -101,6 +101,11 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
+        <MacroTargetsEditor
+          key={`${person.id}-${dataVersion}`}
+          person={person}
+        />
+
         <BackupCard>
           <CloudBackupSection />
           <DataBackupSection
@@ -109,11 +114,6 @@ export default function AccountPage() {
         </BackupCard>
 
         {error && <Alert severity="error">{error.message}</Alert>}
-
-        <MacroTargetsEditor
-          key={`${person.id}-${dataVersion}`}
-          person={person}
-        />
 
         <Card variant="outlined">
           <CardContent>

@@ -173,6 +173,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
 
     return records
       .map((record) => storedPersonSchema.parse(record))
+      .filter((person) => person.deletedAt === null)
       .map(toPersonSummary)
       .sort((left, right) => left.name.localeCompare(right.name));
   }
@@ -197,7 +198,11 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     );
     await done;
 
-    return record ? toPersonSummary(storedPersonSchema.parse(record)) : null;
+    if (!record) {
+      return null;
+    }
+    const person = storedPersonSchema.parse(record);
+    return person.deletedAt === null ? toPersonSummary(person) : null;
   }
 
   async createPerson(input: CreatePersonInput): Promise<PersonSummary> {
@@ -210,15 +215,33 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       'readwrite',
     );
     const store = transaction.objectStore(PEOPLE_STORE);
-    const existing = await requestToPromise<unknown | undefined>(
+    const existingRecord = await requestToPromise<unknown | undefined>(
       store.index(PEOPLE_BY_NAME_INDEX).get(nameKey),
     );
-    if (existing) {
+    const timestamp = this.nextTimestamp();
+
+    if (existingRecord) {
+      const existing = storedPersonSchema.parse(existingRecord);
+      if (existing.deletedAt === null) {
+        await done;
+        throw new Error(`User "${name}" already exists`);
+      }
+
+      const revived: StoredPerson = {
+        ...existing,
+        name,
+        nameKey,
+        ...DEFAULT_TARGETS,
+        macroProfile: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
+      };
+      await requestToPromise(store.put(revived));
       await done;
-      throw new Error(`User "${name}" already exists`);
+      return toPersonSummary(revived);
     }
 
-    const timestamp = this.nextTimestamp();
     const person: StoredPerson = {
       id: this.createId(),
       name,
@@ -227,6 +250,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       macroProfile: null,
       createdAt: timestamp,
       updatedAt: timestamp,
+      deletedAt: null,
     };
 
     await requestToPromise(store.add(person));
@@ -254,6 +278,11 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     }
 
     const person = storedPersonSchema.parse(record);
+    if (person.deletedAt !== null) {
+      await done;
+      throw new Error('User not found');
+    }
+
     const updated: StoredPerson = {
       ...person,
       targetCalories: input.targetCalories,
@@ -291,6 +320,11 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     }
 
     const person = storedPersonSchema.parse(record);
+    if (person.deletedAt !== null) {
+      await done;
+      throw new Error('User not found');
+    }
+
     const updated: StoredPerson = {
       ...person,
       macroProfile: profileText.trim() || null,
@@ -312,25 +346,54 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     const people = transaction.objectStore(PEOPLE_STORE);
     const logs = transaction.objectStore(LOG_ENTRIES_STORE);
     const catalog = transaction.objectStore(CATALOG_ITEMS_STORE);
-    const person = await requestToPromise<unknown | undefined>(
+    const personRecord = await requestToPromise<unknown | undefined>(
       people.get(personId),
     );
-    if (!person) {
+    if (!personRecord) {
       await done;
       throw new Error('User not found');
     }
 
-    const logKeys = await requestToPromise<IDBValidKey[]>(
-      logs.index(LOG_ENTRIES_BY_PERSON_INDEX).getAllKeys(personId),
-    );
-    const catalogKeys = await requestToPromise<IDBValidKey[]>(
-      catalog.index(CATALOG_ITEMS_BY_PERSON_INDEX).getAllKeys(personId),
-    );
+    const person = storedPersonSchema.parse(personRecord);
+    if (person.deletedAt !== null) {
+      await done;
+      return;
+    }
 
+    const [logRecords, catalogRecords] = await Promise.all([
+      requestToPromise<unknown[]>(
+        logs.index(LOG_ENTRIES_BY_PERSON_INDEX).getAll(personId),
+      ),
+      requestToPromise<unknown[]>(
+        catalog.index(CATALOG_ITEMS_BY_PERSON_INDEX).getAll(personId),
+      ),
+    ]);
+
+    const timestamp = this.nextTimestamp();
     await Promise.all([
-      ...logKeys.map((key) => requestToPromise(logs.delete(key))),
-      ...catalogKeys.map((key) => requestToPromise(catalog.delete(key))),
-      requestToPromise(people.delete(personId)),
+      ...logRecords.map((record) => {
+        const entry = storedLogEntrySchema.parse(record);
+        return requestToPromise(
+          logs.put({
+            ...entry,
+            updatedAt: timestamp,
+            deletedAt: timestamp,
+          }),
+        );
+      }),
+      ...catalogRecords.map((record) => {
+        const item = storedCatalogItemSchema.parse(record);
+        return requestToPromise(
+          catalog.put({
+            ...item,
+            updatedAt: timestamp,
+            deletedAt: timestamp,
+          }),
+        );
+      }),
+      requestToPromise(
+        people.put({ ...person, updatedAt: timestamp, deletedAt: timestamp }),
+      ),
     ]);
     await done;
   }
@@ -363,8 +426,12 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     await done;
 
     const person = storedPersonSchema.parse(personRecord);
+    if (person.deletedAt !== null) {
+      throw new Error('User not found');
+    }
     const entries = logRecords
       .map((record) => storedLogEntrySchema.parse(record))
+      .filter((entry) => entry.deletedAt === null)
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
       .map(toLogEntry);
 
@@ -390,10 +457,14 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
       'readwrite',
     );
-    const person = await requestToPromise<unknown | undefined>(
+    const personRecord = await requestToPromise<unknown | undefined>(
       transaction.objectStore(PEOPLE_STORE).get(personId),
     );
-    if (!person) {
+    if (!personRecord) {
+      await done;
+      throw new Error('User not found');
+    }
+    if (storedPersonSchema.parse(personRecord).deletedAt !== null) {
       await done;
       throw new Error('User not found');
     }
@@ -409,6 +480,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       carbs: input.carbs,
       createdAt: timestamp,
       updatedAt: timestamp,
+      deletedAt: null,
     };
 
     await requestToPromise(
@@ -440,10 +512,14 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
       'readwrite',
     );
-    const person = await requestToPromise<unknown | undefined>(
+    const personRecord = await requestToPromise<unknown | undefined>(
       transaction.objectStore(PEOPLE_STORE).get(personId),
     );
-    if (!person) {
+    if (!personRecord) {
+      await done;
+      throw new Error('User not found');
+    }
+    if (storedPersonSchema.parse(personRecord).deletedAt !== null) {
       await done;
       throw new Error('User not found');
     }
@@ -464,6 +540,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
         carbs: item.carbs,
         createdAt: timestamp,
         updatedAt: timestamp,
+        deletedAt: null,
       };
       entries.push(entry);
       await requestToPromise(logStore.add(entry));
@@ -493,7 +570,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     }
 
     const entry = storedLogEntrySchema.parse(record);
-    if (entry.personId !== personId) {
+    if (entry.personId !== personId || entry.deletedAt !== null) {
       await done;
       throw new Error('Log entry not found');
     }
@@ -531,8 +608,15 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       await done;
       throw new Error('Log entry not found');
     }
+    if (entry.deletedAt !== null) {
+      await done;
+      return;
+    }
 
-    await requestToPromise(store.delete(id));
+    const timestamp = this.nextTimestamp();
+    await requestToPromise(
+      store.put({ ...entry, updatedAt: timestamp, deletedAt: timestamp }),
+    );
     await done;
   }
 
@@ -576,17 +660,39 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       'readwrite',
     );
     const store = transaction.objectStore(CATALOG_ITEMS_STORE);
-    const existing = await requestToPromise<unknown | undefined>(
+    const existingRecord = await requestToPromise<unknown | undefined>(
       store
         .index(CATALOG_ITEMS_BY_PERSON_NAME_INDEX)
         .get([personId, normalizedName]),
     );
-    if (existing) {
+    const timestamp = this.nextTimestamp();
+
+    if (existingRecord) {
+      const existing = storedCatalogItemSchema.parse(existingRecord);
+      if (existing.deletedAt === null) {
+        await done;
+        throw new Error(`CatalogItem "${name}" already exists`);
+      }
+
+      const revived: StoredCatalogItem = {
+        ...existing,
+        name,
+        normalizedName,
+        calories: input.calories,
+        protein: input.protein,
+        carbs: input.carbs,
+        isFavorite: false,
+        logCount: 0,
+        lastLoggedAt: timestamp,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
+      };
+      await requestToPromise(store.put(revived));
       await done;
-      throw new Error(`CatalogItem "${name}" already exists`);
+      return toCatalogItem(revived);
     }
 
-    const timestamp = this.nextTimestamp();
     const item: StoredCatalogItem = {
       id: this.createId(),
       personId,
@@ -600,6 +706,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       lastLoggedAt: timestamp,
       createdAt: timestamp,
       updatedAt: timestamp,
+      deletedAt: null,
     };
 
     await requestToPromise(store.add(item));
@@ -628,7 +735,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     }
 
     const item = storedCatalogItemSchema.parse(record);
-    if (item.personId !== personId) {
+    if (item.personId !== personId || item.deletedAt !== null) {
       await done;
       throw new Error('Catalog item not found');
     }
@@ -679,7 +786,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     }
 
     const item = storedCatalogItemSchema.parse(record);
-    if (item.personId !== personId) {
+    if (item.personId !== personId || item.deletedAt !== null) {
       await done;
       throw new Error('Catalog item not found');
     }
@@ -714,8 +821,15 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       await done;
       throw new Error('Catalog item not found');
     }
+    if (item.deletedAt !== null) {
+      await done;
+      return;
+    }
 
-    await requestToPromise(store.delete(id));
+    const timestamp = this.nextTimestamp();
+    await requestToPromise(
+      store.put({ ...item, updatedAt: timestamp, deletedAt: timestamp }),
+    );
     await done;
   }
 
@@ -730,10 +844,14 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
       'readwrite',
     );
-    const person = await requestToPromise<unknown | undefined>(
+    const personRecord = await requestToPromise<unknown | undefined>(
       transaction.objectStore(PEOPLE_STORE).get(personId),
     );
-    if (!person) {
+    if (!personRecord) {
+      await done;
+      throw new Error('User not found');
+    }
+    if (storedPersonSchema.parse(personRecord).deletedAt !== null) {
       await done;
       throw new Error('User not found');
     }
@@ -753,7 +871,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       }
 
       const item = storedCatalogItemSchema.parse(record);
-      if (item.personId !== personId) {
+      if (item.personId !== personId || item.deletedAt !== null) {
         await done;
         throw new Error('Catalog item not found');
       }
@@ -768,6 +886,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
         carbs: item.carbs,
         createdAt: timestamp,
         updatedAt: timestamp,
+        deletedAt: null,
       };
       entries.push(entry);
       await requestToPromise(logStore.add(entry));
@@ -876,7 +995,9 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
         .getAll(personId),
     );
     await done;
-    return records.map((record) => storedCatalogItemSchema.parse(record));
+    return records
+      .map((record) => storedCatalogItemSchema.parse(record))
+      .filter((item) => item.deletedAt === null);
   }
 
   private async recordCatalogItem(
@@ -898,14 +1019,28 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
 
     if (record) {
       const existing = storedCatalogItemSchema.parse(record);
-      await requestToPromise(
-        store.put({
-          ...existing,
-          logCount: existing.logCount + 1,
-          lastLoggedAt: timestamp,
-          updatedAt: timestamp,
-        }),
-      );
+      const next: StoredCatalogItem =
+        existing.deletedAt === null
+          ? {
+              ...existing,
+              logCount: existing.logCount + 1,
+              lastLoggedAt: timestamp,
+              updatedAt: timestamp,
+            }
+          : {
+              ...existing,
+              name: item.name.trim(),
+              calories: item.calories,
+              protein: item.protein,
+              carbs: item.carbs,
+              isFavorite: false,
+              logCount: 1,
+              lastLoggedAt: timestamp,
+              createdAt: timestamp,
+              updatedAt: timestamp,
+              deletedAt: null,
+            };
+      await requestToPromise(store.put(next));
       return;
     }
 
@@ -922,6 +1057,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       lastLoggedAt: timestamp,
       createdAt: timestamp,
       updatedAt: timestamp,
+      deletedAt: null,
     };
     await requestToPromise(store.add(created));
   }

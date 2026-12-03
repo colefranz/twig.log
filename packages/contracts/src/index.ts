@@ -201,6 +201,7 @@ export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequestSchema>;
 
 export const storedLogEntrySchema = logEntrySchema.extend({
   updatedAt: z.string(),
+  deletedAt: z.string().nullable().default(null),
 });
 export type StoredLogEntry = z.infer<typeof storedLogEntrySchema>;
 
@@ -208,6 +209,7 @@ export const storedCatalogItemSchema = catalogItemSchema.extend({
   normalizedName: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  deletedAt: z.string().nullable().default(null),
 });
 export type StoredCatalogItem = z.infer<typeof storedCatalogItemSchema>;
 
@@ -215,6 +217,7 @@ export const storedPersonSchema = personSchema.extend({
   nameKey: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  deletedAt: z.string().nullable().default(null),
 });
 export type StoredPerson = z.infer<typeof storedPersonSchema>;
 

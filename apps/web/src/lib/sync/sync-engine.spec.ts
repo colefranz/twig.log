@@ -101,6 +101,7 @@ function remoteSnapshot(name: string): StorageSnapshot {
         macroProfile: null,
         createdAt: '2026-11-29T11:00:00.000Z',
         updatedAt: '2026-11-29T11:00:00.000Z',
+        deletedAt: null,
       },
     ],
     logEntries: [],
@@ -235,6 +236,7 @@ describe('SyncEngine', () => {
             macroProfile: null,
             createdAt: '2026-11-30T01:40:52.882Z',
             updatedAt: '2026-11-30T02:04:56.571Z',
+            deletedAt: null,
           },
           {
             id: droppedId,
@@ -246,6 +248,7 @@ describe('SyncEngine', () => {
             macroProfile: null,
             createdAt: '2026-11-30T00:23:47.207Z',
             updatedAt: '2026-11-30T00:23:47.207Z',
+            deletedAt: null,
           },
         ],
         logEntries: [
@@ -259,6 +262,7 @@ describe('SyncEngine', () => {
             carbs: 27,
             createdAt: '2026-11-30T02:04:33.923Z',
             updatedAt: '2026-11-30T02:04:33.923Z',
+            deletedAt: null,
           },
         ],
         catalogItems: [],

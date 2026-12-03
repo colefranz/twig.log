@@ -18,6 +18,7 @@ function person(id: string, name: string, updatedAt: string): StoredPerson {
     macroProfile: null,
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,
+    deletedAt: null,
   };
 }
 
@@ -37,6 +38,7 @@ function entry(
     carbs: 40,
     createdAt: '2026-11-29T08:00:00.000Z',
     updatedAt,
+    deletedAt: null,
   };
 }
 
@@ -59,6 +61,7 @@ function catalogItem(
     lastLoggedAt: '2026-11-29T08:00:00.000Z',
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,
+    deletedAt: null,
   };
 }
 
@@ -156,5 +159,50 @@ describe('mergeSnapshots', () => {
 
     expect(merged.catalogItems).toHaveLength(1);
     expect(merged.catalogItems[0]?.name).toBe('Oats');
+  });
+
+  it('prefers a deletion tombstone over an older live copy', () => {
+    const id = crypto.randomUUID();
+    const deleted = {
+      ...entry('a', id, 'Oats', '2026-11-29T10:00:00.000Z'),
+      deletedAt: '2026-11-29T10:00:00.000Z',
+    };
+    const merged = mergeSnapshots(
+      snapshot({
+        people: [person(id, 'Cole', '2026-11-01T08:00:00.000Z')],
+        logEntries: [deleted],
+      }),
+      snapshot({
+        people: [person(id, 'Cole', '2026-11-01T08:00:00.000Z')],
+        logEntries: [entry('a', id, 'Oats', '2026-11-29T09:00:00.000Z')],
+      }),
+    );
+
+    expect(merged.logEntries).toHaveLength(1);
+    expect(merged.logEntries[0]?.deletedAt).toBe('2026-11-29T10:00:00.000Z');
+  });
+
+  it('prefers a newer remote deletion over an older live copy', () => {
+    const id = crypto.randomUUID();
+    const merged = mergeSnapshots(
+      snapshot({
+        people: [person(id, 'Cole', '2026-11-01T08:00:00.000Z')],
+        catalogItems: [
+          catalogItem('a', id, 'Oats', '2026-11-29T09:00:00.000Z'),
+        ],
+      }),
+      snapshot({
+        people: [person(id, 'Cole', '2026-11-01T08:00:00.000Z')],
+        catalogItems: [
+          {
+            ...catalogItem('a', id, 'Oats', '2026-11-29T10:00:00.000Z'),
+            deletedAt: '2026-11-29T10:00:00.000Z',
+          },
+        ],
+      }),
+    );
+
+    expect(merged.catalogItems).toHaveLength(1);
+    expect(merged.catalogItems[0]?.deletedAt).toBe('2026-11-29T10:00:00.000Z');
   });
 });
