@@ -80,6 +80,39 @@ describe('IndexedDbStorageAdapter', () => {
     expect(meals.totals).toEqual({ calories: 120, protein: 1, carbs: 31 });
   });
 
+  it('moves a log entry to the day of its edited logged time', async () => {
+    const adapter = new IndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const entry = await adapter.createLogEntry(person.id, {
+      date: '2026-11-29',
+      loggedAt: '2026-11-29T12:00:00.000Z',
+      name: 'Banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+    });
+
+    await adapter.updateLogEntry(person.id, entry.id, {
+      name: 'Banana',
+      calories: 105,
+      protein: 1,
+      carbs: 27,
+      loggedAt: '2026-11-30T17:30:00.000Z',
+    });
+
+    const original = await adapter.getDailyMeals(person.id, '2026-11-29');
+    const moved = await adapter.getDailyMeals(person.id, '2026-11-30');
+
+    expect(original.entries).toEqual([]);
+    expect(moved.entries[0]).toMatchObject({
+      id: entry.id,
+      loggedDate: '2026-11-30',
+      loggedAt: '2026-11-30T17:30:00.000Z',
+    });
+  });
+
   it('updates, favorites, and deletes catalog items', async () => {
     const adapter = new IndexedDbStorageAdapter({
       databaseName: databaseName(),

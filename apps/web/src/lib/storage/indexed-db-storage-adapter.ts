@@ -23,6 +23,7 @@ import {
   type UpdateLogEntryInput,
   type UpdateTargetsInput,
 } from '@branz/contracts';
+import dayjs from 'dayjs';
 import {
   CATALOG_ITEMS_BY_PERSON_INDEX,
   CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
@@ -67,6 +68,14 @@ function parseDate(date: string): string {
   return parsed.data;
 }
 
+function toLoggedDate(loggedAt: string): string {
+  return dayjs(loggedAt).format('YYYY-MM-DD');
+}
+
+function combineDateAndTime(date: string, now: Date): string {
+  return dayjs(`${date}T${dayjs(now).format('HH:mm:ss')}`).toISOString();
+}
+
 function toPersonSummary(person: StoredPerson): PersonSummary {
   return {
     id: person.id,
@@ -83,6 +92,7 @@ function toLogEntry(entry: StoredLogEntry): LogEntry {
     id: entry.id,
     personId: entry.personId,
     loggedDate: entry.loggedDate,
+    loggedAt: entry.loggedAt ?? entry.createdAt,
     name: entry.name,
     calories: entry.calories,
     protein: entry.protein,
@@ -413,7 +423,12 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     const entries = logRecords
       .map((record) => storedLogEntrySchema.parse(record))
       .filter((entry) => entry.deletedAt === null)
-      .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+      .sort(
+        (left, right) =>
+          (left.loggedAt ?? left.createdAt).localeCompare(
+            right.loggedAt ?? right.createdAt,
+          ) || left.createdAt.localeCompare(right.createdAt),
+      )
       .map(toLogEntry);
 
     return {
@@ -431,7 +446,9 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     personId: string,
     input: CreateLogEntryInput,
   ): Promise<LogEntry> {
-    const loggedDate = parseDate(input.date);
+    const date = parseDate(input.date);
+    const loggedAt = input.loggedAt ?? combineDateAndTime(date, this.now());
+    const loggedDate = input.loggedAt ? toLoggedDate(input.loggedAt) : date;
     const database = await this.getDatabase();
     const { transaction, done } = startTransaction(
       database,
@@ -455,6 +472,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       id: this.createId(),
       personId,
       loggedDate,
+      loggedAt,
       name: input.name.trim(),
       calories: input.calories,
       protein: input.protein,
@@ -508,6 +526,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
     const catalogStore = transaction.objectStore(CATALOG_ITEMS_STORE);
     const entries: StoredLogEntry[] = [];
+    const loggedAt = combineDateAndTime(loggedDate, this.now());
 
     for (const item of items) {
       const timestamp = this.nextTimestamp();
@@ -515,6 +534,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
         id: this.createId(),
         personId,
         loggedDate,
+        loggedAt,
         name: item.name.trim(),
         calories: item.calories,
         protein: item.protein,
@@ -562,6 +582,12 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
       calories: input.calories,
       protein: input.protein,
       carbs: input.carbs,
+      ...(input.loggedAt
+        ? {
+            loggedAt: input.loggedAt,
+            loggedDate: toLoggedDate(input.loggedAt),
+          }
+        : {}),
       updatedAt: this.nextTimestamp(),
     };
 
@@ -840,6 +866,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
     const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
     const catalogStore = transaction.objectStore(CATALOG_ITEMS_STORE);
     const entries: StoredLogEntry[] = [];
+    const loggedAt = combineDateAndTime(loggedDate, this.now());
 
     for (const catalogItemId of input.catalogItemIds) {
       const timestamp = this.nextTimestamp();
@@ -861,6 +888,7 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
         id: this.createId(),
         personId,
         loggedDate,
+        loggedAt,
         name: item.name,
         calories: item.calories,
         protein: item.protein,

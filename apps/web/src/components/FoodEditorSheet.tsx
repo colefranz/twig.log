@@ -3,14 +3,18 @@
 import type { MacroTotals } from '@branz/contracts';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
+import dayjs from 'dayjs';
 import { useState, type SubmitEventHandler } from 'react';
 import { MacroEditor } from '@/components/MacroEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 
+const LOGGED_AT_FORMAT = 'YYYY-MM-DDTHH:mm';
+
 export interface FoodEditorValue extends MacroTotals {
   name: string;
+  loggedAt?: string;
 }
 
 interface FoodEditorSheetProps {
@@ -39,6 +43,10 @@ export function FoodEditorSheet({
   onSaveSecondary,
 }: FoodEditorSheetProps) {
   const [name, setName] = useState(item.name);
+  const initialLoggedAt = item.loggedAt
+    ? dayjs(item.loggedAt).format(LOGGED_AT_FORMAT)
+    : '';
+  const [loggedAt, setLoggedAt] = useState(initialLoggedAt);
   const { reason: aiDisabledReason } = useAiAvailability();
   const [macros, setMacros] = useState<MacroTotals>({
     calories: item.calories,
@@ -67,12 +75,19 @@ export function FoodEditorSheet({
 
   const isBusy = isSaving || isSavingSecondary || recalcMutation.isPending;
   const trimmedName = name.trim();
-  const value: FoodEditorValue = { name: trimmedName, ...macros };
+  const isLoggedAtValid = item.loggedAt === undefined || loggedAt !== '';
+  const loggedAtIso = loggedAt ? new Date(loggedAt).toISOString() : undefined;
+  const value: FoodEditorValue = {
+    name: trimmedName,
+    ...macros,
+    ...(loggedAtIso !== undefined ? { loggedAt: loggedAtIso } : {}),
+  };
   const isDirty =
     trimmedName !== item.name ||
     macros.calories !== item.calories ||
     macros.protein !== item.protein ||
-    macros.carbs !== item.carbs;
+    macros.carbs !== item.carbs ||
+    loggedAt !== initialLoggedAt;
 
   const handleRecalculate = () => {
     if (!trimmedName || recalcMutation.isPending) return;
@@ -81,7 +96,7 @@ export function FoodEditorSheet({
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
-    if (!isDirty || !trimmedName || isBusy) return;
+    if (!isDirty || !trimmedName || !isLoggedAtValid || isBusy) return;
     onSave(value);
   };
 
@@ -97,7 +112,7 @@ export function FoodEditorSheet({
             <Button
               variant="outlined"
               size="small"
-              disabled={!trimmedName || isBusy}
+              disabled={!trimmedName || !isLoggedAtValid || isBusy}
               onClick={() => onSaveSecondary(value)}
             >
               {isSavingSecondary ? 'Saving...' : secondaryLabel}
@@ -107,7 +122,7 @@ export function FoodEditorSheet({
             type="submit"
             variant="contained"
             size="small"
-            disabled={!isDirty || !trimmedName || isBusy}
+            disabled={!isDirty || !trimmedName || !isLoggedAtValid || isBusy}
           >
             {isSaving ? 'Saving...' : 'Save'}
           </Button>
@@ -123,6 +138,17 @@ export function FoodEditorSheet({
           onChange={(event) => setName(event.target.value)}
           disabled={isBusy}
         />
+        {item.loggedAt !== undefined && (
+          <TextField
+            fullWidth
+            type="datetime-local"
+            label="Logged at"
+            value={loggedAt}
+            onChange={(event) => setLoggedAt(event.target.value)}
+            disabled={isBusy}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+        )}
         <MacroEditor
           withScale
           macros={macros}

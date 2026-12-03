@@ -23,6 +23,7 @@ export const logEntrySchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   loggedDate: dateParamSchema,
+  loggedAt: z.iso.datetime(),
   name: z.string(),
   calories: z.number().int(),
   protein: z.number().int(),
@@ -31,11 +32,14 @@ export const logEntrySchema = z.object({
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 
-export const updateLogEntrySchema = macroEntrySchema;
+export const updateLogEntrySchema = macroEntrySchema.extend({
+  loggedAt: z.iso.datetime().optional(),
+});
 export type UpdateLogEntryInput = z.infer<typeof updateLogEntrySchema>;
 
 export const createLogEntrySchema = macroEntrySchema.extend({
   date: dateParamSchema,
+  loggedAt: z.iso.datetime().optional(),
 });
 export type CreateLogEntryInput = z.infer<typeof createLogEntrySchema>;
 
@@ -200,6 +204,7 @@ export const mealSuggestionRequestSchema = z.object({
 export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequestSchema>;
 
 export const storedLogEntrySchema = logEntrySchema.extend({
+  loggedAt: z.iso.datetime().optional(),
   updatedAt: z.string(),
   deletedAt: z.string().nullable().default(null),
 });

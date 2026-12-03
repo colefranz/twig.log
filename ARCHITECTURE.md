@@ -6,7 +6,7 @@
 - **Optional Cloud Backup:** Opt-in Google Drive `appDataFolder` snapshot sync, run only on an explicit **Sync now**, that unions local and remote copies per record (`id` + newest `updatedAt`) before writing. Deletions are retained as `deletedAt` tombstones so a merge cannot resurrect them. The Drive backend is selected by `NEXT_PUBLIC_DRIVE_SYNC_MODE` (defaulting to the local mock in development and Google Drive otherwise).
 - **Static GitHub Pages Deployment:** The web app exports to `apps/web/out`, deploys via GitHub Actions, and supports a configurable `basePath` plus static `404.html`.
 - **Installable Offline PWA:** Web manifest, app icons, service-worker app-shell precache, offline banner, and logging old entries without a network connection.
-- **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries, and track progress against macro targets.
+- **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries grouped by logged hour, edit an entry's logged date and time, and track progress against macro targets. Entries store `loggedAt`; records without it fall back to `createdAt`.
 - **Plain-Text Agent Logging:** Natural language input parsed into structured log entries.
 - **Multimodal Food Logging:** Photo logging via camera capture or upload, with client-side compression.
 - **Daily Meal Suggestions:** On-demand agent recommendations based on the day's intake and remaining macros, presented in a shared responsive sheet.
