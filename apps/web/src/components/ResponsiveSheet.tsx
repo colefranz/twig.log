@@ -29,9 +29,10 @@ interface ResponsiveSheetProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
-  /** Swaps the body for skeleton placeholders so the sheet can open instantly. */
+  /** Swaps the body for a placeholder so the sheet can open instantly. */
   loading?: boolean;
-  skeletonLines?: number;
+  /** Placeholder shown while loading. Defaults to generic text lines. */
+  skeleton?: ReactNode;
   /** Optional sticky footer, e.g. a single action button. */
   actions?: ReactNode;
   /** Wraps the body and footer in a form. */
@@ -51,7 +52,7 @@ export function ResponsiveSheet({
   title,
   subtitle,
   loading = false,
-  skeletonLines = 3,
+  skeleton = <SheetSkeleton lines={4} />,
   actions,
   onSubmit,
   maxWidth = 'sm',
@@ -100,7 +101,7 @@ export function ResponsiveSheet({
           px: 4,
         }}
       >
-        {loading ? <SheetSkeleton lines={skeletonLines} /> : children}
+        {loading ? skeleton : children}
       </Box>
 
       {actions && (

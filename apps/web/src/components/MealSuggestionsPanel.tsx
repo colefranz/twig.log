@@ -2,10 +2,18 @@
 
 import type { MealSuggestion } from '@branz/contracts';
 import {
+  AddCircleOutlined as AddCircleOutlinedIcon,
   AutoAwesome as AutoAwesomeIcon,
   Refresh as RefreshIcon,
 } from '@mui/icons-material';
-import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Paper,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useState } from 'react';
 import { MacroValues } from '@/components/MacroValues';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
@@ -19,6 +27,7 @@ interface MealSuggestionsPanelProps {
   /** Set while no date is selected. */
   disabled?: boolean;
   onSuggest: () => void;
+  onAddToPlan: (suggestion: MealSuggestion) => Promise<unknown>;
 }
 
 export function MealSuggestionsPanel({
@@ -28,13 +37,33 @@ export function MealSuggestionsPanel({
   error,
   disabled = false,
   onSuggest,
+  onAddToPlan,
 }: MealSuggestionsPanelProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [addingName, setAddingName] = useState<string | null>(null);
+  const [addedNames, setAddedNames] = useState<string[]>([]);
   const aiEnabled = aiDisabledReason === null;
+
+  const refreshSuggestions = () => {
+    setAddedNames([]);
+    onSuggest();
+  };
 
   const handleOpen = () => {
     setIsOpen(true);
-    onSuggest();
+    refreshSuggestions();
+  };
+
+  const handleAddToPlan = async (suggestion: MealSuggestion) => {
+    setAddingName(suggestion.name);
+    try {
+      await onAddToPlan(suggestion);
+      setAddedNames((names) => [...names, suggestion.name]);
+    } catch {
+      // The tracker surfaces plan errors.
+    } finally {
+      setAddingName(null);
+    }
   };
 
   return (
@@ -65,10 +94,10 @@ export function MealSuggestionsPanel({
         title="What else should I eat today?"
         subtitle="Ideas to help hit your targets."
         loading={isPending}
-        skeletonLines={5}
+        skeleton={<MealSuggestionSkeleton count={4} />}
         actions={
           !isPending && !error && aiEnabled ? (
-            <Button onClick={onSuggest} startIcon={<RefreshIcon />}>
+            <Button onClick={refreshSuggestions} startIcon={<RefreshIcon />}>
               Regenerate
             </Button>
           ) : undefined
@@ -78,7 +107,7 @@ export function MealSuggestionsPanel({
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" onClick={onSuggest}>
+              <Button color="inherit" size="small" onClick={refreshSuggestions}>
                 Retry
               </Button>
             }
@@ -91,29 +120,81 @@ export function MealSuggestionsPanel({
           </Typography>
         ) : (
           <Stack spacing={1.5}>
-            {suggestions.map((item) => (
-              <Paper key={item.name} variant="outlined" sx={{ p: 1.5 }}>
-                <Stack spacing={0.25}>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {item.name}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    <MacroValues
-                      compact
-                      calories={item.calories}
-                      protein={item.protein}
-                      carbs={item.carbs}
-                    />
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {item.description}
-                  </Typography>
-                </Stack>
-              </Paper>
-            ))}
+            {suggestions.map((item) => {
+              const isAdded = addedNames.includes(item.name);
+              const isAdding = addingName === item.name;
+              return (
+                <Paper key={item.name} variant="outlined" sx={{ p: 1.5 }}>
+                  <Stack spacing={1}>
+                    <Stack
+                      direction="row"
+                      sx={{
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{ fontWeight: 600, flexGrow: 1, minWidth: 0 }}
+                      >
+                        {item.name}
+                      </Typography>
+                      <Button
+                        size="small"
+                        color="info"
+                        startIcon={<AddCircleOutlinedIcon />}
+                        disabled={isAdded || isAdding}
+                        onClick={() => void handleAddToPlan(item)}
+                        sx={{ flexShrink: 0, minWidth: 0, px: 1, py: 0.25 }}
+                      >
+                        Add
+                      </Button>
+                    </Stack>
+                    <Typography variant="caption" color="text.secondary">
+                      <MacroValues
+                        compact
+                        calories={item.calories}
+                        protein={item.protein}
+                        carbs={item.carbs}
+                      />
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {item.description}
+                    </Typography>
+                  </Stack>
+                </Paper>
+              );
+            })}
           </Stack>
         )}
       </ResponsiveSheet>
     </>
+  );
+}
+
+function MealSuggestionSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <Stack spacing={1.5} aria-busy aria-label="Loading">
+      {Array.from({ length: count }, (_, index) => (
+        <Paper key={index} variant="outlined" sx={{ p: 1.5 }}>
+          <Stack spacing={1}>
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 1,
+              }}
+            >
+              <Skeleton variant="text" sx={{ flexGrow: 1, minWidth: 0 }} />
+              <Skeleton variant="rounded" width={72} height={30} />
+            </Stack>
+            <Skeleton variant="text" width="45%" />
+            <Skeleton variant="text" width="95%" />
+          </Stack>
+        </Paper>
+      ))}
+    </Stack>
   );
 }

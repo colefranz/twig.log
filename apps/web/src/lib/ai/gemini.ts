@@ -207,7 +207,7 @@ async function suggestMeals(
       `Remaining macro budget: ${input.remaining.calories} kcal, ${input.remaining.protein}g protein, ${input.remaining.carbs}g carbs.`,
     ].join('\n\n'),
     systemInstruction: [
-      'You are a meal planning assistant suggesting 5 practical meals or snacks to finish the day.',
+      'You are a meal planning assistant suggesting 4 practical meals or snacks to finish the day.',
       '- Tailor suggestions to the remaining calorie, protein, and carb budget.',
       '- Ensure adequate variety, and avoid repeating the same ingredients across meals.',
       '- The goal is ideas within/around budget.',

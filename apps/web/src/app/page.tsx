@@ -24,7 +24,12 @@ import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
-import type { CatalogItem, ImageAttachment, LogEntry } from '@branz/contracts';
+import type {
+  CatalogItem,
+  ImageAttachment,
+  LogEntry,
+  MealSuggestion,
+} from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
 const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
@@ -148,6 +153,26 @@ export default function TrackerPage() {
     onSuccess: invalidateLogData,
   });
 
+  const addSuggestionToPlanMutation = useMutation({
+    mutationFn: (suggestion: MealSuggestion) => {
+      if (!person) throw new Error('No active user');
+      return storage.createLogEntries(
+        person.id,
+        selectedDate,
+        [
+          {
+            name: suggestion.name,
+            calories: suggestion.calories,
+            protein: suggestion.protein,
+            carbs: suggestion.carbs,
+          },
+        ],
+        'planned',
+      );
+    },
+    onSuccess: invalidateLogData,
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => {
       if (!person) throw new Error('No active user');
@@ -236,6 +261,7 @@ export default function TrackerPage() {
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
     markEatenMutation.error?.message ??
+    addSuggestionToPlanMutation.error?.message ??
     deleteMutation.error?.message;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -298,6 +324,18 @@ export default function TrackerPage() {
               onEdit={startEditing}
               onDelete={(id) => deleteMutation.mutate(id)}
             />
+
+            <MealSuggestionsPanel
+              suggestions={suggestMutation.data?.suggestions ?? []}
+              isPending={suggestMutation.isPending}
+              aiDisabledReason={aiDisabledReason}
+              error={suggestMutation.error?.message}
+              disabled={!selectedDate}
+              onSuggest={() => suggestMutation.mutate()}
+              onAddToPlan={(suggestion) =>
+                addSuggestionToPlanMutation.mutateAsync(suggestion)
+              }
+            />
             <DailyMealLog
               entries={mealsQuery.data.entries}
               deletingId={
@@ -308,15 +346,6 @@ export default function TrackerPage() {
             />
           </>
         ) : null}
-
-        <MealSuggestionsPanel
-          suggestions={suggestMutation.data?.suggestions ?? []}
-          isPending={suggestMutation.isPending}
-          aiDisabledReason={aiDisabledReason}
-          error={suggestMutation.error?.message}
-          disabled={!selectedDate}
-          onSuggest={() => suggestMutation.mutate()}
-        />
       </Stack>
 
       {editingEntry && (
