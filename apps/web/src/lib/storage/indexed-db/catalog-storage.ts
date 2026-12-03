@@ -184,6 +184,7 @@ export function createCatalogStorage(
 
     quickLogCatalogItems(personId, input) {
       const loggedDate = parseDate(input.date);
+      const status = input.status ?? 'eaten';
 
       return database.write(
         [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
@@ -214,19 +215,22 @@ export function createCatalogStorage(
               calories: item.calories,
               protein: item.protein,
               carbs: item.carbs,
+              status,
               timestamp,
             });
 
             entries.push(entry);
             await requestToPromise(logStore.add(entry));
-            await requestToPromise(
-              catalogStore.put({
-                ...item,
-                logCount: item.logCount + 1,
-                lastLoggedAt: timestamp,
-                updatedAt: timestamp,
-              }),
-            );
+            if (status === 'eaten') {
+              await requestToPromise(
+                catalogStore.put({
+                  ...item,
+                  logCount: item.logCount + 1,
+                  lastLoggedAt: timestamp,
+                  updatedAt: timestamp,
+                }),
+              );
+            }
           }
 
           return entries.map(toLogEntry);

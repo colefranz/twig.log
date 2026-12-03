@@ -19,6 +19,9 @@ export const macroEntrySchema = z.object({
 });
 export type MacroEntryInput = z.infer<typeof macroEntrySchema>;
 
+export const logEntryStatusSchema = z.enum(['eaten', 'planned']);
+export type LogEntryStatus = z.infer<typeof logEntryStatusSchema>;
+
 export const logEntrySchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
@@ -28,24 +31,29 @@ export const logEntrySchema = z.object({
   calories: z.number().int(),
   protein: z.number().int(),
   carbs: z.number().int(),
+  status: logEntryStatusSchema.default('eaten'),
   createdAt: z.string(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 
 export const updateLogEntrySchema = macroEntrySchema.extend({
   loggedAt: z.iso.datetime().optional(),
+  status: logEntryStatusSchema.optional(),
 });
 export type UpdateLogEntryInput = z.infer<typeof updateLogEntrySchema>;
 
 export const createLogEntrySchema = macroEntrySchema.extend({
   date: dateParamSchema,
   loggedAt: z.iso.datetime().optional(),
+  status: logEntryStatusSchema.optional(),
 });
 export type CreateLogEntryInput = z.infer<typeof createLogEntrySchema>;
 
 export const dailyMealsResponseSchema = z.object({
   entries: z.array(logEntrySchema),
+  plannedEntries: z.array(logEntrySchema),
   totals: macroTotalsSchema,
+  plannedTotals: macroTotalsSchema,
   targets: macroTotalsSchema,
 });
 export type DailyMealsResponse = z.infer<typeof dailyMealsResponseSchema>;
@@ -165,6 +173,7 @@ export type CreateCatalogItemInput = z.infer<typeof createCatalogItemSchema>;
 export const quickLogCatalogItemsSchema = z.object({
   catalogItemIds: z.array(z.string().uuid()).min(1),
   date: dateParamSchema,
+  status: logEntryStatusSchema.optional(),
 });
 export type QuickLogCatalogItemsInput = z.infer<
   typeof quickLogCatalogItemsSchema
@@ -180,6 +189,7 @@ export const mealParseRequestSchema = z
     rawText: z.string().trim().max(2000).optional().default(''),
     images: z.array(imageAttachmentSchema).max(5).optional().default([]),
     attachedFoods: z.array(macroEntrySchema).max(5).optional().default([]),
+    isPlanned: z.boolean().optional(),
   })
   .refine(
     (v) =>

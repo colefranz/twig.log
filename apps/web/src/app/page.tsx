@@ -3,7 +3,7 @@
 import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import {
@@ -13,8 +13,10 @@ import {
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { MacroSummaryCard } from '@/components/MacroSummaryCard';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
+import { PlannedItemsSection } from '@/components/PlannedItemsSection';
 import {
   QuickLogInput,
+  type QuickLogInputHandle,
   type QuickLogSubmission,
 } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
@@ -41,6 +43,8 @@ export default function TrackerPage() {
     string | null
   >(null);
   const [editingEntry, setEditingEntry] = useState<LogEntry | null>(null);
+  const [isPlanning, setIsPlanning] = useState(false);
+  const composerRef = useRef<QuickLogInputHandle>(null);
   const selectedDate = selectedDateOverride ?? today;
   const personId = person?.id;
   const queryClient = useQueryClient();
@@ -89,15 +93,18 @@ export default function TrackerPage() {
       rawText,
       images,
       attachedFoods,
+      isPlanned,
     }: {
       rawText: string;
       images: ImageAttachment[];
       attachedFoods: CatalogItem[];
+      isPlanned: boolean;
     }) => {
       if (!person) throw new Error('No active user');
       const items = await gemini.parseMeals({
         rawText,
         images,
+        isPlanned,
         attachedFoods: attachedFoods.map((item) => ({
           name: item.name,
           calories: item.calories,
@@ -105,18 +112,38 @@ export default function TrackerPage() {
           carbs: item.carbs,
         })),
       });
-      return storage.createLogEntries(person.id, selectedDate, items);
+      return storage.createLogEntries(
+        person.id,
+        selectedDate,
+        items,
+        isPlanned ? 'planned' : 'eaten',
+      );
     },
     onSuccess: invalidateLogData,
   });
 
   const quickLogMutation = useMutation({
-    mutationFn: (catalogItemIds: string[]) => {
+    mutationFn: ({
+      catalogItemIds,
+      isPlanned,
+    }: {
+      catalogItemIds: string[];
+      isPlanned: boolean;
+    }) => {
       if (!person) throw new Error('No active user');
       return storage.quickLogCatalogItems(person.id, {
         catalogItemIds,
         date: selectedDate,
+        status: isPlanned ? 'planned' : 'eaten',
       });
+    },
+    onSuccess: invalidateLogData,
+  });
+
+  const markEatenMutation = useMutation({
+    mutationFn: (id: string) => {
+      if (!person) throw new Error('No active user');
+      return storage.markLogEntryEaten(person.id, id);
     },
     onSuccess: invalidateLogData,
   });
@@ -181,18 +208,34 @@ export default function TrackerPage() {
     images,
     attachedFoods,
     isCatalogOnly,
+    isPlanning: submittedInPlanningMode,
   }: QuickLogSubmission) => {
     if (isCatalogOnly) {
-      await quickLogMutation.mutateAsync(attachedFoods.map((item) => item.id));
+      await quickLogMutation.mutateAsync({
+        catalogItemIds: attachedFoods.map((item) => item.id),
+        isPlanned: submittedInPlanningMode,
+      });
       return;
     }
-    await parseMutation.mutateAsync({ rawText, images, attachedFoods });
+    await parseMutation.mutateAsync({
+      rawText,
+      images,
+      attachedFoods,
+      isPlanned: submittedInPlanningMode,
+    });
+  };
+
+  const startEditing = (entry: LogEntry) => {
+    updateEntryMutation.reset();
+    logAsNewMutation.reset();
+    setEditingEntry(entry);
   };
 
   const errorMessage =
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
+    markEatenMutation.error?.message ??
     deleteMutation.error?.message;
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -210,6 +253,7 @@ export default function TrackerPage() {
         {aiDisabledReason === 'missing-key' && <GeminiSetupNotice />}
 
         <QuickLogInput
+          ref={composerRef}
           catalogItems={catalogQuery.data ?? []}
           quickAddItems={chipsQuery.data ?? []}
           aiDisabledReason={aiDisabledReason}
@@ -218,6 +262,8 @@ export default function TrackerPage() {
             quickLogMutation.isPending ||
             !selectedDate
           }
+          isPlanning={isPlanning}
+          onPlanningChange={setIsPlanning}
           onSubmit={handleSubmit}
         />
 
@@ -231,18 +277,33 @@ export default function TrackerPage() {
           <>
             <MacroSummaryCard
               totals={mealsQuery.data.totals}
+              plannedTotals={mealsQuery.data.plannedTotals}
               targets={mealsQuery.data.targets}
+            />
+            <PlannedItemsSection
+              entries={mealsQuery.data.plannedEntries}
+              markingId={
+                markEatenMutation.isPending
+                  ? markEatenMutation.variables
+                  : undefined
+              }
+              deletingId={
+                deleteMutation.isPending ? deleteMutation.variables : undefined
+              }
+              onStartPlanning={() => {
+                setIsPlanning(true);
+                composerRef.current?.focus();
+              }}
+              onMarkEaten={(id) => markEatenMutation.mutate(id)}
+              onEdit={startEditing}
+              onDelete={(id) => deleteMutation.mutate(id)}
             />
             <DailyMealLog
               entries={mealsQuery.data.entries}
               deletingId={
                 deleteMutation.isPending ? deleteMutation.variables : undefined
               }
-              onEdit={(entry) => {
-                updateEntryMutation.reset();
-                logAsNewMutation.reset();
-                setEditingEntry(entry);
-              }}
+              onEdit={startEditing}
               onDelete={(id) => deleteMutation.mutate(id)}
             />
           </>

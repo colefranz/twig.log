@@ -153,6 +153,9 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
     ),
     systemInstruction: [
       'You are a nutrition tracking assistant.',
+      input.isPlanned
+        ? 'The user is planning or preparing this food for later, not eating it now. Parse it into the meals they intend to eat, using planned portion sizes.'
+        : 'The user is logging food they have already eaten.',
       'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
       'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
       'Foods selected from the catalog are already-known entries with exact macros: include every one of them as an item, keeping the stated macros unless the user notes change the portion or composition (e.g. "had half of this" halves the macros; "no mayo" removes it). Do not drop a selected food.',

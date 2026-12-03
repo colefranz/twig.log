@@ -39,9 +39,11 @@ export function createLogEntriesStorage(
               .index(LOG_ENTRIES_BY_PERSON_DATE_INDEX)
               .getAll([personId, loggedDate]),
           );
-          const entries = logRecords
+          const records = logRecords
             .map((record) => storedLogEntrySchema.parse(record))
-            .filter((entry) => entry.deletedAt === null)
+            .filter((entry) => entry.deletedAt === null);
+          const entries = records
+            .filter((entry) => entry.status === 'eaten')
             .sort(
               (left, right) =>
                 (left.loggedAt ?? left.createdAt).localeCompare(
@@ -49,10 +51,18 @@ export function createLogEntriesStorage(
                 ) || left.createdAt.localeCompare(right.createdAt),
             )
             .map(toLogEntry);
+          const plannedEntries = records
+            .filter((entry) => entry.status === 'planned')
+            .sort((left, right) =>
+              left.createdAt.localeCompare(right.createdAt),
+            )
+            .map(toLogEntry);
 
           return {
             entries,
+            plannedEntries,
             totals: sumTotals(entries),
+            plannedTotals: sumTotals(plannedEntries),
             targets: {
               calories: person.targetCalories,
               protein: person.targetProtein,
@@ -68,6 +78,7 @@ export function createLogEntriesStorage(
       const loggedAt =
         input.loggedAt ?? combineDateAndTime(date, database.now());
       const loggedDate = input.loggedAt ? toLoggedDate(input.loggedAt) : date;
+      const status = input.status ?? 'eaten';
 
       return database.write(
         [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
@@ -87,59 +98,70 @@ export function createLogEntriesStorage(
             calories: input.calories,
             protein: input.protein,
             carbs: input.carbs,
+            status,
             timestamp,
           });
 
           await requestToPromise(
             transaction.objectStore(LOG_ENTRIES_STORE).add(entry),
           );
-          await recordLoggedFood(
-            database,
-            transaction.objectStore(CATALOG_ITEMS_STORE),
-            personId,
-            input,
-            timestamp,
-          );
+          if (status === 'eaten') {
+            await recordLoggedFood(
+              database,
+              transaction.objectStore(CATALOG_ITEMS_STORE),
+              personId,
+              input,
+              timestamp,
+            );
+          }
           return toLogEntry(entry);
         },
       );
     },
 
-    createLogEntries(personId, date, items) {
+    createLogEntries(personId, date, items, status = 'eaten') {
       const loggedDate = parseDate(date);
       if (items.length === 0) {
         return Promise.resolve([]);
       }
 
-      return database.write(
-        [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
-        async (transaction) => {
-          await requireActivePerson(
-            transaction.objectStore(PEOPLE_STORE),
+      const stores =
+        status === 'eaten'
+          ? [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE]
+          : [PEOPLE_STORE, LOG_ENTRIES_STORE];
+
+      return database.write(stores, async (transaction) => {
+        await requireActivePerson(
+          transaction.objectStore(PEOPLE_STORE),
+          personId,
+        );
+
+        const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
+        const catalogStore =
+          status === 'eaten'
+            ? transaction.objectStore(CATALOG_ITEMS_STORE)
+            : null;
+        const entries: StoredLogEntry[] = [];
+        const loggedAt = combineDateAndTime(loggedDate, database.now());
+
+        for (const item of items) {
+          const timestamp = database.nextTimestamp();
+          const entry = createStoredLogEntry({
+            id: database.createId(),
             personId,
-          );
+            loggedDate,
+            loggedAt,
+            name: item.name,
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            status,
+            timestamp,
+          });
 
-          const logStore = transaction.objectStore(LOG_ENTRIES_STORE);
-          const catalogStore = transaction.objectStore(CATALOG_ITEMS_STORE);
-          const entries: StoredLogEntry[] = [];
-          const loggedAt = combineDateAndTime(loggedDate, database.now());
-
-          for (const item of items) {
-            const timestamp = database.nextTimestamp();
-            const entry = createStoredLogEntry({
-              id: database.createId(),
-              personId,
-              loggedDate,
-              loggedAt,
-              name: item.name,
-              calories: item.calories,
-              protein: item.protein,
-              carbs: item.carbs,
-              timestamp,
-            });
-
-            entries.push(entry);
-            await requestToPromise(logStore.add(entry));
+          entries.push(entry);
+          await requestToPromise(logStore.add(entry));
+          if (catalogStore) {
             await recordLoggedFood(
               database,
               catalogStore,
@@ -148,38 +170,92 @@ export function createLogEntriesStorage(
               timestamp,
             );
           }
+        }
 
-          return entries.map(toLogEntry);
+        return entries.map(toLogEntry);
+      });
+    },
+
+    updateLogEntry(personId, id, input) {
+      return database.write(
+        [LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+        async (transaction) => {
+          const store = transaction.objectStore(LOG_ENTRIES_STORE);
+          const entry = await requireLogEntry(store, id);
+          if (entry.personId !== personId || entry.deletedAt !== null) {
+            throw new Error('Log entry not found');
+          }
+
+          const timestamp = database.nextTimestamp();
+          const status = input.status ?? entry.status;
+          const becomingEaten =
+            entry.status === 'planned' && status === 'eaten';
+          const loggedAt =
+            input.loggedAt ??
+            (becomingEaten ? database.now().toISOString() : entry.loggedAt);
+
+          const updated: StoredLogEntry = {
+            ...entry,
+            name: input.name.trim(),
+            calories: input.calories,
+            protein: input.protein,
+            carbs: input.carbs,
+            status,
+            ...(loggedAt
+              ? { loggedAt, loggedDate: toLoggedDate(loggedAt) }
+              : {}),
+            updatedAt: timestamp,
+          };
+
+          await requestToPromise(store.put(updated));
+          if (becomingEaten) {
+            await recordLoggedFood(
+              database,
+              transaction.objectStore(CATALOG_ITEMS_STORE),
+              personId,
+              updated,
+              timestamp,
+            );
+          }
+          return toLogEntry(updated);
         },
       );
     },
 
-    updateLogEntry(personId, id, input) {
-      return database.write([LOG_ENTRIES_STORE], async (transaction) => {
-        const store = transaction.objectStore(LOG_ENTRIES_STORE);
-        const entry = await requireLogEntry(store, id);
-        if (entry.personId !== personId || entry.deletedAt !== null) {
-          throw new Error('Log entry not found');
-        }
+    markLogEntryEaten(personId, id) {
+      return database.write(
+        [LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+        async (transaction) => {
+          const store = transaction.objectStore(LOG_ENTRIES_STORE);
+          const entry = await requireLogEntry(store, id);
+          if (entry.personId !== personId || entry.deletedAt !== null) {
+            throw new Error('Log entry not found');
+          }
+          if (entry.status === 'eaten') {
+            return toLogEntry(entry);
+          }
 
-        const updated: StoredLogEntry = {
-          ...entry,
-          name: input.name.trim(),
-          calories: input.calories,
-          protein: input.protein,
-          carbs: input.carbs,
-          ...(input.loggedAt
-            ? {
-                loggedAt: input.loggedAt,
-                loggedDate: toLoggedDate(input.loggedAt),
-              }
-            : {}),
-          updatedAt: database.nextTimestamp(),
-        };
+          const timestamp = database.nextTimestamp();
+          const loggedAt = database.now().toISOString();
+          const updated: StoredLogEntry = {
+            ...entry,
+            status: 'eaten',
+            loggedAt,
+            loggedDate: toLoggedDate(loggedAt),
+            updatedAt: timestamp,
+          };
 
-        await requestToPromise(store.put(updated));
-        return toLogEntry(updated);
-      });
+          await requestToPromise(store.put(updated));
+          await recordLoggedFood(
+            database,
+            transaction.objectStore(CATALOG_ITEMS_STORE),
+            personId,
+            updated,
+            timestamp,
+          );
+          return toLogEntry(updated);
+        },
+      );
     },
 
     deleteLogEntry(personId, id) {

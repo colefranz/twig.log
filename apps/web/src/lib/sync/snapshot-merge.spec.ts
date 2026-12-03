@@ -36,6 +36,7 @@ function entry(
     calories: 400,
     protein: 30,
     carbs: 40,
+    status: 'eaten',
     createdAt: '2026-11-29T08:00:00.000Z',
     updatedAt,
     deletedAt: null,

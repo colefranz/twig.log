@@ -80,6 +80,46 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(meals.totals).toEqual({ calories: 120, protein: 1, carbs: 31 });
   });
 
+  it('keeps planned entries separate until they are marked eaten', async () => {
+    const now = new Date('2026-11-29T18:00:00.000Z');
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+      now: () => now,
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const [planned] = await adapter.createLogEntries(
+      person.id,
+      '2026-11-29',
+      [{ name: 'Packed lunch', calories: 550, protein: 35, carbs: 60 }],
+      'planned',
+    );
+
+    const before = await adapter.getDailyMeals(person.id, '2026-11-29');
+    expect(before.entries).toEqual([]);
+    expect(before.totals).toEqual({ calories: 0, protein: 0, carbs: 0 });
+    expect(before.plannedEntries).toHaveLength(1);
+    expect(before.plannedTotals).toEqual({
+      calories: 550,
+      protein: 35,
+      carbs: 60,
+    });
+    expect(await adapter.listCatalogItems(person.id)).toEqual([]);
+
+    await adapter.markLogEntryEaten(person.id, planned.id);
+
+    const after = await adapter.getDailyMeals(person.id, '2026-11-29');
+    expect(after.plannedEntries).toEqual([]);
+    expect(after.entries[0]).toMatchObject({
+      id: planned.id,
+      status: 'eaten',
+      name: 'Packed lunch',
+    });
+    expect(after.totals).toEqual({ calories: 550, protein: 35, carbs: 60 });
+    expect(await adapter.listCatalogItems(person.id)).toEqual([
+      expect.objectContaining({ name: 'Packed lunch', logCount: 1 }),
+    ]);
+  });
+
   it('moves a log entry to the day of its edited logged time', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

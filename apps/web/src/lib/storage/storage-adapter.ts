@@ -5,6 +5,7 @@ import type {
   CreatePersonInput,
   DailyMealsResponse,
   LogEntry,
+  LogEntryStatus,
   MacroEntryInput,
   PersonSummary,
   QuickLogCatalogItemsInput,
@@ -39,12 +40,14 @@ export interface LogEntriesStorage {
     personId: string,
     date: string,
     items: MacroEntryInput[],
+    status?: LogEntryStatus,
   ): Promise<LogEntry[]>;
   updateLogEntry(
     personId: string,
     id: string,
     input: UpdateLogEntryInput,
   ): Promise<LogEntry>;
+  markLogEntryEaten(personId: string, id: string): Promise<LogEntry>;
   deleteLogEntry(personId: string, id: string): Promise<void>;
 }
 

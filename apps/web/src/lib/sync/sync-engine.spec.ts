@@ -261,6 +261,7 @@ describe('SyncEngine', () => {
             calories: 105,
             protein: 1,
             carbs: 27,
+            status: 'eaten',
             createdAt: '2026-11-30T02:04:33.923Z',
             updatedAt: '2026-11-30T02:04:33.923Z',
             deletedAt: null,

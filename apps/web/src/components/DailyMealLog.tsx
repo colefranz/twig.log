@@ -44,61 +44,60 @@ export function DailyMealLog({
   onEdit,
   onDelete,
 }: DailyMealLogProps) {
-  if (entries.length === 0) {
-    return (
-      <Paper sx={{ p: 3, textAlign: 'center' }}>
-        <Typography variant="body2" color="text.secondary">
-          No meals logged for this day yet.
-        </Typography>
-      </Paper>
-    );
-  }
-
   return (
-    <Stack spacing={2}>
-      {groupByHour(entries).map((group) => (
-        <Stack key={group.entries[0]?.id} spacing={1}>
-          <Typography variant="subtitle2" color="text.secondary">
-            {group.label}
+    <Stack spacing={1.5}>
+      <Typography variant="subtitle1">Eaten Today</Typography>
+      {entries.length === 0 ? (
+        <Paper sx={{ p: 3, textAlign: 'center' }}>
+          <Typography variant="body2" color="text.secondary">
+            No meals logged for this day yet.
           </Typography>
-          {group.entries.map((entry) => (
-            <Paper key={entry.id}>
-              <NutritionItemRow
-                title={entry.name}
-                subtitle={
-                  <MacroValues
-                    calories={entry.calories}
-                    protein={entry.protein}
-                    carbs={entry.carbs}
-                  />
-                }
-                truncateTitle
-                actions={
-                  <>
-                    <IconButton
-                      size="small"
-                      aria-label={`Edit ${entry.name}`}
-                      disabled={deletingId === entry.id}
-                      onClick={() => onEdit(entry)}
-                    >
-                      <EditOutlineIcon />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      aria-label={`Delete ${entry.name}`}
-                      disabled={deletingId === entry.id}
-                      onClick={() => onDelete(entry.id)}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  </>
-                }
-              />
-            </Paper>
-          ))}
-        </Stack>
-      ))}
+        </Paper>
+      ) : (
+        groupByHour(entries).map((group) => (
+          <Stack key={group.entries[0]?.id} spacing={1}>
+            <Typography variant="subtitle2" color="text.secondary">
+              {group.label}
+            </Typography>
+            {group.entries.map((entry) => (
+              <Paper key={entry.id}>
+                <NutritionItemRow
+                  title={entry.name}
+                  subtitle={
+                    <MacroValues
+                      calories={entry.calories}
+                      protein={entry.protein}
+                      carbs={entry.carbs}
+                    />
+                  }
+                  truncateTitle
+                  actions={
+                    <>
+                      <IconButton
+                        size="small"
+                        aria-label={`Edit ${entry.name}`}
+                        disabled={deletingId === entry.id}
+                        onClick={() => onEdit(entry)}
+                      >
+                        <EditOutlineIcon />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        edge="end"
+                        aria-label={`Delete ${entry.name}`}
+                        disabled={deletingId === entry.id}
+                        onClick={() => onDelete(entry.id)}
+                      >
+                        <DeleteOutlineIcon />
+                      </IconButton>
+                    </>
+                  }
+                />
+              </Paper>
+            ))}
+          </Stack>
+        ))
+      )}
     </Stack>
   );
 }

@@ -5,6 +5,7 @@ import type {
   CreatePersonInput,
   DailyMealsResponse,
   LogEntry,
+  LogEntryStatus,
   MacroEntryInput,
   PersonSummary,
   QuickLogCatalogItemsInput,
@@ -81,8 +82,14 @@ export class TrackedStorageAdapter implements StorageAdapter {
     personId: string,
     date: string,
     items: MacroEntryInput[],
+    status?: LogEntryStatus,
   ): Promise<LogEntry[]> {
-    const entries = await this.delegate.createLogEntries(personId, date, items);
+    const entries = await this.delegate.createLogEntries(
+      personId,
+      date,
+      items,
+      status,
+    );
     this.onWrite();
     return entries;
   }
@@ -93,6 +100,12 @@ export class TrackedStorageAdapter implements StorageAdapter {
     input: UpdateLogEntryInput,
   ): Promise<LogEntry> {
     const entry = await this.delegate.updateLogEntry(personId, id, input);
+    this.onWrite();
+    return entry;
+  }
+
+  async markLogEntryEaten(personId: string, id: string): Promise<LogEntry> {
+    const entry = await this.delegate.markLogEntryEaten(personId, id);
     this.onWrite();
     return entry;
   }

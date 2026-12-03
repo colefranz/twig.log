@@ -2,6 +2,7 @@ import {
   dateParamSchema,
   type CatalogItem,
   type LogEntry,
+  type LogEntryStatus,
   type MacroTotals,
   type PersonSummary,
   type StoredCatalogItem,
@@ -19,6 +20,7 @@ export interface LogEntryDraft {
   calories: number;
   protein: number;
   carbs: number;
+  status: LogEntryStatus;
   timestamp: string;
 }
 
@@ -63,6 +65,7 @@ export function toLogEntry(entry: StoredLogEntry): LogEntry {
     calories: entry.calories,
     protein: entry.protein,
     carbs: entry.carbs,
+    status: entry.status,
     createdAt: entry.createdAt,
   };
 }
@@ -91,6 +94,7 @@ export function createStoredLogEntry(draft: LogEntryDraft): StoredLogEntry {
     calories: draft.calories,
     protein: draft.protein,
     carbs: draft.carbs,
+    status: draft.status,
     createdAt: draft.timestamp,
     updatedAt: draft.timestamp,
     deletedAt: null,

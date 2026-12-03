@@ -9,11 +9,12 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-in` when no profile is active). Shared navigation and active-user identity live in the app shell.
 
 - **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
-- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips and photo attachments. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact macros. With an online Gemini key, text and photos are parsed into structured entries.
+- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips, photo attachments, and a top-right **Planning** toggle. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact macros. With an online Gemini key, text and photos are parsed into structured entries. In planning mode the border and placeholder change, and every submission path saves to planned items.
 - **Quick-Add Chips** ([QuickAddChips.tsx](./apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency. Clicking one appends an inline chip to the log input; chips whose item is already in the input are disabled.
 - **Manual Logging**: The **Log food manually** action opens the shared food editor and creates a log entry without AI. It remains available offline.
-- **Macro Summary** ([MacroSummaryCard.tsx](./apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets, with a settings gear icon linking to `/account`.
-- **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): List of logged entries for the selected date with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
+- **Macro Summary** ([MacroSummaryCard.tsx](./apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets. Eaten progress uses each macro color while planned intake stacks behind it in the shared `info` accent, and the readout shows `eaten (+planned) / target`. The settings gear links to `/account`.
+- **Planned Items** ([PlannedItemsSection.tsx](./apps/web/src/components/PlannedItemsSection.tsx)): Planned entries for the selected date, above the eaten log, each with **Mark as eaten**, edit, and delete. Its empty state offers **Go into planning mode**, which enables the composer toggle and focuses the input.
+- **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
 - **Meal Suggestions** ([MealSuggestionsPanel.tsx](./apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas based on remaining daily macros. Disabled when no key is configured or the device is offline.
 
 ### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
@@ -48,7 +49,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 ## Persistence, AI, and PWA
 
-- `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and targets, plus versioned snapshot export/import.
+- `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and targets, plus planned-entry promotion, versioned snapshot export/import, and daily eaten/planned totals.
 - `createIndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps, composed from per-feature storage modules.
 - Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation with primary/backup failover.
 - Web manifest and service worker precache the static app shell for installed/offline use.

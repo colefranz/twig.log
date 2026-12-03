@@ -18,15 +18,19 @@ import {
 import {
   Box,
   CircularProgress,
+  FormControlLabel,
   IconButton,
   ListItemIcon,
   Menu,
   MenuItem,
   Popper,
   Stack,
+  Switch,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
+  forwardRef,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -103,6 +107,11 @@ export interface QuickLogSubmission {
   images: ImageAttachment[];
   attachedFoods: CatalogItem[];
   isCatalogOnly: boolean;
+  isPlanning: boolean;
+}
+
+export interface QuickLogInputHandle {
+  focus: () => void;
 }
 
 interface QuickLogInputProps {
@@ -110,6 +119,8 @@ interface QuickLogInputProps {
   quickAddItems: CatalogItem[];
   aiDisabledReason: AiDisabledReason;
   isPending: boolean;
+  isPlanning: boolean;
+  onPlanningChange: (isPlanning: boolean) => void;
   onSubmit: (submission: QuickLogSubmission) => Promise<unknown>;
 }
 
@@ -128,13 +139,21 @@ function renderElement({ attributes, children, element }: RenderElementProps) {
   );
 }
 
-export function QuickLogInput({
-  catalogItems,
-  quickAddItems,
-  aiDisabledReason,
-  isPending,
-  onSubmit,
-}: QuickLogInputProps) {
+export const QuickLogInput = forwardRef<
+  QuickLogInputHandle,
+  QuickLogInputProps
+>(function QuickLogInput(
+  {
+    catalogItems,
+    quickAddItems,
+    aiDisabledReason,
+    isPending,
+    isPlanning,
+    onPlanningChange,
+    onSubmit,
+  },
+  ref,
+) {
   const platform = usePlatform();
   const aiEnabled = aiDisabledReason === null;
   const editor = useMemo(() => {
@@ -146,6 +165,10 @@ export function QuickLogInput({
       element.type === 'catalog-item' || isVoid(element);
     return next;
   }, []);
+
+  useImperativeHandle(ref, () => ({ focus: () => ReactEditor.focus(editor) }), [
+    editor,
+  ]);
 
   const [value, setValue] = useState<Descendant[]>(INITIAL_VALUE);
   const activeItemIds = useMemo(
@@ -194,7 +217,9 @@ export function QuickLogInput({
     !isPending &&
     (isCatalogOnly || (aiEnabled && (hasContent(value) || hasAttachments)));
 
-  const inputHelp = 'Enter what you ate or attach a photo.';
+  const inputHelp = isPlanning
+    ? 'Plan a meal for later or attach a photo.'
+    : 'Enter what you ate or attach a photo.';
   const lookaheadHelp = 'Type @ to match previous entries.';
   const placeholder =
     aiDisabledReason === 'offline'
@@ -255,6 +280,7 @@ export function QuickLogInput({
           !hasFreeText(editor.children) &&
           items.length > 0 &&
           imageAttachments.length === 0,
+        isPlanning,
       });
       resetEditor(editor);
       setQuery(null);
@@ -335,18 +361,27 @@ export function QuickLogInput({
             py: 1.5,
             bgcolor: 'background.paper',
             borderRadius: '16px',
-            border: '1px solid',
-            borderColor: 'divider',
-            boxShadow: '0 2px 10px rgba(24, 28, 26, 0.03)',
-            transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+            border: isPlanning ? '2px solid' : '1px solid',
+            borderColor: isPlanning ? 'info.main' : 'divider',
+            boxShadow: (theme) =>
+              isPlanning
+                ? `0 0 0 4px ${alpha(theme.palette.info.main, 0.14)}`
+                : '0 2px 10px rgba(24, 28, 26, 0.03)',
+            transition:
+              'border-color 0.2s ease, box-shadow 0.2s ease, border-width 0.2s ease',
             opacity: isPending ? 0.6 : 1,
             '&:hover': {
-              borderColor: (theme) => alpha(theme.palette.primary.main, 0.5),
+              borderColor: (theme) =>
+                isPlanning
+                  ? theme.palette.info.main
+                  : alpha(theme.palette.primary.main, 0.5),
             },
             '&:focus-within': {
-              borderColor: 'primary.main',
+              borderColor: isPlanning ? 'info.main' : 'primary.main',
               boxShadow: (theme) =>
-                `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
+                isPlanning
+                  ? `0 0 0 4px ${alpha(theme.palette.info.main, 0.18)}`
+                  : `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
             },
           }}
         >
@@ -374,7 +409,7 @@ export function QuickLogInput({
                 <Editable
                   readOnly={isPending}
                   role="combobox"
-                  aria-label="Food log"
+                  aria-label={isPlanning ? 'Plan food' : 'Food log'}
                   aria-autocomplete="list"
                   aria-expanded={showSuggestions}
                   aria-controls={
@@ -481,6 +516,38 @@ export function QuickLogInput({
           </Stack>
         </Box>
 
+        <Stack
+          direction="row"
+          sx={{
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+            px: 0.5,
+            mt: 0.5,
+          }}
+        >
+          <FormControlLabel
+            labelPlacement="start"
+            label="Planning"
+            control={
+              <Switch
+                size="small"
+                color="info"
+                checked={isPlanning}
+                disabled={isPending}
+                onChange={(event) => onPlanningChange(event.target.checked)}
+              />
+            }
+            sx={{
+              m: 0,
+              '& .MuiFormControlLabel-label': {
+                typography: 'caption',
+                color: isPlanning ? 'info.main' : 'text.secondary',
+                fontWeight: isPlanning ? 600 : 400,
+              },
+            }}
+          />
+        </Stack>
+
         <Popper
           open={showSuggestions && Boolean(inputBox)}
           anchorEl={inputBox}
@@ -539,4 +606,4 @@ export function QuickLogInput({
       />
     </>
   );
-}
+});
