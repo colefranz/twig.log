@@ -1,4 +1,7 @@
+import { createUuid } from '../../uuid';
+
 const DATABASE_VERSION = 1;
+const DEFAULT_DATABASE_NAME = 'branz-calories';
 
 export const PEOPLE_STORE = 'people';
 export const LOG_ENTRIES_STORE = 'logEntries';
@@ -10,7 +13,13 @@ export const LOG_ENTRIES_BY_PERSON_DATE_INDEX = 'by_person_date';
 export const CATALOG_ITEMS_BY_PERSON_INDEX = 'by_person';
 export const CATALOG_ITEMS_BY_PERSON_NAME_INDEX = 'by_person_name';
 
-export function openDatabase(databaseName: string): Promise<IDBDatabase> {
+export interface IndexedDbDatabaseOptions {
+  databaseName?: string;
+  now?: () => Date;
+  createId?: () => string;
+}
+
+function openDatabase(databaseName: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, DATABASE_VERSION);
 
@@ -69,7 +78,7 @@ export function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-export function transactionDone(transaction: IDBTransaction): Promise<void> {
+function transactionDone(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => {
@@ -79,4 +88,81 @@ export function transactionDone(transaction: IDBTransaction): Promise<void> {
       reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
     };
   });
+}
+
+export class IndexedDbDatabase {
+  private readonly databaseName: string;
+  private readonly clock: () => Date;
+  private readonly idFactory: () => string;
+  private databasePromise: Promise<IDBDatabase> | null = null;
+  private lastTimestamp = 0;
+
+  constructor(options: IndexedDbDatabaseOptions = {}) {
+    this.databaseName = options.databaseName ?? DEFAULT_DATABASE_NAME;
+    this.clock = options.now ?? (() => new Date());
+    this.idFactory = options.createId ?? createUuid;
+  }
+
+  read<T>(
+    stores: readonly string[],
+    work: (transaction: IDBTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.run(stores, 'readonly', work);
+  }
+
+  write<T>(
+    stores: readonly string[],
+    work: (transaction: IDBTransaction) => Promise<T>,
+  ): Promise<T> {
+    return this.run(stores, 'readwrite', work);
+  }
+
+  now(): Date {
+    return this.clock();
+  }
+
+  createId(): string {
+    return this.idFactory();
+  }
+
+  nextTimestamp(): string {
+    const next = Math.max(this.clock().getTime(), this.lastTimestamp + 1);
+    this.lastTimestamp = next;
+    return new Date(next).toISOString();
+  }
+
+  private async run<T>(
+    stores: readonly string[],
+    mode: IDBTransactionMode,
+    work: (transaction: IDBTransaction) => Promise<T>,
+  ): Promise<T> {
+    const database = await this.getDatabase();
+    const transaction = database.transaction([...stores], mode);
+    const done = transactionDone(transaction);
+    done.catch(() => undefined);
+
+    try {
+      const result = await work(transaction);
+      await done;
+      return result;
+    } catch (error) {
+      this.abort(transaction);
+      throw error;
+    }
+  }
+
+  private abort(transaction: IDBTransaction): void {
+    try {
+      transaction.abort();
+    } catch {
+      return;
+    }
+  }
+
+  private async getDatabase(): Promise<IDBDatabase> {
+    if (!this.databasePromise) {
+      this.databasePromise = openDatabase(this.databaseName);
+    }
+    return this.databasePromise;
+  }
 }

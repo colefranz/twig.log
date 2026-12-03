@@ -49,6 +49,6 @@ Exported as `404.html` for GitHub Pages and static hosts.
 ## Persistence, AI, and PWA
 
 - `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and targets, plus versioned snapshot export/import.
-- `IndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps.
+- `createIndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps, composed from per-feature storage modules.
 - Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation with primary/backup failover.
 - Web manifest and service worker precache the static app shell for installed/offline use.

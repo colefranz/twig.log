@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { IndexedDbStorageAdapter } from './indexed-db-storage-adapter';
+import { createIndexedDbStorageAdapter } from './indexed-db/indexed-db-storage-adapter';
 import type { StorageAdapter } from './storage-adapter';
 
 const StorageAdapterContext = createContext<StorageAdapter | null>(null);
@@ -13,7 +13,7 @@ export function StorageProvider({
   children: ReactNode;
   adapter?: StorageAdapter;
 }) {
-  const [storage] = useState(() => adapter ?? new IndexedDbStorageAdapter());
+  const [storage] = useState(() => adapter ?? createIndexedDbStorageAdapter());
 
   return (
     <StorageAdapterContext.Provider value={storage}>

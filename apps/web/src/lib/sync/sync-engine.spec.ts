@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import type { StorageSnapshot } from '@branz/contracts';
-import { IndexedDbStorageAdapter } from '../storage/indexed-db-storage-adapter';
+import type { StorageAdapter } from '../storage/storage-adapter';
+import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import type { DriveTokenSource } from './drive-auth';
 import type {
   DriveSyncSettings,
@@ -80,8 +81,8 @@ function tokenSource(): DriveTokenSource {
   };
 }
 
-function createStorage(): IndexedDbStorageAdapter {
-  return new IndexedDbStorageAdapter({
+function createStorage(): StorageAdapter {
+  return createIndexedDbStorageAdapter({
     databaseName: `branz-sync-test-${crypto.randomUUID()}`,
   });
 }

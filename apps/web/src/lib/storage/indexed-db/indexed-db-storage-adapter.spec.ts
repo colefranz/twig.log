@@ -1,15 +1,15 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { IndexedDbStorageAdapter } from './indexed-db-storage-adapter';
+import { createIndexedDbStorageAdapter } from './indexed-db-storage-adapter';
 
 function databaseName(): string {
   return `branz-calories-test-${crypto.randomUUID()}`;
 }
 
-describe('IndexedDbStorageAdapter', () => {
+describe('createIndexedDbStorageAdapter', () => {
   it('persists people, targets, logs, and catalog items across instances', async () => {
     const name = databaseName();
-    const first = new IndexedDbStorageAdapter({ databaseName: name });
+    const first = createIndexedDbStorageAdapter({ databaseName: name });
     const person = await first.createPerson({ name: ' Cole ' });
     const updated = await first.updateTargets(person.id, {
       targetCalories: 2400,
@@ -28,7 +28,7 @@ describe('IndexedDbStorageAdapter', () => {
       date: '2026-11-29',
     });
 
-    const second = new IndexedDbStorageAdapter({ databaseName: name });
+    const second = createIndexedDbStorageAdapter({ databaseName: name });
     const found = await second.findPersonByName('cole');
     const meals = await second.getDailyMeals(person.id, '2026-11-29');
     const catalog = await second.listCatalogItems(person.id);
@@ -48,7 +48,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('creates parsed log entries and increments matching catalog items', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -81,7 +81,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('moves a log entry to the day of its edited logged time', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -114,7 +114,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('updates, favorites, and deletes catalog items', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -140,7 +140,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('deletes a person with their logs and catalog items', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -166,7 +166,7 @@ describe('IndexedDbStorageAdapter', () => {
 
   it('keeps deleted records as tombstones so a restore cannot revive them', async () => {
     const name = databaseName();
-    const source = new IndexedDbStorageAdapter({ databaseName: name });
+    const source = createIndexedDbStorageAdapter({ databaseName: name });
     const person = await source.createPerson({ name: 'Cole' });
     const entries = await source.createLogEntries(person.id, '2026-11-29', [
       { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
@@ -187,7 +187,7 @@ describe('IndexedDbStorageAdapter', () => {
         ?.deletedAt,
     ).not.toBeNull();
 
-    const target = new IndexedDbStorageAdapter({
+    const target = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     await target.importSnapshot(snapshot);
@@ -201,7 +201,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('revives a deleted catalog item when the same food is logged again', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -227,7 +227,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('revives a deleted person with the same name and no old logs', async () => {
-    const adapter = new IndexedDbStorageAdapter({
+    const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await adapter.createPerson({ name: 'Cole' });
@@ -249,7 +249,7 @@ describe('IndexedDbStorageAdapter', () => {
   });
 
   it('exports a snapshot and restores it over existing data', async () => {
-    const source = new IndexedDbStorageAdapter({
+    const source = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const person = await source.createPerson({ name: 'Cole' });
@@ -265,7 +265,7 @@ describe('IndexedDbStorageAdapter', () => {
     });
     const snapshot = await source.exportSnapshot();
 
-    const target = new IndexedDbStorageAdapter({
+    const target = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
     const stale = await target.createPerson({ name: 'Stale' });

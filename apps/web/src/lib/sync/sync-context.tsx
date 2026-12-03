@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { IndexedDbStorageAdapter } from '../storage/indexed-db-storage-adapter';
+import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
 import {
   createDriveSyncBackend,
@@ -30,7 +30,7 @@ const SyncContext = createContext<DriveSyncApi | null>(null);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => {
-    const storage = new IndexedDbStorageAdapter();
+    const storage = createIndexedDbStorageAdapter();
     const backend = createDriveSyncBackend();
     const engine = new SyncEngine({
       storage,

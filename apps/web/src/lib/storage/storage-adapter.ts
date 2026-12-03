@@ -14,7 +14,7 @@ import type {
   UpdateTargetsInput,
 } from '@branz/contracts';
 
-export interface StorageAdapter {
+export interface PeopleStorage {
   listPeople(): Promise<PersonSummary[]>;
   findPersonByName(name: string): Promise<PersonSummary | null>;
   createPerson(input: CreatePersonInput): Promise<PersonSummary>;
@@ -27,7 +27,9 @@ export interface StorageAdapter {
     profileText: string,
   ): Promise<PersonSummary>;
   deletePerson(personId: string): Promise<void>;
+}
 
+export interface LogEntriesStorage {
   getDailyMeals(personId: string, date: string): Promise<DailyMealsResponse>;
   createLogEntry(
     personId: string,
@@ -44,7 +46,9 @@ export interface StorageAdapter {
     input: UpdateLogEntryInput,
   ): Promise<LogEntry>;
   deleteLogEntry(personId: string, id: string): Promise<void>;
+}
 
+export interface CatalogStorage {
   listCatalogItems(personId: string): Promise<CatalogItem[]>;
   listQuickAddChips(personId: string): Promise<CatalogItem[]>;
   createCatalogItem(
@@ -62,12 +66,18 @@ export interface StorageAdapter {
     isFavorite: boolean,
   ): Promise<CatalogItem>;
   deleteCatalogItem(personId: string, id: string): Promise<void>;
-
   quickLogCatalogItems(
     personId: string,
     input: QuickLogCatalogItemsInput,
   ): Promise<LogEntry[]>;
+}
 
+export interface SnapshotStorage {
   exportSnapshot(): Promise<StorageSnapshot>;
   importSnapshot(snapshot: StorageSnapshot): Promise<void>;
 }
+
+export type StorageAdapter = PeopleStorage &
+  LogEntriesStorage &
+  CatalogStorage &
+  SnapshotStorage;
