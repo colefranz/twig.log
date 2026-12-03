@@ -1,12 +1,7 @@
 'use client';
 
 import {
-  Logout as LogoutIcon,
-  PersonOutlined as PersonIcon,
-} from '@mui/icons-material';
-import {
   Alert,
-  Avatar,
   Button,
   Card,
   CardContent,
@@ -55,49 +50,12 @@ export default function AccountPage() {
     return null;
   }
 
-  const handleLogout = () => {
-    clearStoredUser();
-    queryClient.clear();
-    router.replace('/sign-in');
-  };
-
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
         <Typography variant="h5" sx={{ fontWeight: 600 }}>
           Account
         </Typography>
-
-        <Card variant="outlined">
-          <CardContent>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              <Avatar
-                sx={{ bgcolor: 'primary.main', color: 'primary.contrastText' }}
-              >
-                <PersonIcon />
-              </Avatar>
-              <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Typography
-                  variant="h6"
-                  sx={{ textTransform: 'capitalize' }}
-                  noWrap
-                >
-                  {person.name}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Signed in on this device
-                </Typography>
-              </Stack>
-              <Button
-                variant="outlined"
-                startIcon={<LogoutIcon />}
-                onClick={handleLogout}
-              >
-                Logout
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
 
         <GeminiKeyCard />
 

@@ -3,15 +3,20 @@
 import {
   AccountCircleOutlined as AccountIcon,
   HomeOutlined as HomeIcon,
+  LogoutOutlined as LogoutIcon,
   RestaurantMenuOutlined as CatalogIcon,
+  SettingsOutlined as SettingsIcon,
 } from '@mui/icons-material';
 import {
   Avatar,
   BottomNavigation,
   BottomNavigationAction,
   Box,
+  ButtonBase,
   Chip,
   Container,
+  Menu,
+  MenuItem,
   Paper,
   Stack,
   Tab,
@@ -19,11 +24,12 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
 import { OfflineBanner } from '@/components/OfflineBanner';
-import { useActiveUser } from '@/lib/auth';
+import { clearStoredUser, useActiveUser } from '@/lib/auth';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Today', icon: <HomeIcon /> },
@@ -45,13 +51,23 @@ function getActiveHref(pathname: string): string {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const user = useActiveUser();
+  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
 
   if (normalizePathname(pathname) === '/sign-in') {
     return children;
   }
 
   const activeHref = getActiveHref(pathname);
+
+  const handleLogout = () => {
+    setMenuAnchorEl(null);
+    clearStoredUser();
+    queryClient.clear();
+    router.replace('/sign-in');
+  };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
@@ -99,29 +115,53 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Tabs>
             </Stack>
             {user && (
-              <Link
-                href="/account"
-                aria-label={`Account for ${user}`}
-                style={{ color: 'inherit' }}
-              >
-                <Chip
-                  avatar={
-                    <Avatar sx={{ textTransform: 'uppercase' }}>
-                      {user.charAt(0)}
-                    </Avatar>
+              <>
+                <ButtonBase
+                  aria-label={`Account for ${user}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menuAnchorEl ? 'true' : undefined}
+                  onClick={(event) =>
+                    setMenuAnchorEl(event.currentTarget as HTMLElement)
                   }
-                  label={user}
-                  variant="outlined"
-                  sx={{
-                    maxWidth: 160,
-                    textTransform: 'capitalize',
-                    '& .MuiChip-label': {
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    },
-                  }}
-                />
-              </Link>
+                  sx={{ borderRadius: 999 }}
+                >
+                  <Chip
+                    avatar={
+                      <Avatar sx={{ textTransform: 'uppercase' }}>
+                        {user.charAt(0)}
+                      </Avatar>
+                    }
+                    label={user}
+                    variant="outlined"
+                    sx={{
+                      maxWidth: 160,
+                      textTransform: 'capitalize',
+                      '& .MuiChip-label': {
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      },
+                    }}
+                  />
+                </ButtonBase>
+                <Menu
+                  anchorEl={menuAnchorEl}
+                  open={Boolean(menuAnchorEl)}
+                  onClose={() => setMenuAnchorEl(null)}
+                >
+                  <MenuItem
+                    component={Link}
+                    href="/account"
+                    onClick={() => setMenuAnchorEl(null)}
+                  >
+                    <SettingsIcon fontSize="small" sx={{ mr: 1.5 }} />
+                    Settings
+                  </MenuItem>
+                  <MenuItem onClick={handleLogout}>
+                    <LogoutIcon fontSize="small" sx={{ mr: 1.5 }} />
+                    Logout
+                  </MenuItem>
+                </Menu>
+              </>
             )}
           </Stack>
         </Container>
