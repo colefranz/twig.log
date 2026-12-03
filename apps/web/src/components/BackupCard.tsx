@@ -11,7 +11,7 @@ export function BackupCard({ children }: { children: ReactNode }) {
           <div>
             <Typography variant="h6">Backup & Restore</Typography>
             <Typography variant="body2" color="text.secondary">
-              Keep a copy in Google Drive, as a file you own, or both.
+              Enables data recovery and viewing your data on multiple devices
             </Typography>
           </div>
           {children}

@@ -140,8 +140,9 @@ export function CloudBackupSection() {
                 alignItems: 'center',
                 px: 1.5,
                 py: 1.25,
-                borderRadius: 2,
-                bgcolor: 'action.hover',
+                borderRadius: 1,
+                borderWidth: 1,
+                borderColor: 'action.hover',
               }}
             >
               <Box sx={{ display: 'flex', color: `${tone}.main` }}>
@@ -168,8 +169,7 @@ export function CloudBackupSection() {
                 Sync now
               </Button>
               <Button
-                color="error"
-                variant="outlined"
+                color="warning"
                 size="small"
                 disabled={busy}
                 onClick={() => setConfirmDisconnectOpen(true)}
