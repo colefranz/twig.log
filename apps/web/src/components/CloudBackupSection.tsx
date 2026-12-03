@@ -75,6 +75,7 @@ export function CloudBackupSection() {
     hasLocalChanges,
     lastSyncedAt,
     configured,
+    name,
     connect,
     disconnect,
     syncNow,
@@ -114,11 +115,10 @@ export function CloudBackupSection() {
       <Stack spacing={2}>
         <div>
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            Google Drive
+            {name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Keeps a copy in your Google Drive app data folder, available on any
-            device you sign into. This browser syncs only when you press Sync
+            Keeps a copy in {name}. This browser syncs only when you press Sync
             now.
           </Typography>
         </div>
@@ -187,7 +187,7 @@ export function CloudBackupSection() {
               disabled={!configured || busy}
               onClick={() => void run(connect)}
             >
-              {busy ? 'Connecting…' : 'Connect Google Drive'}
+              {busy ? 'Connecting…' : `Connect ${name}`}
             </Button>
           </Stack>
         )}
@@ -201,11 +201,11 @@ export function CloudBackupSection() {
         maxWidth="xs"
         fullWidth
       >
-        <DialogTitle>Disconnect Google Drive?</DialogTitle>
+        <DialogTitle>Disconnect {name}?</DialogTitle>
         <DialogContent>
           <DialogContentText>
             Cloud backup stops and this browser forgets the connection. Data on
-            this device and the existing Drive copy are both kept.
+            this device and the existing {name} copy are both kept.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

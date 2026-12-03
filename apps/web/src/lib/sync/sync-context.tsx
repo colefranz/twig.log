@@ -10,13 +10,16 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { IndexedDbStorageAdapter } from '../storage/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
-import { DriveAuth, getGoogleClientId } from './drive-auth';
-import { GoogleDriveSyncProvider } from './google-drive-sync-provider';
+import {
+  createDriveSyncBackend,
+  type DriveSyncBackendName,
+} from './drive-backend';
 import { SyncEngine, type SyncState } from './sync-engine';
 import { TrackedStorageAdapter } from './tracked-storage-adapter';
 
 export interface DriveSyncApi extends SyncState {
   configured: boolean;
+  name: DriveSyncBackendName;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   syncNow(): Promise<void>;
@@ -28,17 +31,18 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => {
     const storage = new IndexedDbStorageAdapter();
-    const auth = new DriveAuth();
+    const backend = createDriveSyncBackend();
     const engine = new SyncEngine({
       storage,
-      remote: new GoogleDriveSyncProvider(auth),
-      auth,
+      remote: backend.remote,
+      auth: backend.auth,
       onRemoteApplied: () => {
         void queryClient.invalidateQueries();
       },
     });
 
     return {
+      backend,
       engine,
       storage: new TrackedStorageAdapter(storage, () => engine.markDirty()),
     };
@@ -52,7 +56,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const value: DriveSyncApi = {
     ...state,
-    configured: Boolean(getGoogleClientId()),
+    configured: system.backend.configured,
+    name: system.backend.name,
     connect: () => system.engine.connect(),
     disconnect: () => system.engine.disconnect(),
     syncNow: () => system.engine.syncNow(),

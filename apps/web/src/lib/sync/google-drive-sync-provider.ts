@@ -1,5 +1,6 @@
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
 import { DriveAuthError, type DriveTokenSource } from './drive-auth';
+import { createUuid } from '../uuid';
 
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -45,7 +46,7 @@ function buildMultipartBody(
   metadata: Record<string, unknown>,
   payload: string,
 ): Blob {
-  const boundary = `branz-sync-${globalThis.crypto.randomUUID()}`;
+  const boundary = `branz-sync-${createUuid()}`;
   return new Blob(
     [
       `--${boundary}\r\n`,

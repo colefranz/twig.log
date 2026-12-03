@@ -39,12 +39,17 @@ Local-first calorie and macro tracker PWA. Log meals in plain text or with photo
 
 The web app needs no environment variables in development. The Gemini key is entered in **Account** and stored in `localStorage`.
 
-| Variable                          | Used by | Required | Description                                                       |
-| --------------------------------- | ------- | -------- | ----------------------------------------------------------------- |
-| `NEXT_PUBLIC_BASE_PATH`           | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time |
-| `NEXT_PUBLIC_GEMINI_MODEL`        | web     | No       | Primary browser model (default: `gemini-2.5-flash`)               |
-| `NEXT_PUBLIC_GEMINI_BACKUP_MODEL` | web     | No       | Fallback model on primary failure                                 |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | web     | No       | OAuth Web Client ID enabling optional Google Drive backup         |
+| Variable                          | Used by | Required | Description                                                               |
+| --------------------------------- | ------- | -------- | ------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_BASE_PATH`           | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time         |
+| `NEXT_PUBLIC_GEMINI_MODEL`        | web     | No       | Primary browser model (default: `gemini-2.5-flash`)                       |
+| `NEXT_PUBLIC_GEMINI_BACKUP_MODEL` | web     | No       | Fallback model on primary failure                                         |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | web     | No       | OAuth Web Client ID enabling optional Google Drive backup                 |
+| `NEXT_PUBLIC_DRIVE_SYNC_MODE`     | web     | No       | `google` or `mock`; defaults to `mock` in development, `google` otherwise |
+
+### Mock Google Drive locally
+
+Development builds use the local mock by default: connect, Sync now, merges, and deletion tombstones work without OAuth or network access, and snapshots persist in this browser's `localStorage` under `branz_mock_drive_snapshot`. Set `NEXT_PUBLIC_DRIVE_SYNC_MODE=google` to use real Drive in development, or `mock` to force the mock elsewhere. Remove the storage key or disconnect to reset the fake remote.
 
 ## Quick Start
 
