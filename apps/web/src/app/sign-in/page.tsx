@@ -47,9 +47,10 @@ export default function SignInPage() {
 
   const createUserMutation = useMutation({
     mutationFn: (name: string) => storage.createPerson({ name }),
-    onSuccess: () => {
+    onSuccess: (person) => {
       setNewName('');
       setDialogOpen(false);
+      setStoredUser(person.name);
       void queryClient.invalidateQueries({ queryKey: storageKeys.people });
     },
   });
