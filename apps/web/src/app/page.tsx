@@ -318,6 +318,7 @@ export default function TrackerPage() {
               }
               onStartPlanning={() => {
                 setIsPlanning(true);
+                composerRef.current?.scrollIntoView();
                 composerRef.current?.focus();
               }}
               onMarkEaten={(id) => markEatenMutation.mutate(id)}

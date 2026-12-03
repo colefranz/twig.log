@@ -112,6 +112,7 @@ export interface QuickLogSubmission {
 
 export interface QuickLogInputHandle {
   focus: () => void;
+  scrollIntoView: () => void;
 }
 
 interface QuickLogInputProps {
@@ -166,10 +167,6 @@ export const QuickLogInput = forwardRef<
     return next;
   }, []);
 
-  useImperativeHandle(ref, () => ({ focus: () => ReactEditor.focus(editor) }), [
-    editor,
-  ]);
-
   const [value, setValue] = useState<Descendant[]>(INITIAL_VALUE);
   const activeItemIds = useMemo(
     () => listInlineItems(value).map((item) => item.id),
@@ -180,6 +177,16 @@ export const QuickLogInput = forwardRef<
   const [dismissed, setDismissed] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
   const [inputBox, setInputBox] = useState<HTMLElement | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => ReactEditor.focus(editor),
+      scrollIntoView: () =>
+        inputBox?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    }),
+    [editor, inputBox],
+  );
   const [imageAttachments, setImageAttachments] = useState<
     ImageAttachmentDraft[]
   >([]);
