@@ -6,14 +6,12 @@ import { CatalogItemChip } from '@/components/CatalogItemChip';
 
 interface QuickAddChipsProps {
   items: CatalogItem[];
-  activeIds: string[];
   disabled: boolean;
   onSelect: (item: CatalogItem) => void;
 }
 
 export function QuickAddChips({
   items,
-  activeIds,
   disabled,
   onSelect,
 }: QuickAddChipsProps) {
@@ -31,7 +29,7 @@ export function QuickAddChips({
           <CatalogItemChip
             key={item.id}
             item={item}
-            disabled={disabled || activeIds.includes(item.id)}
+            disabled={disabled}
             onClick={() => onSelect(item)}
           />
         ))}

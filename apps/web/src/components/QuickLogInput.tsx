@@ -534,7 +534,6 @@ export function QuickLogInput({
 
       <QuickAddChips
         items={quickAddItems}
-        activeIds={activeItemIds}
         disabled={isPending}
         onSelect={addQuickItem}
       />

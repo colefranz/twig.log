@@ -123,7 +123,7 @@ describe('inline editor', () => {
     expect(chips).toHaveLength(2);
   });
 
-  it('serializes text and unique attached foods', () => {
+  it('serializes text and every attached food occurrence', () => {
     const nodes: Descendant[] = [
       {
         type: 'paragraph',
@@ -138,7 +138,7 @@ describe('inline editor', () => {
 
     expect(serializeInput(nodes)).toEqual({
       text: 'I have half of Banana . 2 Banana',
-      items: [banana],
+      items: [banana, banana],
     });
   });
 

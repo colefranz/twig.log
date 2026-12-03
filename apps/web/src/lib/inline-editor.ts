@@ -90,16 +90,9 @@ export function serializeInput(nodes: Descendant[]): {
     })
     .join('\n');
 
-  const seen = new Set<string>();
   return {
     text: text.replace(/[ \t]{2,}/g, ' ').trim(),
-    items: items.filter((item) => {
-      if (seen.has(item.id)) {
-        return false;
-      }
-      seen.add(item.id);
-      return true;
-    }),
+    items,
   };
 }
 
