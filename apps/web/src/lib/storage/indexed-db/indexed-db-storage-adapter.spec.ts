@@ -120,6 +120,34 @@ describe('createIndexedDbStorageAdapter', () => {
     ]);
   });
 
+  it('marks planned entries eaten on their planned date', async () => {
+    const now = new Date('2026-11-29T18:00:00.000Z');
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+      now: () => now,
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const [planned] = await adapter.createLogEntries(
+      person.id,
+      '2026-11-27',
+      [{ name: 'Leftovers', calories: 400, protein: 25, carbs: 45 }],
+      'planned',
+    );
+
+    await adapter.markLogEntryEaten(person.id, planned.id);
+
+    const plannedDay = await adapter.getDailyMeals(person.id, '2026-11-27');
+    const currentDay = await adapter.getDailyMeals(person.id, '2026-11-29');
+
+    expect(plannedDay.plannedEntries).toEqual([]);
+    expect(plannedDay.entries[0]).toMatchObject({
+      id: planned.id,
+      status: 'eaten',
+      loggedDate: '2026-11-27',
+    });
+    expect(currentDay.entries).toEqual([]);
+  });
+
   it('moves a log entry to the day of its edited logged time', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

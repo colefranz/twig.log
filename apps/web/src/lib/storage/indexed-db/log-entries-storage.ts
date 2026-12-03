@@ -192,7 +192,9 @@ export function createLogEntriesStorage(
             entry.status === 'planned' && status === 'eaten';
           const loggedAt =
             input.loggedAt ??
-            (becomingEaten ? database.now().toISOString() : entry.loggedAt);
+            (becomingEaten
+              ? combineDateAndTime(entry.loggedDate, database.now())
+              : entry.loggedAt);
 
           const updated: StoredLogEntry = {
             ...entry,
@@ -236,7 +238,7 @@ export function createLogEntriesStorage(
           }
 
           const timestamp = database.nextTimestamp();
-          const loggedAt = database.now().toISOString();
+          const loggedAt = combineDateAndTime(entry.loggedDate, database.now());
           const updated: StoredLogEntry = {
             ...entry,
             status: 'eaten',
