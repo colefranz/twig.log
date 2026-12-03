@@ -202,12 +202,14 @@ async function suggestMeals(
     contents: [
       `Already logged today:\n${loggedSummary}`,
       `Remaining macro budget: ${input.remaining.calories} kcal, ${input.remaining.protein}g protein, ${input.remaining.carbs}g carbs.`,
-      'Suggest 2-3 meals or snacks that fit well.',
     ].join('\n\n'),
     systemInstruction: [
-      'You are a nutrition assistant suggesting 2 to 3 practical meals or snacks to finish the day.',
-      'Tailor suggestions to the remaining calorie, protein, and carb budget.',
-    ].join('\n\n'),
+      'You are a meal planning assistant suggesting 5 practical meals or snacks to finish the day.',
+      '- Tailor suggestions to the remaining calorie, protein, and carb budget.',
+      '- Ensure adequate variety, and avoid repeating the same ingredients across meals.',
+      '- The goal is ideas within/around budget.',
+      '- Ensure multiple suggestions are practical and easy to prepare (under 10 minutes).',
+    ].join('\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {

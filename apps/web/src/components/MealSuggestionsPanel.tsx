@@ -63,9 +63,9 @@ export function MealSuggestionsPanel({
         open={isOpen}
         onClose={() => setIsOpen(false)}
         title="What else should I eat today?"
-        subtitle="Picks that fit what you have left."
+        subtitle="Ideas to help hit your targets."
         loading={isPending}
-        skeletonLines={3}
+        skeletonLines={5}
         actions={
           !isPending && !error && aiEnabled ? (
             <Button onClick={onSuggest} startIcon={<RefreshIcon />}>
