@@ -1,6 +1,8 @@
 import {
   createTheme,
   alpha,
+  darken,
+  lighten,
   Palette,
   PaletteColor,
 } from '@mui/material/styles';
@@ -13,10 +15,10 @@ const paletteTokens = {
   mossDark: '#4D7A59',
 
   // Macro Accents (muted & warm so they harmonize with brown/moss)
-  plum: '#A688C4', // Dusty Heather / Wild Plum (Calories - Secondary)
-  ochre: '#D99B52', // Warm Cedar / Honey Ochre (Protein - Warning)
-  clay: '#C27D63', // Bark / Terracotta Clay (Carbs - Info or custom)
-  sage: '#78A89A', // Muted River Sage (Success)
+  plum: '#A688C4', // Dusty Heather / Wild Plum
+  ochre: '#D99B52', // Warm Cedar / Honey Ochre
+  clay: '#C27D63', // Bark / Terracotta Clay
+  sage: '#78A89A', // Muted River Sage
 
   // Earthy Dark Surfaces (warm peat/espresso-charcoal instead of cool slate)
   canvas: '#12110F', // Deep Peat / Dark Bark background
@@ -25,6 +27,25 @@ const paletteTokens = {
   inkMuted: '#9E978D', // Driftwood Taupe
   border: '#2E2A24', // Twigs / Dark Umber border
 };
+
+const macroColor = (main: string): PaletteColor => ({
+  main,
+  light: lighten(main, 0.2),
+  dark: darken(main, 0.2),
+  contrastText: paletteTokens.canvas,
+});
+
+const outlinedButtonVariant = (main: string) => ({
+  borderColor: alpha(main, 0.35),
+  backgroundColor: alpha(main, 0.03),
+  '&:hover': {
+    borderColor: main,
+    backgroundColor: alpha(main, 0.08),
+  },
+  '&:active': {
+    backgroundColor: alpha(main, 0.12),
+  },
+});
 
 export const theme = createTheme({
   palette: {
@@ -48,6 +69,9 @@ export const theme = createTheme({
     info: {
       main: paletteTokens.clay,
     },
+    calories: macroColor(paletteTokens.plum),
+    protein: macroColor(paletteTokens.sage),
+    carbs: macroColor(paletteTokens.ochre),
     background: {
       default: paletteTokens.canvas,
       paper: paletteTokens.surface,
@@ -137,10 +161,6 @@ export const theme = createTheme({
         outlined: {
           borderColor: paletteTokens.border,
           backgroundColor: paletteTokens.surface,
-          '&:hover': {
-            borderColor: paletteTokens.moss,
-            backgroundColor: alpha(paletteTokens.moss, 0.04),
-          },
         },
       },
       variants: [
@@ -155,14 +175,11 @@ export const theme = createTheme({
         },
         {
           props: { variant: 'outlined', color: 'primary' },
-          style: {
-            borderColor: alpha(paletteTokens.moss, 0.35),
-            backgroundColor: alpha(paletteTokens.moss, 0.03),
-            '&:hover': {
-              borderColor: paletteTokens.moss,
-              backgroundColor: alpha(paletteTokens.moss, 0.08),
-            },
-          },
+          style: outlinedButtonVariant(paletteTokens.moss),
+        },
+        {
+          props: { variant: 'outlined', color: 'info' },
+          style: outlinedButtonVariant(paletteTokens.clay),
         },
       ],
     },
@@ -240,3 +257,65 @@ export const theme = createTheme({
 export type ThemeColor = {
   [K in keyof Palette]: Palette[K] extends PaletteColor ? K : never;
 }[keyof Palette];
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    calories: PaletteColor;
+    protein: PaletteColor;
+    carbs: PaletteColor;
+  }
+
+  interface PaletteOptions {
+    calories?: PaletteColor;
+    protein?: PaletteColor;
+    carbs?: PaletteColor;
+  }
+}
+
+declare module '@mui/material/Button' {
+  interface ButtonPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}
+
+declare module '@mui/material/ButtonGroup' {
+  interface ButtonGroupPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}
+
+declare module '@mui/material/Chip' {
+  interface ChipPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}
+
+declare module '@mui/material/LinearProgress' {
+  interface LinearProgressPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}
+
+declare module '@mui/material/TextField' {
+  interface TextFieldPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}
+
+declare module '@mui/material/Typography' {
+  interface TypographyPropsColorOverrides {
+    calories: true;
+    protein: true;
+    carbs: true;
+  }
+}

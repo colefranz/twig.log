@@ -142,7 +142,7 @@ export function MacroSummaryCard({
             planned={plannedTotals.calories}
             target={targets.calories}
             unit="kcal"
-            color="secondary"
+            color="calories"
           />
           <MacroRow
             label="Protein"
@@ -150,7 +150,7 @@ export function MacroSummaryCard({
             planned={plannedTotals.protein}
             target={targets.protein}
             unit="g"
-            color="success"
+            color="protein"
           />
           <MacroRow
             label="Carbs"
@@ -158,7 +158,7 @@ export function MacroSummaryCard({
             planned={plannedTotals.carbs}
             target={targets.carbs}
             unit="g"
-            color="warning"
+            color="carbs"
           />
         </Stack>
       </CardContent>

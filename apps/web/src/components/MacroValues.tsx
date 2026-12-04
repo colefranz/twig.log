@@ -20,19 +20,19 @@ export function MacroValues({
 
   return (
     <>
-      <Box component="span" sx={{ color: 'secondary' }}>
+      <Box component="span" sx={{ color: 'calories' }}>
         {calories} kcal
       </Box>
       <Box component="span" sx={{ color: 'text.secondary' }}>
         {' · '}
       </Box>
-      <Box component="span" sx={{ color: 'success' }}>
+      <Box component="span" sx={{ color: 'protein' }}>
         {protein}g {proteinUnit}
       </Box>
       <Box component="span" sx={{ color: 'text.secondary' }}>
         {' · '}
       </Box>
-      <Box component="span" sx={{ color: 'warning' }}>
+      <Box component="span" sx={{ color: 'carbs' }}>
         {carbs}g {carbsUnit}
       </Box>
       {suffix && (

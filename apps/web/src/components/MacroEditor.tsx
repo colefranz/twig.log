@@ -35,7 +35,7 @@ const itemFields: readonly MacroFieldConfig[] = [
     min: 0,
     max: 6000,
     step: 1,
-    color: 'secondary',
+    color: 'calories',
   },
   {
     key: 'protein',
@@ -44,7 +44,7 @@ const itemFields: readonly MacroFieldConfig[] = [
     min: 0,
     max: 500,
     step: 1,
-    color: 'success',
+    color: 'protein',
   },
   {
     key: 'carbs',
@@ -53,7 +53,7 @@ const itemFields: readonly MacroFieldConfig[] = [
     min: 0,
     max: 800,
     step: 1,
-    color: 'warning',
+    color: 'carbs',
   },
 ];
 
