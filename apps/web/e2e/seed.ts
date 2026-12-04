@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
+import { TEST_TARGETS, TEST_USER } from './support';
 
-export const TEST_USER = 'E2E User';
+export { TEST_USER };
 
 interface CatalogSeed {
   name: string;
@@ -11,6 +12,8 @@ interface CatalogSeed {
 
 interface LogSeed extends CatalogSeed {
   status?: 'eaten' | 'planned';
+  /** Whole days relative to today; -1 is yesterday. */
+  dayOffset?: number;
 }
 
 interface SeedOptions {
@@ -23,7 +26,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
   await page.getByLabel('Register new user').waitFor();
 
   await page.evaluate(
-    async ({ user, options }) => {
+    async ({ user, targets, options }) => {
       const database = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open('branz-calories');
         request.onsuccess = () => resolve(request.result);
@@ -46,8 +49,13 @@ export async function seed(page: Page, options: SeedOptions = {}) {
         ].join('-');
       };
 
+      const dayIso = (offset: number) => {
+        const day = new Date();
+        day.setDate(day.getDate() + offset);
+        return day.toLocaleDateString('en-CA');
+      };
+
       const now = new Date().toISOString();
-      const date = new Date().toLocaleDateString('en-CA');
       const personId = createId();
 
       const put = (storeName: string, value: unknown) =>
@@ -62,9 +70,9 @@ export async function seed(page: Page, options: SeedOptions = {}) {
         id: personId,
         name: user,
         nameKey: user.toLowerCase(),
-        targetCalories: 2200,
-        targetProtein: 160,
-        targetCarbs: 220,
+        targetCalories: targets.calories,
+        targetProtein: targets.protein,
+        targetCarbs: targets.carbs,
         macroProfile: null,
         createdAt: now,
         updatedAt: now,
@@ -90,11 +98,12 @@ export async function seed(page: Page, options: SeedOptions = {}) {
       }
 
       for (const entry of options.logEntries ?? []) {
+        const loggedDate = dayIso(entry.dayOffset ?? 0);
         await put('logEntries', {
           id: createId(),
           personId,
-          loggedDate: date,
-          loggedAt: now,
+          loggedDate,
+          loggedAt: new Date(`${loggedDate}T12:00:00`).toISOString(),
           name: entry.name,
           calories: entry.calories,
           protein: entry.protein,
@@ -108,7 +117,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
 
       database.close();
     },
-    { user: TEST_USER, options },
+    { user: TEST_USER, targets: TEST_TARGETS, options },
   );
 
   await page.evaluate((user) => {
