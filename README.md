@@ -61,6 +61,14 @@ npm run dev        # contracts + web on http://localhost:3000
 
 Open the app, create a person, then add your Gemini API key in **Account** to enable AI logging and suggestions. Manual logging works without a key.
 
+## Testing
+
+```bash
+npm test                          # contracts build + Vitest
+npx playwright install chromium   # once per machine
+npm run test:e2e                  # Playwright against the dev server
+```
+
 ## Static Build
 
 ```bash

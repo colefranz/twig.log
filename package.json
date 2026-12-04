@@ -4,6 +4,8 @@
   "scripts": {
     "dev": "npm run build -w @branz/contracts && concurrently -n contracts,web \"npm run dev -w @branz/contracts\" \"npm run dev -w web\"",
     "build": "npm run build -w @branz/contracts && npm run build -w web",
+    "test": "npm run build -w @branz/contracts && npm run test -w web",
+    "test:e2e": "npm run test:e2e -w web",
     "format": "prettier --write .",
     "format:changed": "git diff --name-only --diff-filter=ACMR -z HEAD | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern && git ls-files -z --others --exclude-standard | xargs -0 -r prettier --write --ignore-unknown --no-error-on-unmatched-pattern",
     "prepare": "husky"

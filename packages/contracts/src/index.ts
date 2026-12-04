@@ -5,17 +5,17 @@ export const dateParamSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 
 export const macroTotalsSchema = z.object({
-  calories: z.number().int(),
-  protein: z.number().int(),
-  carbs: z.number().int(),
+  calories: z.number().int().default(0),
+  protein: z.number().int().default(0),
+  carbs: z.number().int().default(0),
 });
 export type MacroTotals = z.infer<typeof macroTotalsSchema>;
 
 export const macroEntrySchema = z.object({
   name: z.string().trim().min(1).max(200),
-  calories: z.number().int().min(0).max(6000),
-  protein: z.number().int().min(0).max(500),
-  carbs: z.number().int().min(0).max(800),
+  calories: z.number().int().min(0).max(6000).default(0),
+  protein: z.number().int().min(0).max(500).default(0),
+  carbs: z.number().int().min(0).max(800).default(0),
 });
 export type MacroEntryInput = z.infer<typeof macroEntrySchema>;
 
@@ -28,9 +28,9 @@ export const logEntrySchema = z.object({
   loggedDate: dateParamSchema,
   loggedAt: z.iso.datetime(),
   name: z.string(),
-  calories: z.number().int(),
-  protein: z.number().int(),
-  carbs: z.number().int(),
+  calories: z.number().int().default(0),
+  protein: z.number().int().default(0),
+  carbs: z.number().int().default(0),
   status: logEntryStatusSchema.default('eaten'),
   createdAt: z.string(),
 });
@@ -107,9 +107,9 @@ export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 export const personSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  targetCalories: z.number().int(),
-  targetProtein: z.number().int(),
-  targetCarbs: z.number().int(),
+  targetCalories: z.number().int().default(0),
+  targetProtein: z.number().int().default(0),
+  targetCarbs: z.number().int().default(0),
   macroProfile: z.string().nullable(),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
@@ -155,9 +155,9 @@ export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   name: z.string(),
-  calories: z.number().int(),
-  protein: z.number().int(),
-  carbs: z.number().int(),
+  calories: z.number().int().default(0),
+  protein: z.number().int().default(0),
+  carbs: z.number().int().default(0),
   isFavorite: z.boolean(),
   logCount: z.number().int(),
   lastLoggedAt: z.string(),

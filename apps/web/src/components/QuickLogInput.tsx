@@ -457,6 +457,7 @@ export const QuickLogInput = forwardRef<
                 onClick={submit}
                 disabled={!canSubmit}
                 color="primary"
+                aria-label={isPlanning ? 'Add planned food' : 'Log food'}
               >
                 <SendIcon fontSize="medium" />
               </IconButton>
