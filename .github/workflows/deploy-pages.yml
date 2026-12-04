@@ -30,8 +30,7 @@ jobs:
       - name: Build static export
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ vars.NEXT_PUBLIC_BASE_PATH || steps.pages.outputs.base_path }}
-          NEXT_PUBLIC_GEMINI_MODEL: ${{ vars.NEXT_PUBLIC_GEMINI_MODEL }}
-          NEXT_PUBLIC_GEMINI_BACKUP_MODEL: ${{ vars.NEXT_PUBLIC_GEMINI_BACKUP_MODEL }}
+          NEXT_PUBLIC_GEMINI_MODELS: ${{ vars.NEXT_PUBLIC_GEMINI_MODELS }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
         run: npm run build -w web
       - uses: actions/upload-pages-artifact@v5

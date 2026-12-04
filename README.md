@@ -39,13 +39,14 @@ Local-first calorie and macro tracker PWA. Log meals in plain text or with photo
 
 The web app needs no environment variables in development. The Gemini key is entered in **Account** and stored in `localStorage`.
 
-| Variable                          | Used by | Required | Description                                                               |
-| --------------------------------- | ------- | -------- | ------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_BASE_PATH`           | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time         |
-| `NEXT_PUBLIC_GEMINI_MODEL`        | web     | No       | Primary browser model (default: `gemini-2.5-flash`)                       |
-| `NEXT_PUBLIC_GEMINI_BACKUP_MODEL` | web     | No       | Fallback model on primary failure                                         |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | web     | No       | OAuth Web Client ID enabling optional Google Drive backup                 |
-| `NEXT_PUBLIC_DRIVE_SYNC_MODE`     | web     | No       | `google` or `mock`; defaults to `mock` in development, `google` otherwise |
+| Variable                       | Used by | Required | Description                                                               |
+| ------------------------------ | ------- | -------- | ------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_BASE_PATH`        | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time         |
+| `NEXT_PUBLIC_GEMINI_MODELS`    | web     | No       | Comma-separated browser model fallback order                              |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web     | No       | OAuth Web Client ID enabling optional Google Drive backup                 |
+| `NEXT_PUBLIC_DRIVE_SYNC_MODE`  | web     | No       | `google` or `mock`; defaults to `mock` in development, `google` otherwise |
+
+Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite`, `gemini-3.8-flash`, and `gemini-3.6-flash`, then retry the full list once after 200 ms. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
 
 ### Mock Google Drive locally
 
@@ -79,7 +80,7 @@ NEXT_PUBLIC_BASE_PATH=/calories npm run build
 Push to `main` and the workflow in `.github/workflows/deploy-pages.yml` builds `packages/contracts` and `apps/web`, then publishes `apps/web/out`.
 
 1. In repository **Settings → Pages**, set **Source** to **GitHub Actions**.
-2. Optionally set repository variables for `NEXT_PUBLIC_GEMINI_MODEL` and `NEXT_PUBLIC_GEMINI_BACKUP_MODEL`.
+2. Optionally set the repository variable `NEXT_PUBLIC_GEMINI_MODELS` to a comma-separated fallback list.
 3. `NEXT_PUBLIC_BASE_PATH` comes from `actions/configure-pages`; set the repository variable of the same name to override it for a custom host layout.
 
 The service worker and web manifest are scoped to the configured base path.

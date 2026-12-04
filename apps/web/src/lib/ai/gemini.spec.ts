@@ -25,8 +25,7 @@ describe('gemini', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    vi.stubEnv('NEXT_PUBLIC_GEMINI_MODEL', 'primary-model');
-    vi.stubEnv('NEXT_PUBLIC_GEMINI_BACKUP_MODEL', 'backup-model');
+    vi.stubEnv('NEXT_PUBLIC_GEMINI_MODELS', 'primary-model,backup-model');
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 

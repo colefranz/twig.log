@@ -16,6 +16,6 @@
 - **Catalog (`CatalogItem`):** Logged meals elevated into a canonical catalog (`/catalog`) with favorite pinning, search/filtering, per-item editing and deletion, and quick-add chips beneath the log input prioritized by favorites, frequency, and recency. The full catalog is prefetched on `/` and powers typeahead suggestions while logging.
 - **Catalog Typeahead:** Typing `@` opens matching catalog items below the input; selecting one replaces the mention with a removable inline chip (name + calories). The chip name is included in the prompt while its exact macros ride along as an attached food; input containing only chips logs them directly without calling Gemini (keyboard: arrows, Enter, Escape).
 - **Entry Editing:** Reusable macro input used for both catalog items and log entries, with quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`).
-- **Gemini Model Failover:** Unified `generate()` with automatic retry on a backup model (`GEMINI_BACKUP_MODEL`) and diagnosable failure details surfaced in the API log.
+- **Gemini Model Failover:** Unified `generate()` with a four-model fallback list, a 200 ms second pass when all four fail, and diagnosable failure details surfaced in the API log.
 - **Warm Botanical Theme:** Custom MUI theme with self-hosted Plus Jakarta Sans, card-based entries, and an AI suggestion CTA as the primary action.
 - **Single-Origin Deployment:** `apps/web` builds to a static export served by the API, so production is one Node process; `next dev` proxies `/api`.

@@ -20,10 +20,33 @@ import {
 import { z } from 'zod';
 import { getGeminiApiKey } from './api-key';
 
-const PRIMARY_MODEL =
-  process.env.NEXT_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const BACKUP_MODEL =
-  process.env.NEXT_PUBLIC_GEMINI_BACKUP_MODEL || 'gemini-3.8-flash';
+const DEFAULT_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+] as const;
+
+const RETRY_DELAY_MS = 200;
+const MAX_ATTEMPTS = 2;
+
+function resolveModels(): string[] {
+  const configured = process.env.NEXT_PUBLIC_GEMINI_MODELS;
+  if (!configured) {
+    return [...DEFAULT_MODELS];
+  }
+
+  const models = configured
+    .split(',')
+    .map((model) => model.trim())
+    .filter(Boolean);
+
+  return models.length > 0 ? [...new Set(models)] : [...DEFAULT_MODELS];
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const parsedMealItemSchema = z.object({
   name: z.string().min(1),
@@ -60,35 +83,38 @@ function requireApiKey(): string {
 
 async function generate<T>(request: GenerateRequest<T>): Promise<T> {
   const client = new GoogleGenAI({ apiKey: requireApiKey() });
-  const models = [PRIMARY_MODEL];
-  if (BACKUP_MODEL) {
-    models.push(BACKUP_MODEL);
-  }
-
+  const models = resolveModels();
   const failures: string[] = [];
-  for (const model of models) {
-    try {
-      const response = await client.models.generateContent({
-        model,
-        contents: request.contents,
-        config: {
-          ...request.config,
-          systemInstruction: request.systemInstruction,
-          responseMimeType: 'application/json',
-        },
-      });
 
-      const responseText = response.text;
-      if (!responseText) {
-        throw new Error('Empty response from Gemini');
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      await delay(RETRY_DELAY_MS);
+    }
+
+    for (const model of models) {
+      try {
+        const response = await client.models.generateContent({
+          model,
+          contents: request.contents,
+          config: {
+            ...request.config,
+            systemInstruction: request.systemInstruction,
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const responseText = response.text;
+        if (!responseText) {
+          throw new Error('Empty response from Gemini');
+        }
+
+        return request.parse(JSON.parse(responseText));
+      } catch (error) {
+        console.warn(`Gemini request failed on ${model}`, error);
+        failures.push(
+          `${model} → ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
-
-      return request.parse(JSON.parse(responseText));
-    } catch (error) {
-      console.warn(`Gemini request failed on ${model}`, error);
-      failures.push(
-        `${model} → ${error instanceof Error ? error.message : String(error)}`,
-      );
     }
   }
 
