@@ -30,9 +30,25 @@ export async function seed(page: Page, options: SeedOptions = {}) {
         request.onerror = () => reject(request.error);
       });
 
+      const createId = () => {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        return [
+          hex.slice(0, 8),
+          hex.slice(8, 12),
+          hex.slice(12, 16),
+          hex.slice(16, 20),
+          hex.slice(20),
+        ].join('-');
+      };
+
       const now = new Date().toISOString();
       const date = new Date().toLocaleDateString('en-CA');
-      const personId = crypto.randomUUID();
+      const personId = createId();
 
       const put = (storeName: string, value: unknown) =>
         new Promise<void>((resolve, reject) => {
@@ -57,7 +73,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
 
       for (const item of options.catalogItems ?? []) {
         await put('catalogItems', {
-          id: crypto.randomUUID(),
+          id: createId(),
           personId,
           name: item.name,
           normalizedName: item.name.toLowerCase(),
@@ -75,7 +91,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
 
       for (const entry of options.logEntries ?? []) {
         await put('logEntries', {
-          id: crypto.randomUUID(),
+          id: createId(),
           personId,
           loggedDate: date,
           loggedAt: now,
