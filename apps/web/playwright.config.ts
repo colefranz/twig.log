@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 3000;
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${port}`;
+const isLocal = new URL(baseURL).hostname === 'localhost';
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,16 +14,18 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL,
     trace: 'on-first-retry',
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    command: 'npm run build -w @branz/contracts && npm run dev -w web',
-    cwd: '../..',
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: isLocal
+    ? {
+        command: 'npm run build -w @branz/contracts && npm run dev -w web',
+        cwd: '../..',
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      }
+    : undefined,
 });
