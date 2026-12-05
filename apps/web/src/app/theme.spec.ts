@@ -1,9 +1,9 @@
-import { MACRO_KEYS } from '@branz/contracts';
+import { NUTRIENT_KEYS } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import { theme } from './theme';
 
-describe('macro palette', () => {
-  it.each([...MACRO_KEYS])('%s is a complete palette color', (key) => {
+describe('nutrient palette', () => {
+  it.each([...NUTRIENT_KEYS])('%s is a complete palette color', (key) => {
     const color = theme.palette[key];
 
     expect(color.main).toMatch(/^#[0-9a-f]{6}$/i);
@@ -12,9 +12,9 @@ describe('macro palette', () => {
     expect(color.contrastText).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it('gives each macro a distinct main color', () => {
-    const mains = MACRO_KEYS.map((key) => theme.palette[key].main);
+  it('gives each nutrient a distinct main color', () => {
+    const mains = NUTRIENT_KEYS.map((key) => theme.palette[key].main);
 
-    expect(new Set(mains).size).toBe(MACRO_KEYS.length);
+    expect(new Set(mains).size).toBe(NUTRIENT_KEYS.length);
   });
 });

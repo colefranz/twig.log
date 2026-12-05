@@ -6,24 +6,24 @@ import type {
   DailyMealsResponse,
   LogEntry,
   LogEntryStatus,
-  MacroEntryInput,
+  NutrientEntryInput,
   PersonSummary,
   QuickLogCatalogItemsInput,
   StorageSnapshot,
   UpdateCatalogItemInput,
   UpdateLogEntryInput,
-  UpdateTargetsInput,
+  UpdateNutrientSettingsInput,
 } from '@branz/contracts';
 
 export interface PeopleStorage {
   listPeople(): Promise<PersonSummary[]>;
   findPersonByName(name: string): Promise<PersonSummary | null>;
   createPerson(input: CreatePersonInput): Promise<PersonSummary>;
-  updateTargets(
+  updateNutrientSettings(
     personId: string,
-    input: UpdateTargetsInput,
+    input: UpdateNutrientSettingsInput,
   ): Promise<PersonSummary>;
-  updateMacroProfile(
+  updateNutritionProfile(
     personId: string,
     profileText: string,
   ): Promise<PersonSummary>;
@@ -39,7 +39,7 @@ export interface LogEntriesStorage {
   createLogEntries(
     personId: string,
     date: string,
-    items: MacroEntryInput[],
+    items: NutrientEntryInput[],
     status?: LogEntryStatus,
   ): Promise<LogEntry[]>;
   updateLogEntry(

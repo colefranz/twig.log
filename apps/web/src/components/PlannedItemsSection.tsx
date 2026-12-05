@@ -1,6 +1,6 @@
 'use client';
 
-import { pickMacros, type LogEntry } from '@branz/contracts';
+import { pickNutrients, type LogEntry } from '@branz/contracts';
 import {
   Check as CheckIcon,
   DeleteOutlined as DeleteOutlineIcon,
@@ -15,7 +15,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { MacroValues } from '@/components/MacroValues';
+import { NutrientValues } from '@/components/NutrientValues';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 
 interface PlannedItemsSectionProps {
@@ -65,7 +65,7 @@ export function PlannedItemsSection({
             <Paper key={entry.id}>
               <NutritionItemRow
                 title={entry.name}
-                subtitle={<MacroValues macros={pickMacros(entry)} />}
+                subtitle={<NutrientValues nutrients={pickNutrients(entry)} />}
                 truncateTitle
                 actions={
                   <>

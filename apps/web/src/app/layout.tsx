@@ -9,14 +9,14 @@ const font = Font({
   weight: '500',
   subsets: ['latin'],
   display: 'swap',
-  variable: '--macros-font-face',
+  variable: '--nutrition-font-face',
 });
 
 const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
 
 export const metadata: Metadata = {
   title: 'twig.log',
-  description: 'Local-first calorie and macro tracker',
+  description: 'Local-first calorie and nutrient tracker',
   applicationName: 'twig.log',
   icons: {
     icon: [

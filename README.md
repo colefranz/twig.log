@@ -1,6 +1,6 @@
 # twig.log
 
-Local-first calorie and macro tracker PWA. Log meals in plain text or with photos using your own Google Gemini API key. All data stays in this browser's IndexedDB, the app installs to a home screen, and manual/catalog logging keeps working offline.
+Local-first calorie and nutrient tracker PWA. Log meals in plain text or with photos using your own Google Gemini API key. All data stays in this browser's IndexedDB, the app installs to a home screen, and manual/catalog logging keeps working offline.
 
 ## Stack
 

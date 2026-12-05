@@ -73,7 +73,12 @@ export async function seed(page: Page, options: SeedOptions = {}) {
         targetCalories: targets.calories,
         targetProtein: targets.protein,
         targetCarbs: targets.carbs,
-        macroProfile: null,
+        nutrientStates: {
+          calories: 'targeted',
+          protein: 'targeted',
+          carbs: 'targeted',
+        },
+        nutritionProfile: null,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,
@@ -125,5 +130,5 @@ export async function seed(page: Page, options: SeedOptions = {}) {
   }, TEST_USER);
 
   await page.goto('/');
-  await page.getByText('Daily Targets').waitFor();
+  await page.getByText('Daily Nutrients').waitFor();
 }

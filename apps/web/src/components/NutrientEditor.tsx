@@ -2,10 +2,10 @@
 
 import type { ThemeColor } from '@/app/theme';
 import {
-  MACRO_DEFINITIONS,
-  MACRO_KEYS,
-  type MacroKey,
-  type MacroTotals,
+  NUTRIENT_DEFINITIONS,
+  NUTRIENT_KEYS,
+  type NutrientKey,
+  type NutrientValues,
 } from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
@@ -22,8 +22,8 @@ import {
 import { useState } from 'react';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
-interface MacroFieldConfig {
-  key: MacroKey;
+interface NutrientFieldConfig {
+  key: NutrientKey;
   label: string;
   unit: string;
   min: number;
@@ -42,43 +42,45 @@ const portionMultipliers = [
 
 const tapSteps = [10, 100] as const;
 
-interface MacroEditorProps {
+interface NutrientEditorProps {
   withScale?: boolean;
-  macroKeys?: readonly MacroKey[];
-  macros: MacroTotals;
-  baseline?: MacroTotals;
+  nutrientKeys?: readonly NutrientKey[];
+  nutrients: NutrientValues;
+  baseline?: NutrientValues;
   prompt: string;
   promptPlaceholder: string;
   submitLabel: string;
-  onMacrosChange: (macros: MacroTotals) => void;
+  onNutrientsChange: (nutrients: NutrientValues) => void;
   onPromptChange: (prompt: string) => void;
   onSubmitPrompt: () => void;
   isSubmitting?: boolean;
+  submitDisabled?: boolean;
   aiDisabledReason?: AiDisabledReason;
   rationale?: string | null;
   error?: string | null;
 }
 
-export function MacroEditor({
+export function NutrientEditor({
   withScale = false,
-  macroKeys = MACRO_KEYS,
-  macros,
+  nutrientKeys = NUTRIENT_KEYS,
+  nutrients,
   baseline,
   prompt,
   promptPlaceholder,
   submitLabel,
-  onMacrosChange,
+  onNutrientsChange,
   onPromptChange,
   onSubmitPrompt,
   isSubmitting = false,
+  submitDisabled = false,
   aiDisabledReason = null,
   rationale,
   error,
-}: MacroEditorProps) {
+}: NutrientEditorProps) {
   const [isPromptEditing, setIsPromptEditing] = useState(false);
   const aiEnabled = aiDisabledReason === null;
-  const itemFields: readonly MacroFieldConfig[] = macroKeys.map((key) => {
-    const definition = MACRO_DEFINITIONS[key];
+  const itemFields: readonly NutrientFieldConfig[] = nutrientKeys.map((key) => {
+    const definition = NUTRIENT_DEFINITIONS[key];
 
     return {
       key,
@@ -91,12 +93,15 @@ export function MacroEditor({
     };
   });
 
-  const updateField = (key: MacroKey, value: number) => {
-    onMacrosChange({ ...macros, [key]: value });
+  const updateField = (key: NutrientKey, value: number) => {
+    onNutrientsChange({ ...nutrients, [key]: value });
   };
 
-  const scaleFrom = (source: MacroTotals, multiplier: number): MacroTotals => {
-    const scaled = {} as MacroTotals;
+  const scaleFrom = (
+    source: NutrientValues,
+    multiplier: number,
+  ): NutrientValues => {
+    const scaled = {} as NutrientValues;
 
     for (const field of itemFields) {
       scaled[field.key] = clamp(
@@ -110,13 +115,15 @@ export function MacroEditor({
   };
 
   const scaleFromBaseline = (multiplier: number) => {
-    onMacrosChange(scaleFrom(baseline ?? macros, multiplier));
+    onNutrientsChange(scaleFrom(baseline ?? nutrients, multiplier));
   };
 
   const isScaleApplied = (multiplier: number) => {
     if (!baseline) return false;
     const scaled = scaleFrom(baseline, multiplier);
-    return itemFields.every((field) => macros[field.key] === scaled[field.key]);
+    return itemFields.every(
+      (field) => nutrients[field.key] === scaled[field.key],
+    );
   };
 
   return (
@@ -138,7 +145,9 @@ export function MacroEditor({
           <Button
             onClick={onSubmitPrompt}
             variant="outlined"
-            disabled={!prompt.trim() || isSubmitting || !aiEnabled}
+            disabled={
+              !prompt.trim() || isSubmitting || !aiEnabled || submitDisabled
+            }
             startIcon={
               isSubmitting ? (
                 <CircularProgress size={16} />
@@ -188,10 +197,10 @@ export function MacroEditor({
         </Stack>
       )}
       {itemFields.map((field) => (
-        <ItemMacroField
+        <ItemNutrientField
           key={field.key}
           field={field}
-          value={macros[field.key]}
+          value={nutrients[field.key]}
           onChange={(value) => updateField(field.key, value)}
         />
       ))}
@@ -201,13 +210,13 @@ export function MacroEditor({
   );
 }
 
-interface MacroFieldProps {
-  field: MacroFieldConfig;
+interface NutrientFieldProps {
+  field: NutrientFieldConfig;
   value: number;
   onChange: (value: number) => void;
 }
 
-function ItemMacroField({ field, value, onChange }: MacroFieldProps) {
+function ItemNutrientField({ field, value, onChange }: NutrientFieldProps) {
   const { text, handleChange, commit, adjust } = useNumericDraft({
     value,
     min: field.min,

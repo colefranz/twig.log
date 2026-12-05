@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { macroProgress, TEST_TARGETS } from './support';
+import { nutrientProgress, TEST_TARGETS } from './support';
 
 test('registers a new user and opens their tracker', async ({ page }) => {
   await page.goto('/sign-in');
@@ -14,7 +14,7 @@ test('registers a new user and opens their tracker', async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole('progressbar', {
-      name: macroProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
+      name: nutrientProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
     }),
   ).toBeVisible();
 });

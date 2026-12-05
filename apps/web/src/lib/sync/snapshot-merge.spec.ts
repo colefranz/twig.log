@@ -15,7 +15,12 @@ function person(id: string, name: string, updatedAt: string): StoredPerson {
     targetCalories: 2200,
     targetProtein: 160,
     targetCarbs: 220,
-    macroProfile: null,
+    nutrientStates: {
+      calories: 'targeted',
+      protein: 'targeted',
+      carbs: 'targeted',
+    },
+    nutritionProfile: null,
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,
     deletedAt: null,

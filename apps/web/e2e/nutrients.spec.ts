@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './seed';
-import { DAY_SCENARIOS, macroProgress, openDay, TEST_TARGETS } from './support';
+import {
+  DAY_SCENARIOS,
+  nutrientProgress,
+  openDay,
+  TEST_TARGETS,
+} from './support';
 
 for (const { label, offset } of DAY_SCENARIOS) {
   test.describe(label, () => {
-    test('logs a quick-add item and updates the macro summary', async ({
+    test('logs a quick-add item and updates the nutrient summary', async ({
       page,
     }) => {
       await seed(page, {
@@ -20,22 +25,27 @@ for (const { label, offset } of DAY_SCENARIOS) {
       ).toBeVisible();
       await expect(
         page.getByRole('progressbar', {
-          name: macroProgress('Calories', 300, TEST_TARGETS.calories, 'kcal'),
+          name: nutrientProgress(
+            'Calories',
+            300,
+            TEST_TARGETS.calories,
+            'kcal',
+          ),
         }),
       ).toBeVisible();
       await expect(
         page.getByRole('progressbar', {
-          name: macroProgress('Protein', 10, TEST_TARGETS.protein, 'g'),
+          name: nutrientProgress('Protein', 10, TEST_TARGETS.protein, 'g'),
         }),
       ).toBeVisible();
       await expect(
         page.getByRole('progressbar', {
-          name: macroProgress('Carbs', 54, TEST_TARGETS.carbs, 'g'),
+          name: nutrientProgress('Carbs', 54, TEST_TARGETS.carbs, 'g'),
         }),
       ).toBeVisible();
     });
 
-    test('edits a logged entry and updates the macro summary', async ({
+    test('edits a logged entry and updates the nutrient summary', async ({
       page,
     }) => {
       await seed(page, {
@@ -57,7 +67,12 @@ for (const { label, offset } of DAY_SCENARIOS) {
 
       await expect(
         page.getByRole('progressbar', {
-          name: macroProgress('Calories', 200, TEST_TARGETS.calories, 'kcal'),
+          name: nutrientProgress(
+            'Calories',
+            200,
+            TEST_TARGETS.calories,
+            'kcal',
+          ),
         }),
       ).toBeVisible();
     });
@@ -84,7 +99,12 @@ for (const { label, offset } of DAY_SCENARIOS) {
       ).toBeVisible();
       await expect(
         page.getByRole('progressbar', {
-          name: macroProgress('Calories', 400, TEST_TARGETS.calories, 'kcal'),
+          name: nutrientProgress(
+            'Calories',
+            400,
+            TEST_TARGETS.calories,
+            'kcal',
+          ),
         }),
       ).toBeVisible();
       await expect(page.getByText('(+400 planned)')).toHaveCount(0);

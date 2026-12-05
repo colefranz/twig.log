@@ -1,22 +1,24 @@
 'use client';
 
 import {
-  macroTotalsEqual,
-  pickMacros,
-  type MacroTotals,
+  nutrientValuesEqual,
+  pickNutrients,
+  visibleNutrientKeys,
+  type NutrientStates,
+  type NutrientValues,
 } from '@branz/contracts';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useState, type SubmitEventHandler } from 'react';
-import { MacroEditor } from '@/components/MacroEditor';
+import { NutrientEditor } from '@/components/NutrientEditor';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 
 const LOGGED_AT_FORMAT = 'YYYY-MM-DDTHH:mm';
 
-export interface FoodEditorValue extends MacroTotals {
+export interface FoodEditorValue extends NutrientValues {
   name: string;
   loggedAt?: string;
 }
@@ -25,6 +27,7 @@ interface FoodEditorSheetProps {
   open: boolean;
   title: string;
   item: FoodEditorValue;
+  states: NutrientStates;
   secondaryLabel?: string;
   isSaving?: boolean;
   isSavingSecondary?: boolean;
@@ -38,6 +41,7 @@ export function FoodEditorSheet({
   open,
   title,
   item,
+  states,
   secondaryLabel,
   isSaving = false,
   isSavingSecondary = false,
@@ -52,21 +56,23 @@ export function FoodEditorSheet({
     : '';
   const [loggedAt, setLoggedAt] = useState(initialLoggedAt);
   const { reason: aiDisabledReason } = useAiAvailability();
-  const [macros, setMacros] = useState<MacroTotals>(pickMacros(item));
+  const [nutrients, setNutrients] = useState<NutrientValues>(
+    pickNutrients(item),
+  );
   const [prompt, setPrompt] = useState('');
   const [rationale, setRationale] = useState<string | null>(null);
 
   const recalcMutation = useMutation({
     mutationFn: (description: string) =>
-      gemini.recalculateMacros({
+      gemini.recalculateNutrients({
         item: {
           name: name.trim(),
-          ...macros,
+          ...nutrients,
         },
         description,
       }),
     onSuccess: (res) => {
-      setMacros(res.macros);
+      setNutrients(res.nutrients);
       setRationale(res.rationale);
     },
   });
@@ -77,12 +83,12 @@ export function FoodEditorSheet({
   const loggedAtIso = loggedAt ? new Date(loggedAt).toISOString() : undefined;
   const value: FoodEditorValue = {
     name: trimmedName,
-    ...macros,
+    ...nutrients,
     ...(loggedAtIso !== undefined ? { loggedAt: loggedAtIso } : {}),
   };
   const isDirty =
     trimmedName !== item.name ||
-    !macroTotalsEqual(macros, item) ||
+    !nutrientValuesEqual(nutrients, item) ||
     loggedAt !== initialLoggedAt;
 
   const handleRecalculate = () => {
@@ -145,10 +151,11 @@ export function FoodEditorSheet({
             slotProps={{ inputLabel: { shrink: true } }}
           />
         )}
-        <MacroEditor
+        <NutrientEditor
           withScale
-          macros={macros}
-          baseline={pickMacros(item)}
+          nutrientKeys={visibleNutrientKeys(states)}
+          nutrients={nutrients}
+          baseline={pickNutrients(item)}
           prompt={prompt}
           promptPlaceholder="Describe changes (portion, ingredients, preparation)..."
           submitLabel="Recalculate"
@@ -156,7 +163,7 @@ export function FoodEditorSheet({
           aiDisabledReason={aiDisabledReason}
           rationale={rationale}
           error={recalcMutation.error?.message}
-          onMacrosChange={setMacros}
+          onNutrientsChange={setNutrients}
           onPromptChange={setPrompt}
           onSubmitPrompt={handleRecalculate}
         />

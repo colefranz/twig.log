@@ -1,27 +1,36 @@
 import {
-  MACRO_DEFINITIONS,
-  MACRO_KEYS,
-  MACRO_TARGET_KEYS,
+  NUTRIENT_DEFINITIONS,
+  NUTRIENT_KEYS,
   catalogItemSchema,
-  emptyMacroTotals,
-  isTargetMacroKey,
+  defaultNutrientStates,
+  emptyNutrientValues,
   logEntrySchema,
-  macroEntrySchema,
-  macroTargetsSchema,
-  macroTotalsEqual,
-  macroTotalsSchema,
+  nutrientEntrySchema,
+  nutrientStatesEqual,
+  nutrientStatesSchema,
+  nutrientTargetsSchema,
+  nutrientValuesEqual,
+  nutrientValuesSchema,
   mealSuggestionSchema,
   personSchema,
-  pickMacros,
+  pickNutrients,
   pickTargetFields,
   pickTargets,
-  remainingMacros,
+  remainingNutrients,
   storageSnapshotSchema,
+  storedPersonSchema,
+  targetedNutrientKeys,
   toTargetFields,
+  visibleNutrientKeys,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 
-const macros = { calories: 500, protein: 30, carbs: 60 };
+const nutrients = { calories: 500, protein: 30, carbs: 60 };
+const nutrientStates = {
+  calories: 'targeted',
+  protein: 'targeted',
+  carbs: 'targeted',
+} as const;
 const timestamp = '2026-11-29T08:00:00.000Z';
 const personId = crypto.randomUUID();
 
@@ -31,7 +40,8 @@ const person = {
   targetCalories: 2200,
   targetProtein: 160,
   targetCarbs: 220,
-  macroProfile: null,
+  nutrientStates,
+  nutritionProfile: null,
 };
 
 const logEntry = {
@@ -40,7 +50,7 @@ const logEntry = {
   loggedDate: '2026-11-29',
   loggedAt: timestamp,
   name: 'Oats',
-  ...macros,
+  ...nutrients,
   status: 'eaten',
   createdAt: timestamp,
 };
@@ -56,7 +66,7 @@ const storedCatalogItem = {
   personId,
   name: 'Oats',
   normalizedName: 'oats',
-  ...macros,
+  ...nutrients,
   isFavorite: false,
   logCount: 1,
   lastLoggedAt: timestamp,
@@ -73,28 +83,28 @@ const storedPerson = {
   deletedAt: null,
 };
 
-describe('macro contracts', () => {
-  it('round-trips macro totals', () => {
-    expect(macroTotalsSchema.parse(macros)).toEqual(macros);
+describe('nutrient contracts', () => {
+  it('round-trips nutrient totals', () => {
+    expect(nutrientValuesSchema.parse(nutrients)).toEqual(nutrients);
   });
 
-  it('defaults missing macro totals to zero', () => {
-    expect(macroTotalsSchema.parse({})).toEqual({
+  it('defaults missing nutrient totals to zero', () => {
+    expect(nutrientValuesSchema.parse({})).toEqual({
       calories: 0,
       protein: 0,
       carbs: 0,
     });
   });
 
-  it('round-trips macro entries', () => {
-    expect(macroEntrySchema.parse({ name: 'Oats', ...macros })).toEqual({
+  it('round-trips nutrient entries', () => {
+    expect(nutrientEntrySchema.parse({ name: 'Oats', ...nutrients })).toEqual({
       name: 'Oats',
-      ...macros,
+      ...nutrients,
     });
   });
 
-  it('defaults missing macro entry fields to zero', () => {
-    expect(macroEntrySchema.parse({ name: 'Oats' })).toEqual({
+  it('defaults missing nutrient entry fields to zero', () => {
+    expect(nutrientEntrySchema.parse({ name: 'Oats' })).toEqual({
       name: 'Oats',
       calories: 0,
       protein: 0,
@@ -102,12 +112,12 @@ describe('macro contracts', () => {
     });
   });
 
-  it('rejects macro entries outside their bounds', () => {
+  it('rejects nutrient entries outside their bounds', () => {
     expect(() =>
-      macroEntrySchema.parse({ name: 'Oats', calories: -1 }),
+      nutrientEntrySchema.parse({ name: 'Oats', calories: -1 }),
     ).toThrow();
     expect(() =>
-      macroEntrySchema.parse({ name: 'Oats', protein: 501 }),
+      nutrientEntrySchema.parse({ name: 'Oats', protein: 501 }),
     ).toThrow();
   });
 
@@ -131,7 +141,19 @@ describe('macro contracts', () => {
     expect(storageSnapshotSchema.parse(snapshot)).toEqual(snapshot);
   });
 
-  it('defaults missing macros in a snapshot to zero', () => {
+  it('defaults states and migrates the profile on a legacy person', () => {
+    const legacy: Record<string, unknown> = { ...storedPerson };
+    delete legacy.nutrientStates;
+    delete legacy.nutritionProfile;
+    legacy.macroProfile = 'cut';
+
+    const parsed = storedPersonSchema.parse(legacy);
+
+    expect(parsed.nutrientStates).toEqual(defaultNutrientStates());
+    expect(parsed.nutritionProfile).toBe('cut');
+  });
+
+  it('defaults missing nutrients in a snapshot to zero', () => {
     const snapshot = {
       version: 1,
       exportedAt: timestamp,
@@ -147,39 +169,54 @@ describe('macro contracts', () => {
   });
 });
 
-describe('macro registry', () => {
-  it('derives every macro schema from the registry', () => {
-    expect(Object.keys(macroTotalsSchema.shape)).toEqual([...MACRO_KEYS]);
-    expect(Object.keys(macroEntrySchema.shape)).toEqual([
+describe('nutrient registry', () => {
+  it('derives every nutrient schema from the registry', () => {
+    expect(Object.keys(nutrientValuesSchema.shape)).toEqual([...NUTRIENT_KEYS]);
+    expect(Object.keys(nutrientEntrySchema.shape)).toEqual([
       'name',
-      ...MACRO_KEYS,
+      ...NUTRIENT_KEYS,
     ]);
     expect(Object.keys(logEntrySchema.shape)).toEqual(
-      expect.arrayContaining([...MACRO_KEYS]),
+      expect.arrayContaining([...NUTRIENT_KEYS]),
     );
     expect(Object.keys(catalogItemSchema.shape)).toEqual(
-      expect.arrayContaining([...MACRO_KEYS]),
+      expect.arrayContaining([...NUTRIENT_KEYS]),
     );
     expect(Object.keys(mealSuggestionSchema.shape)).toEqual(
-      expect.arrayContaining([...MACRO_KEYS]),
+      expect.arrayContaining([...NUTRIENT_KEYS]),
     );
     expect(Object.keys(personSchema.shape)).toEqual(
       expect.arrayContaining(
-        MACRO_KEYS.map((key) => MACRO_DEFINITIONS[key].targetKey),
+        NUTRIENT_KEYS.map((key) => NUTRIENT_DEFINITIONS[key].targetKey),
       ),
     );
   });
 
-  it('derives target schemas only from macros that have targets', () => {
-    expect(Object.keys(macroTargetsSchema.shape)).toEqual([
-      ...MACRO_TARGET_KEYS,
+  it('derives target and state schemas from the registry', () => {
+    expect(Object.keys(nutrientTargetsSchema.shape)).toEqual([
+      ...NUTRIENT_KEYS,
     ]);
-    expect(MACRO_TARGET_KEYS.every(isTargetMacroKey)).toBe(true);
+    expect(Object.keys(nutrientStatesSchema.removeDefault().shape)).toEqual([
+      ...NUTRIENT_KEYS,
+    ]);
+    expect(nutrientStatesSchema.parse({})).toEqual(defaultNutrientStates());
   });
 
-  it('describes every macro with a label, units, and bounds', () => {
-    for (const key of MACRO_KEYS) {
-      const definition = MACRO_DEFINITIONS[key];
+  it('filters targeted and visible nutrients from states', () => {
+    const states = {
+      ...defaultNutrientStates(),
+      carbs: 'secondary' as const,
+      protein: 'hidden' as const,
+    };
+
+    expect(targetedNutrientKeys(states)).toEqual(['calories']);
+    expect(visibleNutrientKeys(states)).toEqual(['calories', 'carbs']);
+    expect(nutrientStatesEqual(states, defaultNutrientStates())).toBe(false);
+  });
+
+  it('describes every nutrient with a label, units, and bounds', () => {
+    for (const key of NUTRIENT_KEYS) {
+      const definition = NUTRIENT_DEFINITIONS[key];
 
       expect(definition.label).not.toBe('');
       expect(definition.unit).not.toBe('');
@@ -190,18 +227,18 @@ describe('macro registry', () => {
   });
 
   it('creates empty totals and compares them', () => {
-    const empty = emptyMacroTotals();
+    const empty = emptyNutrientValues();
 
-    expect(macroTotalsSchema.parse(empty)).toEqual(empty);
-    expect(pickMacros({ ...empty, protein: 25 })).toEqual({
+    expect(nutrientValuesSchema.parse(empty)).toEqual(empty);
+    expect(pickNutrients({ ...empty, protein: 25 })).toEqual({
       ...empty,
       protein: 25,
     });
-    expect(macroTotalsEqual(empty, emptyMacroTotals())).toBe(true);
-    expect(macroTotalsEqual(empty, { ...empty, carbs: 1 })).toBe(false);
+    expect(nutrientValuesEqual(empty, emptyNutrientValues())).toBe(true);
+    expect(nutrientValuesEqual(empty, { ...empty, carbs: 1 })).toBe(false);
   });
 
-  it('maps between macro totals and flat target fields', () => {
+  it('maps between nutrient totals and flat target fields', () => {
     const targets = { calories: 2200, protein: 160, carbs: 220 };
 
     expect(toTargetFields(targets)).toEqual({
@@ -214,7 +251,7 @@ describe('macro registry', () => {
       targetCalories: 2200,
       targetProtein: 160,
       targetCarbs: 220,
-      macroProfile: null,
+      nutritionProfile: null,
     };
 
     expect(pickTargetFields(targetFields)).toEqual({
@@ -224,12 +261,21 @@ describe('macro registry', () => {
     });
   });
 
-  it('computes remaining macros without going negative', () => {
+  it('computes remaining nutrients for targeted nutrients only', () => {
     expect(
-      remainingMacros(
+      remainingNutrients(
         { calories: 2200, protein: 160, carbs: 220 },
         { calories: 2500, protein: 100, carbs: 0 },
+        nutrientStates,
       ),
     ).toEqual({ calories: 0, protein: 60, carbs: 220 });
+
+    expect(
+      remainingNutrients(
+        { calories: 2200, protein: 160, carbs: 220 },
+        { calories: 2500, protein: 100, carbs: 0 },
+        { ...nutrientStates, protein: 'secondary' },
+      ),
+    ).toEqual({ calories: 0, carbs: 220 });
   });
 });

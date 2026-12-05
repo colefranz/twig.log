@@ -1,23 +1,36 @@
 import { z } from 'zod';
-import { macroShape, macroTargetShape, macroTargetsShape } from './macros.js';
+import {
+  defaultNutrientStates,
+  nutrientKeySchema,
+  nutrientShape,
+  nutrientStatesShape,
+  nutrientStateSchema,
+  nutrientTargetShape,
+} from './nutrients.js';
 
-export * from './macros.js';
+export * from './nutrients.js';
 
 export const dateParamSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 
-export const macroTotalsSchema = z.object(macroShape({ defaultZero: true }));
-
-export const macroTargetsSchema = z.object(
-  macroTargetsShape({ defaultZero: true }),
+export const nutrientValuesSchema = z.object(
+  nutrientShape({ defaultZero: true }),
 );
 
-export const macroEntrySchema = z.object({
+export const nutrientTargetsSchema = z.object(
+  nutrientShape({ defaultZero: true }),
+);
+
+export const nutrientStatesSchema = z
+  .object(nutrientStatesShape())
+  .default(defaultNutrientStates);
+
+export const nutrientEntrySchema = z.object({
   name: z.string().trim().min(1).max(200),
-  ...macroShape({ bounds: 'entry', defaultZero: true }),
+  ...nutrientShape({ bounds: 'entry', defaultZero: true }),
 });
-export type MacroEntryInput = z.infer<typeof macroEntrySchema>;
+export type NutrientEntryInput = z.infer<typeof nutrientEntrySchema>;
 
 export const logEntryStatusSchema = z.enum(['eaten', 'planned']);
 export type LogEntryStatus = z.infer<typeof logEntryStatusSchema>;
@@ -28,19 +41,19 @@ export const logEntrySchema = z.object({
   loggedDate: dateParamSchema,
   loggedAt: z.iso.datetime(),
   name: z.string(),
-  ...macroShape({ defaultZero: true }),
+  ...nutrientShape({ defaultZero: true }),
   status: logEntryStatusSchema.default('eaten'),
   createdAt: z.string(),
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 
-export const updateLogEntrySchema = macroEntrySchema.extend({
+export const updateLogEntrySchema = nutrientEntrySchema.extend({
   loggedAt: z.iso.datetime().optional(),
   status: logEntryStatusSchema.optional(),
 });
 export type UpdateLogEntryInput = z.infer<typeof updateLogEntrySchema>;
 
-export const createLogEntrySchema = macroEntrySchema.extend({
+export const createLogEntrySchema = nutrientEntrySchema.extend({
   date: dateParamSchema,
   loggedAt: z.iso.datetime().optional(),
   status: logEntryStatusSchema.optional(),
@@ -50,9 +63,10 @@ export type CreateLogEntryInput = z.infer<typeof createLogEntrySchema>;
 export const dailyMealsResponseSchema = z.object({
   entries: z.array(logEntrySchema),
   plannedEntries: z.array(logEntrySchema),
-  totals: macroTotalsSchema,
-  plannedTotals: macroTotalsSchema,
-  targets: macroTargetsSchema,
+  totals: nutrientValuesSchema,
+  plannedTotals: nutrientValuesSchema,
+  targets: nutrientTargetsSchema,
+  nutrientStates: nutrientStatesSchema,
 });
 export type DailyMealsResponse = z.infer<typeof dailyMealsResponseSchema>;
 
@@ -86,7 +100,7 @@ export type SuggestMealsInput = z.infer<typeof suggestMealsSchema>;
 export const mealSuggestionSchema = z.object({
   name: z.string(),
   description: z.string(),
-  ...macroShape(),
+  ...nutrientShape(),
 });
 export type MealSuggestion = z.infer<typeof mealSuggestionSchema>;
 
@@ -103,59 +117,68 @@ export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 export const personSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  ...macroTargetShape({ defaultZero: true }),
-  macroProfile: z.string().nullable(),
+  ...nutrientTargetShape({ defaultZero: true }),
+  nutrientStates: nutrientStatesSchema,
+  nutritionProfile: z.string().nullable(),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
 
-export const updateTargetsSchema = z.object({
-  ...macroTargetShape({ bounded: true }),
-  macroProfile: z.string().trim().max(2000).nullable().optional(),
+export const updateNutrientSettingsSchema = z.object({
+  ...nutrientTargetShape(),
+  nutrientStates: z
+    .partialRecord(nutrientKeySchema, nutrientStateSchema)
+    .optional(),
+  nutritionProfile: z.string().trim().max(2000).nullable().optional(),
 });
-export type UpdateTargetsInput = z.infer<typeof updateTargetsSchema>;
+export type UpdateNutrientSettingsInput = z.infer<
+  typeof updateNutrientSettingsSchema
+>;
 
 export const recommendTargetsSchema = z.object({
   profileText: z.string().trim().min(1).max(2000),
+  nutrients: z.array(nutrientKeySchema).min(1),
 });
 export type RecommendTargetsInput = z.infer<typeof recommendTargetsSchema>;
 
 export const recommendedTargetsResponseSchema = z.object({
-  ...macroTargetShape(),
+  targets: z.partialRecord(nutrientKeySchema, z.number().int().min(0)),
   rationale: z.string(),
 });
 export type RecommendedTargetsResponse = z.infer<
   typeof recommendedTargetsResponseSchema
 >;
 
-export const recalculateMacrosSchema = z.object({
-  item: macroEntrySchema,
+export const recalculateNutrientsSchema = z.object({
+  item: nutrientEntrySchema,
   description: z.string().trim().min(1).max(2000),
 });
-export type RecalculateMacrosInput = z.infer<typeof recalculateMacrosSchema>;
+export type RecalculateNutrientsInput = z.infer<
+  typeof recalculateNutrientsSchema
+>;
 
-export const recalculatedMacrosResponseSchema = z.object({
-  macros: macroTotalsSchema,
+export const recalculatedNutrientsResponseSchema = z.object({
+  nutrients: nutrientValuesSchema,
   rationale: z.string(),
 });
-export type RecalculatedMacrosResponse = z.infer<
-  typeof recalculatedMacrosResponseSchema
+export type RecalculatedNutrientsResponse = z.infer<
+  typeof recalculatedNutrientsResponseSchema
 >;
 
 export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   name: z.string(),
-  ...macroShape({ defaultZero: true }),
+  ...nutrientShape({ defaultZero: true }),
   isFavorite: z.boolean(),
   logCount: z.number().int(),
   lastLoggedAt: z.string(),
 });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
 
-export const updateCatalogItemSchema = macroEntrySchema;
+export const updateCatalogItemSchema = nutrientEntrySchema;
 export type UpdateCatalogItemInput = z.infer<typeof updateCatalogItemSchema>;
 
-export const createCatalogItemSchema = macroEntrySchema;
+export const createCatalogItemSchema = nutrientEntrySchema;
 export type CreateCatalogItemInput = z.infer<typeof createCatalogItemSchema>;
 
 export const quickLogCatalogItemsSchema = z.object({
@@ -176,7 +199,7 @@ export const mealParseRequestSchema = z
   .object({
     rawText: z.string().trim().max(2000).optional().default(''),
     images: z.array(imageAttachmentSchema).max(5).optional().default([]),
-    attachedFoods: z.array(macroEntrySchema).max(5).optional().default([]),
+    attachedFoods: z.array(nutrientEntrySchema).max(5).optional().default([]),
     isPlanned: z.boolean().optional(),
   })
   .refine(
@@ -191,11 +214,11 @@ export const mealSuggestionRequestSchema = z.object({
     .array(
       z.object({
         name: z.string(),
-        ...macroShape(),
+        ...nutrientShape(),
       }),
     )
     .max(200),
-  remaining: macroTotalsSchema,
+  remaining: z.partialRecord(nutrientKeySchema, z.number().int()),
 });
 export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequestSchema>;
 
@@ -214,12 +237,31 @@ export const storedCatalogItemSchema = catalogItemSchema.extend({
 });
 export type StoredCatalogItem = z.infer<typeof storedCatalogItemSchema>;
 
-export const storedPersonSchema = personSchema.extend({
-  nameKey: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  deletedAt: z.string().nullable().default(null),
-});
+function normalizeLegacyPerson(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return value;
+  }
+
+  const record = value as Record<string, unknown>;
+  if ('nutritionProfile' in record || !('macroProfile' in record)) {
+    return record;
+  }
+
+  const { macroProfile, ...rest } = record;
+
+  return { ...rest, nutritionProfile: macroProfile };
+}
+
+export const storedPersonSchema = z.preprocess(
+  normalizeLegacyPerson,
+  z.object({
+    ...personSchema.shape,
+    nameKey: z.string(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+    deletedAt: z.string().nullable().default(null),
+  }),
+);
 export type StoredPerson = z.infer<typeof storedPersonSchema>;
 
 export const STORAGE_SNAPSHOT_VERSION = 1;

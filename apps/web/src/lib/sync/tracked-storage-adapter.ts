@@ -6,13 +6,13 @@ import type {
   DailyMealsResponse,
   LogEntry,
   LogEntryStatus,
-  MacroEntryInput,
+  NutrientEntryInput,
   PersonSummary,
   QuickLogCatalogItemsInput,
   StorageSnapshot,
   UpdateCatalogItemInput,
   UpdateLogEntryInput,
-  UpdateTargetsInput,
+  UpdateNutrientSettingsInput,
 } from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
 
@@ -39,20 +39,20 @@ export class TrackedStorageAdapter implements StorageAdapter {
     return person;
   }
 
-  async updateTargets(
+  async updateNutrientSettings(
     personId: string,
-    input: UpdateTargetsInput,
+    input: UpdateNutrientSettingsInput,
   ): Promise<PersonSummary> {
-    const person = await this.delegate.updateTargets(personId, input);
+    const person = await this.delegate.updateNutrientSettings(personId, input);
     this.onWrite();
     return person;
   }
 
-  async updateMacroProfile(
+  async updateNutritionProfile(
     personId: string,
     profileText: string,
   ): Promise<PersonSummary> {
-    const person = await this.delegate.updateMacroProfile(
+    const person = await this.delegate.updateNutritionProfile(
       personId,
       profileText,
     );
@@ -81,7 +81,7 @@ export class TrackedStorageAdapter implements StorageAdapter {
   async createLogEntries(
     personId: string,
     date: string,
-    items: MacroEntryInput[],
+    items: NutrientEntryInput[],
     status?: LogEntryStatus,
   ): Promise<LogEntry[]> {
     const entries = await this.delegate.createLogEntries(

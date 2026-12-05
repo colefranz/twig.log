@@ -1,6 +1,6 @@
 'use client';
 
-import { pickMacros, type CatalogItem } from '@branz/contracts';
+import { pickNutrients, type CatalogItem } from '@branz/contracts';
 import {
   Close as CloseIcon,
   DeleteOutlined as DeleteOutlineIcon,
@@ -33,7 +33,8 @@ import {
   FoodEditorSheet,
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
-import { MacroValues } from '@/components/MacroValues';
+import { NutrientValues } from '@/components/NutrientValues';
+import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { storageKeys } from '@/lib/storage/query-keys';
@@ -143,200 +144,207 @@ export default function CatalogPage() {
     ) ?? [];
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Stack spacing={3}>
-        <Box>
-          <Typography variant="h5" sx={{ fontWeight: 600 }}>
-            Food Catalog
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Here are all the foods you&apos;ve logged! Star items to pin them to
-            the top of the list.
-          </Typography>
-        </Box>
+    <NutrientVisibilityProvider states={person.nutrientStates}>
+      <Container maxWidth="sm" sx={{ py: 4 }}>
+        <Stack spacing={3}>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+              Food Catalog
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Here are all the foods you&apos;ve logged! Star items to pin them
+              to the top of the list.
+            </Typography>
+          </Box>
 
-        {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+          {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
-        <TextField
-          fullWidth
-          size="small"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Search foods"
-          slotProps={{
-            htmlInput: { 'aria-label': 'Search catalog' },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-              endAdornment: searchQuery && (
-                <InputAdornment position="end">
-                  <IconButton
-                    size="small"
-                    edge="end"
-                    aria-label="Clear search"
-                    onClick={() => setSearchQuery('')}
-                  >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+          <TextField
+            fullWidth
+            size="small"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search foods"
+            slotProps={{
+              htmlInput: { 'aria-label': 'Search catalog' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: searchQuery && (
+                  <InputAdornment position="end">
+                    <IconButton
+                      size="small"
+                      edge="end"
+                      aria-label="Clear search"
+                      onClick={() => setSearchQuery('')}
+                    >
+                      <CloseIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
 
-        {catalogQuery.isLoading ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress />
-          </Stack>
-        ) : catalogQuery.data && catalogQuery.data.length > 0 ? (
-          visibleItems.length > 0 ? (
-            <Stack spacing={1.5}>
-              {visibleItems.map((item) => (
-                <Paper key={item.id}>
-                  <NutritionItemRow
-                    title={item.name}
-                    subtitle={
-                      <MacroValues
-                        compact
-                        macros={pickMacros(item)}
-                        suffix={`Logged ${item.logCount}x`}
-                      />
-                    }
-                    truncateTitle
-                    actions={
-                      <>
-                        <IconButton
-                          size="small"
-                          aria-label={`Edit ${item.name}`}
-                          onClick={() => {
-                            updateItemMutation.reset();
-                            duplicateItemMutation.reset();
-                            setEditingItem(item);
-                          }}
-                        >
-                          <EditOutlineIcon />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          aria-label={
-                            item.isFavorite
-                              ? `Unpin ${item.name}`
-                              : `Pin ${item.name}`
-                          }
-                          color={item.isFavorite ? 'primary' : 'default'}
-                          disabled={
-                            favoriteMutation.isPending &&
-                            favoriteMutation.variables.id === item.id
-                          }
-                          onClick={() =>
-                            favoriteMutation.mutate({
-                              id: item.id,
-                              isFavorite: !item.isFavorite,
-                            })
-                          }
-                        >
-                          {item.isFavorite ? <StarIcon /> : <StarBorderIcon />}
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          edge="end"
-                          aria-label={`Delete ${item.name}`}
-                          onClick={() => {
-                            deleteItemMutation.reset();
-                            setDeletingItem(item);
-                          }}
-                        >
-                          <DeleteOutlineIcon />
-                        </IconButton>
-                      </>
-                    }
-                  />
-                </Paper>
-              ))}
+          {catalogQuery.isLoading ? (
+            <Stack sx={{ alignItems: 'center', py: 4 }}>
+              <CircularProgress />
             </Stack>
+          ) : catalogQuery.data && catalogQuery.data.length > 0 ? (
+            visibleItems.length > 0 ? (
+              <Stack spacing={1.5}>
+                {visibleItems.map((item) => (
+                  <Paper key={item.id}>
+                    <NutritionItemRow
+                      title={item.name}
+                      subtitle={
+                        <NutrientValues
+                          compact
+                          nutrients={pickNutrients(item)}
+                          suffix={`Logged ${item.logCount}x`}
+                        />
+                      }
+                      truncateTitle
+                      actions={
+                        <>
+                          <IconButton
+                            size="small"
+                            aria-label={`Edit ${item.name}`}
+                            onClick={() => {
+                              updateItemMutation.reset();
+                              duplicateItemMutation.reset();
+                              setEditingItem(item);
+                            }}
+                          >
+                            <EditOutlineIcon />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            aria-label={
+                              item.isFavorite
+                                ? `Unpin ${item.name}`
+                                : `Pin ${item.name}`
+                            }
+                            color={item.isFavorite ? 'primary' : 'default'}
+                            disabled={
+                              favoriteMutation.isPending &&
+                              favoriteMutation.variables.id === item.id
+                            }
+                            onClick={() =>
+                              favoriteMutation.mutate({
+                                id: item.id,
+                                isFavorite: !item.isFavorite,
+                              })
+                            }
+                          >
+                            {item.isFavorite ? (
+                              <StarIcon />
+                            ) : (
+                              <StarBorderIcon />
+                            )}
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            edge="end"
+                            aria-label={`Delete ${item.name}`}
+                            onClick={() => {
+                              deleteItemMutation.reset();
+                              setDeletingItem(item);
+                            }}
+                          >
+                            <DeleteOutlineIcon />
+                          </IconButton>
+                        </>
+                      }
+                    />
+                  </Paper>
+                ))}
+              </Stack>
+            ) : (
+              <Paper sx={{ p: 3, textAlign: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  No foods match “{searchQuery.trim()}”.
+                </Typography>
+              </Paper>
+            )
           ) : (
             <Paper sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                No foods match “{searchQuery.trim()}”.
+                Log meals to build your reusable food catalog.
               </Typography>
             </Paper>
-          )
-        ) : (
-          <Paper sx={{ p: 3, textAlign: 'center' }}>
-            <Typography variant="body2" color="text.secondary">
-              Log meals to build your reusable food catalog.
-            </Typography>
-          </Paper>
-        )}
-      </Stack>
+          )}
+        </Stack>
 
-      {editingItem && (
-        <FoodEditorSheet
-          open
-          title="Edit catalog item"
-          item={editingItem}
-          secondaryLabel="Save as duplicate"
-          isSaving={updateItemMutation.isPending}
-          isSavingSecondary={duplicateItemMutation.isPending}
-          error={
-            updateItemMutation.error?.message ??
-            duplicateItemMutation.error?.message
-          }
-          onClose={() => setEditingItem(null)}
-          onSave={(value) =>
-            updateItemMutation.mutate({ id: editingItem.id, value })
-          }
-          onSaveSecondary={(value) =>
-            duplicateItemMutation.mutate({
-              ...value,
-              name:
-                value.name.toLowerCase() === editingItem.name.toLowerCase()
-                  ? `${editingItem.name} (copy)`
-                  : value.name,
-            })
-          }
-        />
-      )}
-
-      <Dialog
-        open={Boolean(deletingItem)}
-        onClose={() => {
-          if (!deleteItemMutation.isPending) {
-            setDeletingItem(null);
-          }
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>Delete food</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Delete &ldquo;{deletingItem?.name}&rdquo; from your catalog? Logged
-            meals are kept.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setDeletingItem(null)}
-            disabled={deleteItemMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={deleteItemMutation.isPending}
-            onClick={() =>
-              deletingItem && deleteItemMutation.mutate(deletingItem.id)
+        {editingItem && (
+          <FoodEditorSheet
+            open
+            title="Edit catalog item"
+            item={editingItem}
+            states={person.nutrientStates}
+            secondaryLabel="Save as duplicate"
+            isSaving={updateItemMutation.isPending}
+            isSavingSecondary={duplicateItemMutation.isPending}
+            error={
+              updateItemMutation.error?.message ??
+              duplicateItemMutation.error?.message
             }
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </Container>
+            onClose={() => setEditingItem(null)}
+            onSave={(value) =>
+              updateItemMutation.mutate({ id: editingItem.id, value })
+            }
+            onSaveSecondary={(value) =>
+              duplicateItemMutation.mutate({
+                ...value,
+                name:
+                  value.name.toLowerCase() === editingItem.name.toLowerCase()
+                    ? `${editingItem.name} (copy)`
+                    : value.name,
+              })
+            }
+          />
+        )}
+
+        <Dialog
+          open={Boolean(deletingItem)}
+          onClose={() => {
+            if (!deleteItemMutation.isPending) {
+              setDeletingItem(null);
+            }
+          }}
+          maxWidth="xs"
+          fullWidth
+        >
+          <DialogTitle>Delete food</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Delete &ldquo;{deletingItem?.name}&rdquo; from your catalog?
+              Logged meals are kept.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button
+              onClick={() => setDeletingItem(null)}
+              disabled={deleteItemMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              color="error"
+              variant="contained"
+              disabled={deleteItemMutation.isPending}
+              onClick={() =>
+                deletingItem && deleteItemMutation.mutate(deletingItem.id)
+              }
+            >
+              Delete
+            </Button>
+          </DialogActions>
+        </Dialog>
+      </Container>
+    </NutrientVisibilityProvider>
   );
 }

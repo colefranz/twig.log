@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { seed } from './seed';
-import { macroProgress, openDay, returnToToday, TEST_TARGETS } from './support';
+import {
+  nutrientProgress,
+  openDay,
+  returnToToday,
+  TEST_TARGETS,
+} from './support';
 
 test('deletes a logged entry and clears its totals', async ({ page }) => {
   await seed(page, {
@@ -14,7 +19,7 @@ test('deletes a logged entry and clears its totals', async ({ page }) => {
   );
   await expect(
     page.getByRole('progressbar', {
-      name: macroProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
+      name: nutrientProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
     }),
   ).toBeVisible();
 });
@@ -37,7 +42,7 @@ test('keeps a previous day log out of today', async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole('progressbar', {
-      name: macroProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
+      name: nutrientProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
     }),
   ).toBeVisible();
 

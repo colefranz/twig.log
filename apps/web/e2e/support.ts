@@ -18,7 +18,7 @@ export const DAY_SCENARIOS: readonly DayScenario[] = [
   { label: 'the previous day', offset: -1 },
 ];
 
-export function macroProgress(
+export function nutrientProgress(
   label: string,
   current: number,
   target: number,

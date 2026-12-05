@@ -1,5 +1,5 @@
 import {
-  pickMacros,
+  pickNutrients,
   pickTargets,
   storedLogEntrySchema,
   type StoredLogEntry,
@@ -69,6 +69,7 @@ export function createLogEntriesStorage(
             totals: sumTotals(entries),
             plannedTotals: sumTotals(plannedEntries),
             targets: pickTargets(person),
+            nutrientStates: person.nutrientStates,
           };
         },
       );
@@ -96,7 +97,7 @@ export function createLogEntriesStorage(
             loggedDate,
             loggedAt,
             name: input.name,
-            ...pickMacros(input),
+            ...pickNutrients(input),
             status,
             timestamp,
           });
@@ -151,7 +152,7 @@ export function createLogEntriesStorage(
             loggedDate,
             loggedAt,
             name: item.name,
-            ...pickMacros(item),
+            ...pickNutrients(item),
             status,
             timestamp,
           });
@@ -196,7 +197,7 @@ export function createLogEntriesStorage(
           const updated: StoredLogEntry = {
             ...entry,
             name: input.name.trim(),
-            ...pickMacros(input),
+            ...pickNutrients(input),
             status,
             ...(loggedAt
               ? { loggedAt, loggedDate: toLoggedDate(loggedAt) }

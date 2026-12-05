@@ -9,13 +9,13 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-in` when no profile is active). Shared navigation and active-user identity live in the app shell.
 
 - **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
-- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips, photo attachments, and a top-right **Planning** toggle. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact macros. With an online Gemini key, text and photos are parsed into structured entries. In planning mode the border and placeholder change, and every submission path saves to planned items.
+- **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips, photo attachments, and a top-right **Planning** toggle. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact nutrient values. With an online Gemini key, text and photos are parsed into structured entries. In planning mode the border and placeholder change, and every submission path saves to planned items.
 - **Quick-Add Chips** ([QuickAddChips.tsx](./apps/web/src/components/QuickAddChips.tsx)): Up to 8 chips prioritized by favorites, frequency, and recency. Clicking one appends an inline chip to the log input; chips whose item is already in the input are disabled.
 - **Manual Logging**: The **Log food manually** action opens the shared food editor and creates a log entry without AI. It remains available offline.
-- **Macro Summary** ([MacroSummaryCard.tsx](./apps/web/src/components/MacroSummaryCard.tsx)): Progress bars for Calories, Protein, and Carbs against daily targets. Eaten progress uses each macro color while planned intake stacks behind it in the shared `info` accent, and the readout shows `eaten (+planned) / target`. The settings gear links to `/account`.
+- **Nutrient Summary** ([NutrientSummaryCard.tsx](./apps/web/src/components/NutrientSummaryCard.tsx)): Rows for each visible nutrient. Targeted nutrients show progress bars against their daily target; secondary nutrients show their values without a bar; hidden nutrients are omitted. Eaten progress uses each nutrient color while planned intake stacks behind it in the shared `info` accent, and targeted rows read `eaten (+planned) / target`. The settings gear links to `/account`.
 - **Planned Items** ([PlannedItemsSection.tsx](./apps/web/src/components/PlannedItemsSection.tsx)): Planned entries for the selected date, above the eaten log, each with **Mark as eaten**, edit, and delete. Its empty state offers **Go into planning mode**, which enables the composer toggle, smoothly scrolls to the input, and focuses it.
 - **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
-- **Meal Suggestions** ([MealSuggestionsPanel.tsx](./apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas based on remaining daily macros. Disabled when no key is configured or the device is offline.
+- **Meal Suggestions** ([MealSuggestionsPanel.tsx](./apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas based on remaining daily nutrients. Disabled when no key is configured or the device is offline.
 
 ### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
 
@@ -25,11 +25,11 @@ Active-user identity page with **Logout** and **Delete user**.
 - **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — Google Drive and a portable file.
   - **Google Drive** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup into the `appDataFolder`. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
   - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
-- **Daily Macro Targets** ([MacroTargetsEditor.tsx](./apps/web/src/components/MacroTargetsEditor.tsx)): Manual target editing plus the AI target assistant. The assistant is disabled when no key is configured or the device is offline.
+- **Nutrient Settings** ([NutrientSettingsEditor.tsx](./apps/web/src/components/NutrientSettingsEditor.tsx)): Per-nutrient Targeted / Secondary / Hidden toggle with target fields for targeted nutrients, plus the AI target assistant. The assistant is disabled when no key is configured or the device is offline.
 
 ### `/catalog` — Food Catalog ([page.tsx](./apps/web/src/app/catalog/page.tsx))
 
-List of local `CatalogItem`s elevated from logged meals, showing locked-in macros and log counts, with search. Users can star/unstar items to pin them to the top of the list, or edit name and macros in the **Food Editor Sheet** with **Save as duplicate**.
+List of local `CatalogItem`s elevated from logged meals, showing locked-in nutrient values and log counts, with search. Users can star/unstar items to pin them to the top of the list, or edit name and nutrient values in the **Food Editor Sheet** with **Save as duplicate**.
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
@@ -43,13 +43,13 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 - **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
-- **Macro Editor** ([MacroEditor.tsx](./apps/web/src/components/MacroEditor.tsx)): Controlled macro form with optional AI prompt and portion multipliers.
+- **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.
 - **Food Editor Sheet** ([FoodEditorSheet.tsx](./apps/web/src/components/FoodEditorSheet.tsx)): Shared food form for edits, duplicates, log-as-new, and manual logging.
 - **Service Worker Registrar** ([ServiceWorkerRegistrar.tsx](./apps/web/src/components/ServiceWorkerRegistrar.tsx)): Registers `sw.js` in production builds using the configured base path.
 
 ## Persistence, AI, and PWA
 
-- `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and targets, plus planned-entry promotion, versioned snapshot export/import, and daily eaten/planned totals.
+- `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and nutrient settings, plus planned-entry promotion, versioned snapshot export/import, and daily eaten/planned totals.
 - `createIndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps, composed from per-feature storage modules.
-- Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and macro recalculation with primary/backup failover.
+- Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and nutrient recalculation with four-model failover.
 - Web manifest and service worker precache the static app shell for installed/offline use.

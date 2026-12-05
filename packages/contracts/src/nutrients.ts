@@ -1,0 +1,266 @@
+import { z } from 'zod';
+
+export interface NutrientBounds {
+  readonly min: number;
+  readonly max: number;
+}
+
+export const NUTRIENT_STATES = ['targeted', 'secondary', 'hidden'] as const;
+
+export type NutrientState = (typeof NUTRIENT_STATES)[number];
+
+export const nutrientStateSchema = z.enum([...NUTRIENT_STATES] as [
+  NutrientState,
+  ...NutrientState[],
+]);
+
+export interface NutrientDefinition {
+  readonly label: string;
+  readonly unit: string;
+  readonly compactUnit: string;
+  readonly step: number;
+  readonly entry: NutrientBounds;
+  readonly target: NutrientBounds;
+  readonly targetKey: string;
+  readonly defaultState: NutrientState;
+  readonly defaultTarget: number;
+}
+
+export const NUTRIENT_DEFINITIONS = {
+  calories: {
+    label: 'Calories',
+    unit: 'kcal',
+    compactUnit: 'kcal',
+    step: 1,
+    entry: { min: 0, max: 6000 },
+    target: { min: 800, max: 6000 },
+    targetKey: 'targetCalories',
+    defaultState: 'targeted',
+    defaultTarget: 2200,
+  },
+  protein: {
+    label: 'Protein',
+    unit: 'g',
+    compactUnit: 'P',
+    step: 1,
+    entry: { min: 0, max: 500 },
+    target: { min: 20, max: 500 },
+    targetKey: 'targetProtein',
+    defaultState: 'targeted',
+    defaultTarget: 160,
+  },
+  carbs: {
+    label: 'Carbs',
+    unit: 'g',
+    compactUnit: 'C',
+    step: 1,
+    entry: { min: 0, max: 800 },
+    target: { min: 0, max: 800 },
+    targetKey: 'targetCarbs',
+    defaultState: 'targeted',
+    defaultTarget: 220,
+  },
+} as const satisfies Record<string, NutrientDefinition>;
+
+export type NutrientKey = keyof typeof NUTRIENT_DEFINITIONS;
+
+type NutrientDefinitionFor<Key extends NutrientKey> =
+  (typeof NUTRIENT_DEFINITIONS)[Key];
+
+export type NutrientTargetKey = NutrientDefinitionFor<NutrientKey>['targetKey'];
+
+export const NUTRIENT_KEYS = Object.keys(
+  NUTRIENT_DEFINITIONS,
+) as readonly NutrientKey[];
+
+export const nutrientKeySchema = z.enum(
+  NUTRIENT_KEYS as [NutrientKey, ...NutrientKey[]],
+);
+
+export type NutrientValues = { [Key in NutrientKey]: number };
+
+export type NutrientTargets = { [Key in NutrientKey]: number };
+
+export type NutrientStates = { [Key in NutrientKey]: NutrientState };
+
+interface NutrientShapeOptions {
+  readonly bounds?: 'entry';
+  readonly defaultZero?: boolean;
+}
+
+type NutrientFieldSchema = z.ZodNumber | z.ZodDefault<z.ZodNumber>;
+
+export function nutrientShape(
+  options: NutrientShapeOptions = {},
+): Record<NutrientKey, NutrientFieldSchema> {
+  const shape = {} as Record<NutrientKey, NutrientFieldSchema>;
+
+  for (const key of NUTRIENT_KEYS) {
+    let field = z.number().int();
+
+    if (options.bounds) {
+      const { min, max } = NUTRIENT_DEFINITIONS[key][options.bounds];
+      field = field.min(min).max(max);
+    }
+
+    shape[key] = options.defaultZero ? field.default(0) : field;
+  }
+
+  return shape;
+}
+
+interface NutrientTargetShapeOptions {
+  readonly defaultZero?: boolean;
+}
+
+export function nutrientTargetShape(
+  options: NutrientTargetShapeOptions = {},
+): Record<NutrientTargetKey, NutrientFieldSchema> {
+  const shape = {} as Record<NutrientTargetKey, NutrientFieldSchema>;
+
+  for (const key of NUTRIENT_KEYS) {
+    const { targetKey, target } = NUTRIENT_DEFINITIONS[key];
+    const field = z.number().int().min(0).max(target.max);
+
+    shape[targetKey] = options.defaultZero ? field.default(0) : field;
+  }
+
+  return shape;
+}
+
+export function nutrientStatesShape(): Record<
+  NutrientKey,
+  z.ZodDefault<typeof nutrientStateSchema>
+> {
+  const shape = {} as Record<
+    NutrientKey,
+    z.ZodDefault<typeof nutrientStateSchema>
+  >;
+
+  for (const key of NUTRIENT_KEYS) {
+    shape[key] = nutrientStateSchema.default(
+      NUTRIENT_DEFINITIONS[key].defaultState,
+    );
+  }
+
+  return shape;
+}
+
+export function defaultNutrientTargets(): NutrientTargets {
+  const targets = {} as NutrientTargets;
+
+  for (const key of NUTRIENT_KEYS) {
+    targets[key] = NUTRIENT_DEFINITIONS[key].defaultTarget;
+  }
+
+  return targets;
+}
+
+export function defaultNutrientStates(): NutrientStates {
+  const states = {} as NutrientStates;
+
+  for (const key of NUTRIENT_KEYS) {
+    states[key] = NUTRIENT_DEFINITIONS[key].defaultState;
+  }
+
+  return states;
+}
+
+export function emptyNutrientValues(): NutrientValues {
+  const values = {} as NutrientValues;
+
+  for (const key of NUTRIENT_KEYS) {
+    values[key] = 0;
+  }
+
+  return values;
+}
+
+export function pickNutrients(source: NutrientValues): NutrientValues {
+  const values = {} as NutrientValues;
+
+  for (const key of NUTRIENT_KEYS) {
+    values[key] = source[key];
+  }
+
+  return values;
+}
+
+export function pickTargets(
+  source: Record<NutrientTargetKey, number>,
+): NutrientTargets {
+  const targets = {} as NutrientTargets;
+
+  for (const key of NUTRIENT_KEYS) {
+    targets[key] = source[NUTRIENT_DEFINITIONS[key].targetKey];
+  }
+
+  return targets;
+}
+
+export function pickTargetFields(
+  source: Record<NutrientTargetKey, number>,
+): Record<NutrientTargetKey, number> {
+  const fields = {} as Record<NutrientTargetKey, number>;
+
+  for (const key of NUTRIENT_KEYS) {
+    const targetKey = NUTRIENT_DEFINITIONS[key].targetKey;
+    fields[targetKey] = source[targetKey];
+  }
+
+  return fields;
+}
+
+export function toTargetFields(
+  targets: NutrientTargets,
+): Record<NutrientTargetKey, number> {
+  const fields = {} as Record<NutrientTargetKey, number>;
+
+  for (const key of NUTRIENT_KEYS) {
+    fields[NUTRIENT_DEFINITIONS[key].targetKey] = targets[key];
+  }
+
+  return fields;
+}
+
+export function remainingNutrients(
+  targets: NutrientTargets,
+  values: NutrientValues,
+  states: NutrientStates,
+): Partial<NutrientValues> {
+  const remaining: Partial<NutrientValues> = {};
+
+  for (const key of NUTRIENT_KEYS) {
+    if (states[key] === 'targeted') {
+      remaining[key] = Math.max(0, targets[key] - values[key]);
+    }
+  }
+
+  return remaining;
+}
+
+export function visibleNutrientKeys(
+  states: NutrientStates,
+): readonly NutrientKey[] {
+  return NUTRIENT_KEYS.filter((key) => states[key] !== 'hidden');
+}
+
+export function targetedNutrientKeys(
+  states: NutrientStates,
+): readonly NutrientKey[] {
+  return NUTRIENT_KEYS.filter((key) => states[key] === 'targeted');
+}
+
+export function nutrientValuesEqual(
+  left: NutrientValues,
+  right: NutrientValues,
+): boolean {
+  return NUTRIENT_KEYS.every((key) => left[key] === right[key]);
+}
+
+export function nutrientStatesEqual(
+  left: NutrientStates,
+  right: NutrientStates,
+): boolean {
+  return NUTRIENT_KEYS.every((key) => left[key] === right[key]);
+}

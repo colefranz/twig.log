@@ -1,33 +1,32 @@
-import {
-  MACRO_DEFINITIONS,
-  MACRO_KEYS,
-  type MacroTotals,
-} from '@branz/contracts';
+import { NUTRIENT_DEFINITIONS, type NutrientValues } from '@branz/contracts';
 import { Box } from '@mui/material';
 import { Fragment } from 'react';
+import { useVisibleNutrientKeys } from '@/components/NutrientVisibilityProvider';
 
-export interface MacroValuesProps {
-  macros: MacroTotals;
+export interface NutrientValuesProps {
+  nutrients: NutrientValues;
   compact?: boolean;
   suffix?: string;
 }
 
-export function MacroValues({
-  macros,
+export function NutrientValues({
+  nutrients,
   compact = false,
   suffix,
-}: MacroValuesProps) {
+}: NutrientValuesProps) {
+  const nutrientKeys = useVisibleNutrientKeys();
+
   return (
     <>
-      {MACRO_KEYS.map((key, index) => {
-        const definition = MACRO_DEFINITIONS[key];
+      {nutrientKeys.map((key, index) => {
+        const definition = NUTRIENT_DEFINITIONS[key];
         const label = compact
           ? definition.compactUnit
           : definition.label.toLowerCase();
         const value =
           definition.unit === 'g'
-            ? `${macros[key]}${definition.unit} ${label}`
-            : `${macros[key]} ${definition.unit}`;
+            ? `${nutrients[key]}${definition.unit} ${label}`
+            : `${nutrients[key]} ${definition.unit}`;
 
         return (
           <Fragment key={key}>

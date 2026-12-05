@@ -1,4 +1,4 @@
-import { MACRO_KEYS, type MacroKey } from '@branz/contracts';
+import { NUTRIENT_KEYS, type NutrientKey } from '@branz/contracts';
 import {
   createTheme,
   alpha,
@@ -16,7 +16,7 @@ const paletteTokens = {
   mossLight: '#8FBC9A',
   mossDark: '#4D7A59',
 
-  // Macro Accents (muted & warm so they harmonize with brown/moss)
+  // Nutrient Accents (muted & warm so they harmonize with brown/moss)
   plum: '#A688C4', // Dusty Heather / Wild Plum
   ochre: '#D99B52', // Warm Cedar / Honey Ochre
   clay: '#C27D63', // Bark / Terracotta Clay
@@ -30,21 +30,23 @@ const paletteTokens = {
   border: '#2E2A24', // Twigs / Dark Umber border
 };
 
-const macroColor = (main: string): PaletteColor => ({
+const nutrientColor = (main: string): PaletteColor => ({
   main,
   light: lighten(main, 0.2),
   dark: darken(main, 0.2),
   contrastText: paletteTokens.canvas,
 });
 
-const macroColorTokens: Record<MacroKey, string> = {
+const nutrientColorTokens: Record<NutrientKey, string> = {
   calories: paletteTokens.plum,
   protein: paletteTokens.sage,
   carbs: paletteTokens.ochre,
 };
 
-const macroPalette = fromEntries(
-  MACRO_KEYS.map((key) => [key, macroColor(macroColorTokens[key])] as const),
+const nutrientPalette = fromEntries(
+  NUTRIENT_KEYS.map(
+    (key) => [key, nutrientColor(nutrientColorTokens[key])] as const,
+  ),
 );
 
 const outlinedButtonVariant = (main: string) => ({
@@ -62,7 +64,7 @@ const outlinedButtonVariant = (main: string) => ({
 export const theme = createTheme({
   palette: {
     mode: 'dark',
-    ...macroPalette,
+    ...nutrientPalette,
     primary: {
       main: paletteTokens.moss,
       light: paletteTokens.mossLight,
@@ -99,7 +101,7 @@ export const theme = createTheme({
 
   typography: {
     fontFamily:
-      'var(--macros-font-face), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      'var(--nutrition-font-face), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
     h4: {
       fontWeight: 700,
       color: paletteTokens.ink,
@@ -217,7 +219,7 @@ export const theme = createTheme({
       },
     },
 
-    // Macro Progress Bars: Thicker, rounded, modern pill tracks
+    // Nutrient Progress Bars: Thicker, rounded, modern pill tracks
     MuiLinearProgress: {
       styleOverrides: {
         root: {
@@ -268,35 +270,35 @@ export type ThemeColor = {
   [K in keyof Palette]: Palette[K] extends PaletteColor ? K : never;
 }[keyof Palette];
 
-type MacroColorOverrides = Record<MacroKey, true>;
-type MacroPalette = Record<MacroKey, PaletteColor>;
-type MacroPaletteOptions = Partial<MacroPalette>;
+type NutrientColorOverrides = Record<NutrientKey, true>;
+type NutrientPalette = Record<NutrientKey, PaletteColor>;
+type NutrientPaletteOptions = Partial<NutrientPalette>;
 
 declare module '@mui/material/styles' {
-  interface Palette extends MacroPalette {}
-  interface PaletteOptions extends MacroPaletteOptions {}
+  interface Palette extends NutrientPalette {}
+  interface PaletteOptions extends NutrientPaletteOptions {}
 }
 
 declare module '@mui/material/Button' {
-  interface ButtonPropsColorOverrides extends MacroColorOverrides {}
+  interface ButtonPropsColorOverrides extends NutrientColorOverrides {}
 }
 
 declare module '@mui/material/ButtonGroup' {
-  interface ButtonGroupPropsColorOverrides extends MacroColorOverrides {}
+  interface ButtonGroupPropsColorOverrides extends NutrientColorOverrides {}
 }
 
 declare module '@mui/material/Chip' {
-  interface ChipPropsColorOverrides extends MacroColorOverrides {}
+  interface ChipPropsColorOverrides extends NutrientColorOverrides {}
 }
 
 declare module '@mui/material/LinearProgress' {
-  interface LinearProgressPropsColorOverrides extends MacroColorOverrides {}
+  interface LinearProgressPropsColorOverrides extends NutrientColorOverrides {}
 }
 
 declare module '@mui/material/TextField' {
-  interface TextFieldPropsColorOverrides extends MacroColorOverrides {}
+  interface TextFieldPropsColorOverrides extends NutrientColorOverrides {}
 }
 
 declare module '@mui/material/Typography' {
-  interface TypographyPropsColorOverrides extends MacroColorOverrides {}
+  interface TypographyPropsColorOverrides extends NutrientColorOverrides {}
 }

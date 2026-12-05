@@ -1,7 +1,7 @@
 import {
-  pickMacros,
+  pickNutrients,
   storedCatalogItemSchema,
-  type MacroEntryInput,
+  type NutrientEntryInput,
   type StoredCatalogItem,
   type StoredLogEntry,
 } from '@branz/contracts';
@@ -84,7 +84,7 @@ export function createCatalogStorage(
             ...existing,
             name,
             normalizedName,
-            ...pickMacros(input),
+            ...pickNutrients(input),
             isFavorite: false,
             logCount: 0,
             lastLoggedAt: timestamp,
@@ -101,7 +101,7 @@ export function createCatalogStorage(
           personId,
           name,
           normalizedName,
-          ...pickMacros(input),
+          ...pickNutrients(input),
           isFavorite: false,
           logCount: 0,
           lastLoggedAt: timestamp,
@@ -138,7 +138,7 @@ export function createCatalogStorage(
           ...item,
           name,
           normalizedName,
-          ...pickMacros(input),
+          ...pickNutrients(input),
           updatedAt: database.nextTimestamp(),
         };
 
@@ -207,7 +207,7 @@ export function createCatalogStorage(
               loggedDate,
               loggedAt,
               name: item.name,
-              ...pickMacros(item),
+              ...pickNutrients(item),
               status,
               timestamp,
             });
@@ -237,7 +237,7 @@ export async function recordLoggedFood(
   database: IndexedDbDatabase,
   store: IDBObjectStore,
   personId: string,
-  item: MacroEntryInput,
+  item: NutrientEntryInput,
   timestamp: string,
 ): Promise<void> {
   const normalizedName = normalizeName(item.name);
@@ -264,7 +264,7 @@ export async function recordLoggedFood(
         : {
             ...existing,
             name: item.name.trim(),
-            ...pickMacros(item),
+            ...pickNutrients(item),
             isFavorite: false,
             logCount: 1,
             lastLoggedAt: timestamp,
@@ -281,7 +281,7 @@ export async function recordLoggedFood(
     personId,
     name: item.name.trim(),
     normalizedName,
-    ...pickMacros(item),
+    ...pickNutrients(item),
     isFavorite: false,
     logCount: 1,
     lastLoggedAt: timestamp,

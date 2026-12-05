@@ -2,12 +2,12 @@
 
 import { ThemeColor } from '@/app/theme';
 import {
-  MACRO_DEFINITIONS,
-  MACRO_KEYS,
-  emptyMacroTotals,
-  isTargetMacroKey,
-  type MacroTargets,
-  type MacroTotals,
+  NUTRIENT_DEFINITIONS,
+  emptyNutrientValues,
+  visibleNutrientKeys,
+  type NutrientStates,
+  type NutrientTargets,
+  type NutrientValues,
 } from '@branz/contracts';
 import { Settings as SettingsIcon } from '@mui/icons-material';
 import {
@@ -22,13 +22,14 @@ import {
 import { alpha } from '@mui/material/styles';
 import Link from 'next/link';
 
-interface MacroSummaryCardProps {
-  totals: MacroTotals;
-  plannedTotals?: MacroTotals;
-  targets: MacroTargets;
+interface NutrientSummaryCardProps {
+  totals: NutrientValues;
+  plannedTotals?: NutrientValues;
+  targets: NutrientTargets;
+  states: NutrientStates;
 }
 
-interface MacroRowProps {
+interface NutrientRowProps {
   label: string;
   current: number;
   planned: number;
@@ -41,14 +42,14 @@ function percentageOf(value: number, target: number): number {
   return target > 0 ? (value / target) * 100 : 0;
 }
 
-function MacroRow({
+function NutrientRow({
   label,
   current,
   planned,
   target,
   unit,
   color,
-}: MacroRowProps) {
+}: NutrientRowProps) {
   const hasTarget = target > 0;
   const eatenPercentage = Math.min(100, percentageOf(current, target));
   const plannedPercentage = Math.max(
@@ -116,13 +117,14 @@ function MacroRow({
   );
 }
 
-const EMPTY_TOTALS: MacroTotals = emptyMacroTotals();
+const EMPTY_TOTALS: NutrientValues = emptyNutrientValues();
 
-export function MacroSummaryCard({
+export function NutrientSummaryCard({
   totals,
   plannedTotals = EMPTY_TOTALS,
   targets,
-}: MacroSummaryCardProps) {
+  states,
+}: NutrientSummaryCardProps) {
   return (
     <Card variant="outlined">
       <CardContent>
@@ -132,7 +134,7 @@ export function MacroSummaryCard({
             sx={{ alignItems: 'center', justifyContent: 'space-between' }}
           >
             <Typography variant="subtitle2" color="text.secondary">
-              Daily Targets
+              Daily Nutrients
             </Typography>
             <Tooltip title="Account">
               <IconButton
@@ -146,14 +148,14 @@ export function MacroSummaryCard({
               </IconButton>
             </Tooltip>
           </Stack>
-          {MACRO_KEYS.map((key) => (
-            <MacroRow
+          {visibleNutrientKeys(states).map((key) => (
+            <NutrientRow
               key={key}
-              label={MACRO_DEFINITIONS[key].label}
+              label={NUTRIENT_DEFINITIONS[key].label}
               current={totals[key]}
               planned={plannedTotals[key]}
-              target={isTargetMacroKey(key) ? targets[key] : 0}
-              unit={MACRO_DEFINITIONS[key].unit}
+              target={states[key] === 'targeted' ? targets[key] : 0}
+              unit={NUTRIENT_DEFINITIONS[key].unit}
               color={key}
             />
           ))}

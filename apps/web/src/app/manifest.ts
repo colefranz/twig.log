@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'twig.log',
     short_name: 'twig.log',
-    description: 'Local-first calorie and macro tracker',
+    description: 'Local-first calorie and nutrient tracker',
     id: `${basePath}/`,
     start_url: `${basePath}/`,
     scope: `${basePath}/`,

@@ -11,7 +11,8 @@ import {
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
-import { MacroSummaryCard } from '@/components/MacroSummaryCard';
+import { NutrientSummaryCard } from '@/components/NutrientSummaryCard';
+import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
 import {
@@ -25,8 +26,8 @@ import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import {
-  pickMacros,
-  remainingMacros,
+  pickNutrients,
+  remainingNutrients,
   type CatalogItem,
   type ImageAttachment,
   type LogEntry,
@@ -114,7 +115,7 @@ export default function TrackerPage() {
         isPlanned,
         attachedFoods: attachedFoods.map((item) => ({
           name: item.name,
-          ...pickMacros(item),
+          ...pickNutrients(item),
         })),
       });
       return storage.createLogEntries(
@@ -162,7 +163,7 @@ export default function TrackerPage() {
         [
           {
             name: suggestion.name,
-            ...pickMacros(suggestion),
+            ...pickNutrients(suggestion),
           },
         ],
         'planned',
@@ -213,7 +214,11 @@ export default function TrackerPage() {
       const meals = await storage.getDailyMeals(person.id, selectedDate);
       return gemini.suggestMeals({
         entries: meals.entries,
-        remaining: remainingMacros(meals.targets, meals.totals),
+        remaining: remainingNutrients(
+          meals.targets,
+          meals.totals,
+          meals.nutrientStates,
+        ),
       });
     },
   });
@@ -258,112 +263,120 @@ export default function TrackerPage() {
     addSuggestionToPlanMutation.error?.message ??
     deleteMutation.error?.message;
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Stack spacing={3}>
-        {selectedDate && (
-          <DateNavigatorHeader
-            selectedDate={selectedDate}
-            onChangeDate={(nextDate) => {
-              suggestMutation.reset();
-              setSelectedDateOverride(nextDate);
-            }}
+    <NutrientVisibilityProvider states={person.nutrientStates}>
+      <Container maxWidth="sm" sx={{ py: 4 }}>
+        <Stack spacing={3}>
+          {selectedDate && (
+            <DateNavigatorHeader
+              selectedDate={selectedDate}
+              onChangeDate={(nextDate) => {
+                suggestMutation.reset();
+                setSelectedDateOverride(nextDate);
+              }}
+            />
+          )}
+
+          {aiDisabledReason === 'missing-key' && <GeminiSetupNotice />}
+
+          <QuickLogInput
+            ref={composerRef}
+            catalogItems={catalogQuery.data ?? []}
+            quickAddItems={chipsQuery.data ?? []}
+            aiDisabledReason={aiDisabledReason}
+            isPending={
+              parseMutation.isPending ||
+              quickLogMutation.isPending ||
+              !selectedDate
+            }
+            isPlanning={isPlanning}
+            onPlanningChange={setIsPlanning}
+            onSubmit={handleSubmit}
+          />
+
+          {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+
+          {!selectedDate || mealsQuery.isLoading ? (
+            <Stack sx={{ alignItems: 'center', py: 4 }}>
+              <CircularProgress />
+            </Stack>
+          ) : mealsQuery.data ? (
+            <>
+              <NutrientSummaryCard
+                totals={mealsQuery.data.totals}
+                plannedTotals={mealsQuery.data.plannedTotals}
+                targets={mealsQuery.data.targets}
+                states={mealsQuery.data.nutrientStates}
+              />
+              <PlannedItemsSection
+                entries={mealsQuery.data.plannedEntries}
+                markingId={
+                  markEatenMutation.isPending
+                    ? markEatenMutation.variables
+                    : undefined
+                }
+                deletingId={
+                  deleteMutation.isPending
+                    ? deleteMutation.variables
+                    : undefined
+                }
+                onStartPlanning={() => {
+                  setIsPlanning(true);
+                  composerRef.current?.scrollIntoView();
+                  composerRef.current?.focus();
+                }}
+                onMarkEaten={(id) => markEatenMutation.mutate(id)}
+                onEdit={startEditing}
+                onDelete={(id) => deleteMutation.mutate(id)}
+              />
+
+              <MealSuggestionsPanel
+                suggestions={suggestMutation.data?.suggestions ?? []}
+                isPending={suggestMutation.isPending}
+                aiDisabledReason={aiDisabledReason}
+                error={suggestMutation.error?.message}
+                disabled={!selectedDate}
+                onSuggest={() => suggestMutation.mutate()}
+                onAddToPlan={(suggestion) =>
+                  addSuggestionToPlanMutation.mutateAsync(suggestion)
+                }
+              />
+              <DailyMealLog
+                entries={mealsQuery.data.entries}
+                deletingId={
+                  deleteMutation.isPending
+                    ? deleteMutation.variables
+                    : undefined
+                }
+                onEdit={startEditing}
+                onDelete={(id) => deleteMutation.mutate(id)}
+              />
+            </>
+          ) : null}
+        </Stack>
+
+        {editingEntry && (
+          <FoodEditorSheet
+            open
+            title="Edit meal"
+            item={editingEntry}
+            states={person.nutrientStates}
+            secondaryLabel="Log as new item"
+            isSaving={updateEntryMutation.isPending}
+            isSavingSecondary={logAsNewMutation.isPending}
+            error={
+              updateEntryMutation.error?.message ??
+              logAsNewMutation.error?.message
+            }
+            onClose={() => setEditingEntry(null)}
+            onSave={(value) =>
+              updateEntryMutation.mutate({ id: editingEntry.id, value })
+            }
+            onSaveSecondary={(value) =>
+              logAsNewMutation.mutate({ date: selectedDate, value })
+            }
           />
         )}
-
-        {aiDisabledReason === 'missing-key' && <GeminiSetupNotice />}
-
-        <QuickLogInput
-          ref={composerRef}
-          catalogItems={catalogQuery.data ?? []}
-          quickAddItems={chipsQuery.data ?? []}
-          aiDisabledReason={aiDisabledReason}
-          isPending={
-            parseMutation.isPending ||
-            quickLogMutation.isPending ||
-            !selectedDate
-          }
-          isPlanning={isPlanning}
-          onPlanningChange={setIsPlanning}
-          onSubmit={handleSubmit}
-        />
-
-        {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-
-        {!selectedDate || mealsQuery.isLoading ? (
-          <Stack sx={{ alignItems: 'center', py: 4 }}>
-            <CircularProgress />
-          </Stack>
-        ) : mealsQuery.data ? (
-          <>
-            <MacroSummaryCard
-              totals={mealsQuery.data.totals}
-              plannedTotals={mealsQuery.data.plannedTotals}
-              targets={mealsQuery.data.targets}
-            />
-            <PlannedItemsSection
-              entries={mealsQuery.data.plannedEntries}
-              markingId={
-                markEatenMutation.isPending
-                  ? markEatenMutation.variables
-                  : undefined
-              }
-              deletingId={
-                deleteMutation.isPending ? deleteMutation.variables : undefined
-              }
-              onStartPlanning={() => {
-                setIsPlanning(true);
-                composerRef.current?.scrollIntoView();
-                composerRef.current?.focus();
-              }}
-              onMarkEaten={(id) => markEatenMutation.mutate(id)}
-              onEdit={startEditing}
-              onDelete={(id) => deleteMutation.mutate(id)}
-            />
-
-            <MealSuggestionsPanel
-              suggestions={suggestMutation.data?.suggestions ?? []}
-              isPending={suggestMutation.isPending}
-              aiDisabledReason={aiDisabledReason}
-              error={suggestMutation.error?.message}
-              disabled={!selectedDate}
-              onSuggest={() => suggestMutation.mutate()}
-              onAddToPlan={(suggestion) =>
-                addSuggestionToPlanMutation.mutateAsync(suggestion)
-              }
-            />
-            <DailyMealLog
-              entries={mealsQuery.data.entries}
-              deletingId={
-                deleteMutation.isPending ? deleteMutation.variables : undefined
-              }
-              onEdit={startEditing}
-              onDelete={(id) => deleteMutation.mutate(id)}
-            />
-          </>
-        ) : null}
-      </Stack>
-
-      {editingEntry && (
-        <FoodEditorSheet
-          open
-          title="Edit meal"
-          item={editingEntry}
-          secondaryLabel="Log as new item"
-          isSaving={updateEntryMutation.isPending}
-          isSavingSecondary={logAsNewMutation.isPending}
-          error={
-            updateEntryMutation.error?.message ??
-            logAsNewMutation.error?.message
-          }
-          onClose={() => setEditingEntry(null)}
-          onSave={(value) =>
-            updateEntryMutation.mutate({ id: editingEntry.id, value })
-          }
-          onSaveSecondary={(value) =>
-            logAsNewMutation.mutate({ date: selectedDate, value })
-          }
-        />
-      )}
-    </Container>
+      </Container>
+    </NutrientVisibilityProvider>
   );
 }

@@ -146,17 +146,22 @@ describe('gemini', () => {
     );
 
     const { gemini } = await import('./gemini');
-    const result = await gemini.recommendTargets({ profileText: 'cut' });
+    const result = await gemini.recommendTargets({
+      profileText: 'cut',
+      nutrients: ['calories', 'protein', 'carbs'],
+    });
 
     expect(result).toEqual({
-      targetCalories: 800,
-      targetProtein: 500,
-      targetCarbs: 0,
+      targets: {
+        calories: 800,
+        protein: 500,
+        carbs: 0,
+      },
       rationale: 'because',
     });
   });
 
-  it('clamps recalculated macros', async () => {
+  it('clamps recalculated nutrients', async () => {
     generateContentMock.mockResolvedValueOnce(
       reply({
         calories: 9000,
@@ -167,13 +172,13 @@ describe('gemini', () => {
     );
 
     const { gemini } = await import('./gemini');
-    const result = await gemini.recalculateMacros({
+    const result = await gemini.recalculateNutrients({
       item: { name: 'Oats', calories: 300, protein: 10, carbs: 54 },
       description: 'more',
     });
 
     expect(result).toEqual({
-      macros: { calories: 6000, protein: 0, carbs: 800 },
+      nutrients: { calories: 6000, protein: 0, carbs: 800 },
       rationale: 'more',
     });
   });

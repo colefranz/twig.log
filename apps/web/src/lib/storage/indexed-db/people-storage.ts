@@ -1,8 +1,11 @@
 import {
+  defaultNutrientStates,
+  defaultNutrientTargets,
   pickTargetFields,
   storedCatalogItemSchema,
   storedLogEntrySchema,
   storedPersonSchema,
+  toTargetFields,
   type StoredPerson,
 } from '@branz/contracts';
 import type { PeopleStorage } from '../storage-adapter';
@@ -17,12 +20,6 @@ import {
   type IndexedDbDatabase,
 } from './database';
 import { normalizeName, toPersonSummary } from './records';
-
-const DEFAULT_TARGETS = {
-  targetCalories: 2200,
-  targetProtein: 160,
-  targetCarbs: 220,
-} as const;
 
 export function createPeopleStorage(
   database: IndexedDbDatabase,
@@ -85,8 +82,9 @@ export function createPeopleStorage(
             ...existing,
             name,
             nameKey,
-            ...DEFAULT_TARGETS,
-            macroProfile: null,
+            ...toTargetFields(defaultNutrientTargets()),
+            nutrientStates: defaultNutrientStates(),
+            nutritionProfile: null,
             createdAt: timestamp,
             updatedAt: timestamp,
             deletedAt: null,
@@ -99,8 +97,9 @@ export function createPeopleStorage(
           id: database.createId(),
           name,
           nameKey,
-          ...DEFAULT_TARGETS,
-          macroProfile: null,
+          ...toTargetFields(defaultNutrientTargets()),
+          nutrientStates: defaultNutrientStates(),
+          nutritionProfile: null,
           createdAt: timestamp,
           updatedAt: timestamp,
           deletedAt: null,
@@ -111,7 +110,7 @@ export function createPeopleStorage(
       });
     },
 
-    updateTargets(personId, input) {
+    updateNutrientSettings(personId, input) {
       return database.write([PEOPLE_STORE], async (transaction) => {
         const store = transaction.objectStore(PEOPLE_STORE);
         const person = await requireActivePerson(store, personId);
@@ -119,10 +118,13 @@ export function createPeopleStorage(
         const updated: StoredPerson = {
           ...person,
           ...pickTargetFields(input),
-          macroProfile:
-            input.macroProfile === undefined
-              ? person.macroProfile
-              : input.macroProfile || null,
+          nutrientStates: input.nutrientStates
+            ? { ...person.nutrientStates, ...input.nutrientStates }
+            : person.nutrientStates,
+          nutritionProfile:
+            input.nutritionProfile === undefined
+              ? person.nutritionProfile
+              : input.nutritionProfile || null,
           updatedAt: database.nextTimestamp(),
         };
 
@@ -131,14 +133,14 @@ export function createPeopleStorage(
       });
     },
 
-    updateMacroProfile(personId, profileText) {
+    updateNutritionProfile(personId, profileText) {
       return database.write([PEOPLE_STORE], async (transaction) => {
         const store = transaction.objectStore(PEOPLE_STORE);
         const person = await requireActivePerson(store, personId);
 
         const updated: StoredPerson = {
           ...person,
-          macroProfile: profileText.trim() || null,
+          nutritionProfile: profileText.trim() || null,
           updatedAt: database.nextTimestamp(),
         };
 

@@ -21,7 +21,7 @@ import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
-import { MacroTargetsEditor } from '@/components/MacroTargetsEditor';
+import { NutrientSettingsEditor } from '@/components/NutrientSettingsEditor';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser } from '@/lib/auth';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
@@ -59,7 +59,7 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
-        <MacroTargetsEditor
+        <NutrientSettingsEditor
           key={`${person.id}-${dataVersion}`}
           person={person}
         />

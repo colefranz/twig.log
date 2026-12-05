@@ -1,11 +1,11 @@
 'use client';
 
-import { pickMacros, type CatalogItem } from '@branz/contracts';
+import { pickNutrients, type CatalogItem } from '@branz/contracts';
 import { Star as StarIcon } from '@mui/icons-material';
 import { List, ListItemButton, Paper, Stack, Typography } from '@mui/material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
 import { useEffect, useRef } from 'react';
-import { MacroValues } from '@/components/MacroValues';
+import { NutrientValues } from '@/components/NutrientValues';
 
 interface CatalogSuggestionListProps {
   items: CatalogItem[];
@@ -74,7 +74,7 @@ export function CatalogSuggestionList({
                 {item.name}
               </Typography>
               <Typography variant="body2" component="div">
-                <MacroValues compact macros={pickMacros(item)} />
+                <NutrientValues compact nutrients={pickNutrients(item)} />
               </Typography>
             </Stack>
           </ListItemButton>

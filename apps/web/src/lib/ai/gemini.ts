@@ -5,20 +5,20 @@ import {
   type Part,
 } from '@google/genai';
 import {
-  MACRO_DEFINITIONS,
-  MACRO_KEYS,
-  MACRO_TARGET_KEYS,
-  recalculatedMacrosResponseSchema,
+  NUTRIENT_DEFINITIONS,
+  NUTRIENT_KEYS,
+  recalculatedNutrientsResponseSchema,
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
-  type MacroEntryInput,
-  type MacroKey,
-  type MacroTargetKey,
-  type MacroTotals,
+  type NutrientEntryInput,
+  type NutrientKey,
+  type NutrientTargetKey,
+  type NutrientTargets,
+  type NutrientValues,
   type MealParseRequest,
   type MealSuggestionRequest,
-  type RecalculatedMacrosResponse,
-  type RecalculateMacrosInput,
+  type RecalculatedNutrientsResponse,
+  type RecalculateNutrientsInput,
   type RecommendedTargetsResponse,
   type RecommendTargetsInput,
   type SuggestionsResponse,
@@ -59,46 +59,76 @@ const parsedMealsOutputSchema = z.object({
   items: z.array(z.looseObject({ name: z.string().min(1) })),
 });
 
-const macroJsonProperties = fromEntries(
-  MACRO_KEYS.map((key) => [key, { type: Type.INTEGER }] as const),
+const nutrientJsonProperties = fromEntries(
+  NUTRIENT_KEYS.map((key) => [key, { type: Type.INTEGER }] as const),
 );
 
-const targetJsonProperties = fromEntries(
-  MACRO_TARGET_KEYS.map(
-    (key) =>
-      [MACRO_DEFINITIONS[key].targetKey, { type: Type.INTEGER }] as const,
-  ),
-);
+function targetJsonProperties(keys: readonly NutrientKey[]) {
+  return fromEntries(
+    keys.map(
+      (key) =>
+        [NUTRIENT_DEFINITIONS[key].targetKey, { type: Type.INTEGER }] as const,
+    ),
+  );
+}
 
-const targetJsonKeys = MACRO_TARGET_KEYS.map(
-  (key) => MACRO_DEFINITIONS[key].targetKey,
-);
+function targetJsonKeys(keys: readonly NutrientKey[]): string[] {
+  return keys.map((key) => NUTRIENT_DEFINITIONS[key].targetKey);
+}
+
+function formatNutrientNames(keys: readonly NutrientKey[]): string {
+  return keys
+    .map((key) => NUTRIENT_DEFINITIONS[key].label.toLowerCase())
+    .join(', ');
+}
+
+function formatNutrientList(
+  keys: readonly NutrientKey[] = NUTRIENT_KEYS,
+): string {
+  return keys
+    .map((key) => {
+      const { label, unit } = NUTRIENT_DEFINITIONS[key];
+
+      return `${label.toLowerCase()} (${unit})`;
+    })
+    .join(', ');
+}
 
 function formatEntryBounds(): string {
-  return MACRO_KEYS.map((key) => {
-    const { min, max } = MACRO_DEFINITIONS[key].entry;
+  return NUTRIENT_KEYS.map((key) => {
+    const { min, max } = NUTRIENT_DEFINITIONS[key].entry;
 
     return `${key} ${min}-${max}`;
   }).join(', ');
 }
 
-function formatTargetBounds(): string {
-  return MACRO_TARGET_KEYS.map((key) => {
-    const { target, targetKey } = MACRO_DEFINITIONS[key];
+function formatTargetBounds(keys: readonly NutrientKey[]): string {
+  return keys
+    .map((key) => {
+      const { target, targetKey } = NUTRIENT_DEFINITIONS[key];
 
-    return `${targetKey} ${target.min}-${target.max}`;
-  }).join(', ');
+      return `${targetKey} ${target.min}-${target.max}`;
+    })
+    .join(', ');
 }
 
-function formatMacros(macros: MacroTotals, compact = false): string {
-  return MACRO_KEYS.map((key) => {
-    const { unit, compactUnit, label } = MACRO_DEFINITIONS[key];
-
-    if (compactUnit === unit) {
-      return `${macros[key]} ${unit}`;
+function formatNutrients(
+  nutrients: Partial<NutrientValues>,
+  compact = false,
+): string {
+  return NUTRIENT_KEYS.flatMap((key) => {
+    const value = nutrients[key];
+    if (value === undefined) {
+      return [];
     }
 
-    return `${macros[key]}${unit} ${compact ? compactUnit : label.toLowerCase()}`;
+    const { unit, compactUnit, label } = NUTRIENT_DEFINITIONS[key];
+
+    if (compactUnit === unit) {
+      return [`${value} ${unit}`];
+    }
+
+    return [`${value}${unit} ${compact ? compactUnit : label.toLowerCase()}`];
   }).join(', ');
 }
 
@@ -109,7 +139,7 @@ interface GenerateRequest<T> {
   parse: (raw: unknown) => T;
 }
 
-interface AttachedFood extends MacroTotals {
+interface AttachedFood extends NutrientValues {
   name: string;
 }
 
@@ -175,7 +205,7 @@ function formatAttachedFoods(
     return rawText;
   }
   const foods = attachedFoods
-    .map((food) => `- ${food.name}: ${formatMacros(food)}`)
+    .map((food) => `- ${food.name}: ${formatNutrients(food)}`)
     .join('\n');
   return [
     `Foods selected by the user from their catalog (log each exactly once):\n${foods}`,
@@ -207,32 +237,35 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-function readMacros(source: object): MacroTotals {
-  const macros = {} as MacroTotals;
-  const values = source as Partial<Record<MacroKey, number>>;
+function readNutrients(source: object): NutrientValues {
+  const nutrients = {} as NutrientValues;
+  const values = source as Partial<Record<NutrientKey, number>>;
 
-  for (const key of MACRO_KEYS) {
-    const { min, max } = MACRO_DEFINITIONS[key].entry;
-    macros[key] = clamp(values[key] ?? 0, min, max);
+  for (const key of NUTRIENT_KEYS) {
+    const { min, max } = NUTRIENT_DEFINITIONS[key].entry;
+    nutrients[key] = clamp(values[key] ?? 0, min, max);
   }
 
-  return macros;
+  return nutrients;
 }
 
 function readTargets(
-  source: Partial<Record<MacroTargetKey, number>>,
-): Record<MacroTargetKey, number> {
-  const targets = {} as Record<MacroTargetKey, number>;
+  source: Partial<Record<NutrientTargetKey, number>>,
+  keys: readonly NutrientKey[],
+): Partial<NutrientTargets> {
+  const targets: Partial<NutrientTargets> = {};
 
-  for (const key of MACRO_TARGET_KEYS) {
-    const { targetKey, target } = MACRO_DEFINITIONS[key];
-    targets[targetKey] = clamp(source[targetKey] ?? 0, target.min, target.max);
+  for (const key of keys) {
+    const { targetKey, target } = NUTRIENT_DEFINITIONS[key];
+    targets[key] = clamp(source[targetKey] ?? 0, target.min, target.max);
   }
 
   return targets;
 }
 
-async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
+async function parseMeals(
+  input: MealParseRequest,
+): Promise<NutrientEntryInput[]> {
   return generate({
     contents: buildParseMealContents(
       input.rawText,
@@ -244,10 +277,11 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
       input.isPlanned
         ? 'The user is planning or preparing this food for later, not eating it now. Parse it into the meals they intend to eat, using planned portion sizes.'
         : 'The user is logging food they have already eaten.',
-      'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated calories (kcal), protein (g), and carbs (g) as integers.',
+      'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated ' +
+        `${formatNutrientList()} as integers.`,
       'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
-      'Foods selected from the catalog are already-known entries with exact macros: include every one of them as an item, keeping the stated macros unless the user notes change the portion or composition (e.g. "had half of this" halves the macros; "no mayo" removes it). Do not drop a selected food.',
-      'The user notes may also name a selected food—exactly, in the plural or singular, abbreviated, or with a typo. Any mention that plainly refers to a selected food is that same entry: output it once with the selected macros and never as a separate item. Only output an additional item when it is genuinely different food.',
+      'Foods selected from the catalog are already-known entries with exact nutrients: include every one of them as an item, keeping the stated nutrients unless the user notes change the portion or composition (e.g. "had half of this" halves the nutrients; "no mayo" removes it). Do not drop a selected food.',
+      'The user notes may also name a selected food—exactly, in the plural or singular, abbreviated, or with a typo. Any mention that plainly refers to a selected food is that same entry: output it once with the selected nutrients and never as a separate item. Only output an additional item when it is genuinely different food.',
       'Attachment notes may refer to one, some, or all of the selected foods; apply them to the foods they plainly describe.',
       'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
       'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
@@ -262,9 +296,9 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
             type: Type.OBJECT,
             properties: {
               name: { type: Type.STRING },
-              ...macroJsonProperties,
+              ...nutrientJsonProperties,
             },
-            required: ['name', ...MACRO_KEYS],
+            required: ['name', ...NUTRIENT_KEYS],
           },
         },
       },
@@ -273,7 +307,7 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
     parse: (raw) =>
       parsedMealsOutputSchema.parse(raw).items.map((item) => ({
         name: item.name,
-        ...readMacros(item),
+        ...readNutrients(item),
       })),
   });
 }
@@ -285,17 +319,28 @@ async function suggestMeals(
     input.entries.length === 0
       ? 'Nothing logged yet today.'
       : input.entries
-          .map((entry) => `- ${entry.name} (${formatMacros(entry, true)})`)
+          .map((entry) => `- ${entry.name} (${formatNutrients(entry, true)})`)
           .join('\n');
+
+  const remainingKeys = NUTRIENT_KEYS.filter(
+    (key) => input.remaining[key] !== undefined,
+  );
+  const remainingBudget = formatNutrients(input.remaining);
+  const budgetProse =
+    remainingKeys.length > 0
+      ? `Tailor suggestions to the remaining ${formatNutrientNames(remainingKeys)} budget.`
+      : "Tailor suggestions to the day's intake.";
 
   return generate({
     contents: [
       `Already logged today:\n${loggedSummary}`,
-      `Remaining macro budget: ${formatMacros(input.remaining)}.`,
-    ].join('\n\n'),
+      remainingBudget ? `Remaining nutrient budget: ${remainingBudget}.` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
     systemInstruction: [
       'You are a meal planning assistant suggesting 4 practical meals or snacks to finish the day.',
-      '- Tailor suggestions to the remaining calorie, protein, and carb budget.',
+      `- ${budgetProse}`,
       '- Ensure adequate variety, and avoid repeating the same ingredients across meals.',
       '- The goal is ideas within/around budget.',
       '- Ensure multiple suggestions are practical and easy to prepare (under 10 minutes).',
@@ -310,9 +355,9 @@ async function suggestMeals(
             properties: {
               name: { type: Type.STRING },
               description: { type: Type.STRING },
-              ...macroJsonProperties,
+              ...nutrientJsonProperties,
             },
-            required: ['name', 'description', ...MACRO_KEYS],
+            required: ['name', 'description', ...NUTRIENT_KEYS],
           },
         },
       },
@@ -322,7 +367,7 @@ async function suggestMeals(
       const data = raw as {
         suggestions: Array<
           { name: string; description: string } & Partial<
-            Record<MacroKey, number>
+            Record<NutrientKey, number>
           >
         >;
       };
@@ -330,7 +375,7 @@ async function suggestMeals(
         suggestions: data.suggestions.map((suggestion) => ({
           name: suggestion.name,
           description: suggestion.description,
-          ...readMacros(suggestion),
+          ...readNutrients(suggestion),
         })),
       });
     },
@@ -344,59 +389,61 @@ async function recommendTargets(
     contents: input.profileText,
     systemInstruction: [
       'You are a nutrition and fitness coach.',
-      'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
-      `Return integer targets within realistic ranges: ${formatTargetBounds()}.`,
+      'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: ' +
+        `${formatNutrientList(input.nutrients)}.`,
+      `Return integer targets within realistic ranges: ${formatTargetBounds(input.nutrients)}.`,
       'Include a concise 1-2 sentence rationale explaining the numbers.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        ...targetJsonProperties,
+        ...targetJsonProperties(input.nutrients),
         rationale: { type: Type.STRING },
       },
-      required: [...targetJsonKeys, 'rationale'],
+      required: [...targetJsonKeys(input.nutrients), 'rationale'],
     }),
     parse: (raw) => {
-      const data = raw as Partial<Record<MacroTargetKey, number>> & {
+      const data = raw as Partial<Record<NutrientTargetKey, number>> & {
         rationale: string;
       };
       return recommendedTargetsResponseSchema.parse({
-        ...readTargets(data),
+        targets: readTargets(data, input.nutrients),
         rationale: data.rationale.trim(),
       });
     },
   });
 }
 
-async function recalculateMacros(
-  input: RecalculateMacrosInput,
-): Promise<RecalculatedMacrosResponse> {
+async function recalculateNutrients(
+  input: RecalculateNutrientsInput,
+): Promise<RecalculatedNutrientsResponse> {
   return generate({
     contents: [
       `Food: ${input.item.name}`,
-      `Current estimate: ${formatMacros(input.item)}.`,
+      `Current estimate: ${formatNutrients(input.item)}.`,
       `Requested changes: ${input.description}`,
     ].join('\n\n'),
     systemInstruction: [
       'You are a nutrition tracking assistant.',
-      'Apply the requested changes to the current food estimate and return the full revised calories (kcal), protein (g), and carbs (g) as integers.',
-      `Return integer macros within realistic ranges: ${formatEntryBounds()}.`,
+      'Apply the requested changes to the current food estimate and return the full revised ' +
+        `${formatNutrientList()} as integers.`,
+      `Return integer nutrients within realistic ranges: ${formatEntryBounds()}.`,
       'Include a concise 1-2 sentence rationale explaining the revision.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        ...macroJsonProperties,
+        ...nutrientJsonProperties,
         rationale: { type: Type.STRING },
       },
-      required: [...MACRO_KEYS, 'rationale'],
+      required: [...NUTRIENT_KEYS, 'rationale'],
     }),
     parse: (raw) => {
-      const data = raw as Partial<Record<MacroKey, number>> & {
+      const data = raw as Partial<Record<NutrientKey, number>> & {
         rationale: string;
       };
-      return recalculatedMacrosResponseSchema.parse({
-        macros: readMacros(data),
+      return recalculatedNutrientsResponseSchema.parse({
+        nutrients: readNutrients(data),
         rationale: data.rationale.trim(),
       });
     },
@@ -407,5 +454,5 @@ export const gemini = {
   parseMeals,
   suggestMeals,
   recommendTargets,
-  recalculateMacros,
+  recalculateNutrients,
 };

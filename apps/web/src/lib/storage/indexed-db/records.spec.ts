@@ -19,7 +19,7 @@ function entry(overrides: Partial<LogEntry> = {}): LogEntry {
 }
 
 describe('sumTotals', () => {
-  it('sums every macro field', () => {
+  it('sums every nutrient field', () => {
     const totals = sumTotals([
       entry(),
       entry({ calories: 250, protein: 25, carbs: 50 }),

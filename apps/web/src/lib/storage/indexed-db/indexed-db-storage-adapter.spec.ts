@@ -11,11 +11,11 @@ describe('createIndexedDbStorageAdapter', () => {
     const name = databaseName();
     const first = createIndexedDbStorageAdapter({ databaseName: name });
     const person = await first.createPerson({ name: ' Cole ' });
-    const updated = await first.updateTargets(person.id, {
+    const updated = await first.updateNutrientSettings(person.id, {
       targetCalories: 2400,
       targetProtein: 180,
       targetCarbs: 250,
-      macroProfile: 'cut',
+      nutritionProfile: 'cut',
     });
     const item = await first.createCatalogItem(person.id, {
       name: 'Greek Yogurt',

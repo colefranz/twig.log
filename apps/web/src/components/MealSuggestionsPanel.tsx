@@ -1,6 +1,6 @@
 'use client';
 
-import { pickMacros, type MealSuggestion } from '@branz/contracts';
+import { pickNutrients, type MealSuggestion } from '@branz/contracts';
 import {
   AddCircleOutlined as AddCircleOutlinedIcon,
   AutoAwesome as AutoAwesomeIcon,
@@ -15,7 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { MacroValues } from '@/components/MacroValues';
+import { NutrientValues } from '@/components/NutrientValues';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
@@ -152,7 +152,7 @@ export function MealSuggestionsPanel({
                       </Button>
                     </Stack>
                     <Typography variant="caption" color="text.secondary">
-                      <MacroValues compact macros={pickMacros(item)} />
+                      <NutrientValues compact nutrients={pickNutrients(item)} />
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {item.description}

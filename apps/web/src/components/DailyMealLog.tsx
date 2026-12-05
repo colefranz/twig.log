@@ -1,13 +1,13 @@
 'use client';
 
-import { pickMacros, type LogEntry } from '@branz/contracts';
+import { pickNutrients, type LogEntry } from '@branz/contracts';
 import {
   DeleteOutlined as DeleteOutlineIcon,
   EditOutlined as EditOutlineIcon,
 } from '@mui/icons-material';
 import { IconButton, Paper, Stack, Typography } from '@mui/material';
 import dayjs from 'dayjs';
-import { MacroValues } from '@/components/MacroValues';
+import { NutrientValues } from '@/components/NutrientValues';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 
 interface DailyMealLogProps {
@@ -63,7 +63,7 @@ export function DailyMealLog({
               <Paper key={entry.id}>
                 <NutritionItemRow
                   title={entry.name}
-                  subtitle={<MacroValues macros={pickMacros(entry)} />}
+                  subtitle={<NutrientValues nutrients={pickNutrients(entry)} />}
                   truncateTitle
                   actions={
                     <>
