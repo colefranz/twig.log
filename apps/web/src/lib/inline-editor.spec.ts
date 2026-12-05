@@ -1,4 +1,4 @@
-import type { CatalogItem } from '@branz/contracts';
+import { emptyNutrientValues, type CatalogItem } from '@branz/contracts';
 import { createEditor, Element as SlateElement, type Descendant } from 'slate';
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,6 +16,7 @@ const banana: CatalogItem = {
   id: '00000000-0000-4000-8000-000000000001',
   personId: '00000000-0000-4000-8000-000000000000',
   name: 'Banana',
+  ...emptyNutrientValues(),
   calories: 140,
   protein: 1,
   carbs: 27,

@@ -6,6 +6,8 @@ export const TEST_TARGETS = {
   calories: 2200,
   protein: 160,
   carbs: 220,
+  fat: 70,
+  fibre: 30,
 } as const;
 
 export interface DayScenario {

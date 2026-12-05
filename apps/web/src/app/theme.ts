@@ -21,6 +21,10 @@ const paletteTokens = {
   ochre: '#D99B52', // Warm Cedar / Honey Ochre
   clay: '#C27D63', // Bark / Terracotta Clay
   sage: '#78A89A', // Muted River Sage
+  wheat: '#C9B06A', // Sun-dried Wheat / Golden Barley
+  olive: '#8FA35C', // Olive Leaf / Green Lentil
+  stone: '#A6A9A1', // River Stone / Warm Mineral Grey
+  rose: '#C88F96', // Rosehip / Dusty Berry
 
   // Earthy Dark Surfaces (warm peat/espresso-charcoal instead of cool slate)
   canvas: '#12110F', // Deep Peat / Dark Bark background
@@ -41,6 +45,10 @@ const nutrientColorTokens: Record<NutrientKey, string> = {
   calories: paletteTokens.plum,
   protein: paletteTokens.sage,
   carbs: paletteTokens.ochre,
+  fat: paletteTokens.wheat,
+  fibre: paletteTokens.olive,
+  salt: paletteTokens.stone,
+  sugar: paletteTokens.rose,
 };
 
 const nutrientPalette = fromEntries(

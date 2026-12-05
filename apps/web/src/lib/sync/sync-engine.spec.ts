@@ -1,6 +1,12 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
-import type { StorageSnapshot } from '@branz/contracts';
+import {
+  defaultNutrientStates,
+  emptyNutrientValues,
+  toTargetFields,
+  type NutrientValues,
+  type StorageSnapshot,
+} from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
 import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import type { DriveTokenSource } from './drive-auth';
@@ -87,6 +93,14 @@ function createStorage(): StorageAdapter {
   });
 }
 
+function nutrientSettings(overrides: Partial<NutrientValues> = {}) {
+  return {
+    ...toTargetFields({ ...emptyNutrientValues(), ...overrides }),
+    nutrientStates: defaultNutrientStates(),
+    nutritionProfile: null,
+  };
+}
+
 function remoteSnapshot(name: string): StorageSnapshot {
   return {
     version: 1,
@@ -96,15 +110,7 @@ function remoteSnapshot(name: string): StorageSnapshot {
         id: crypto.randomUUID(),
         name,
         nameKey: name.toLowerCase(),
-        targetCalories: 2200,
-        targetProtein: 160,
-        targetCarbs: 220,
-        nutrientStates: {
-          calories: 'targeted',
-          protein: 'targeted',
-          carbs: 'targeted',
-        },
-        nutritionProfile: null,
+        ...nutrientSettings({ calories: 2200, protein: 160, carbs: 220 }),
         createdAt: '2026-11-29T11:00:00.000Z',
         updatedAt: '2026-11-29T11:00:00.000Z',
         deletedAt: null,
@@ -236,15 +242,7 @@ describe('SyncEngine', () => {
             id: keptId,
             name: 'Cole',
             nameKey: 'cole',
-            targetCalories: 2800,
-            targetProtein: 170,
-            targetCarbs: 315,
-            nutrientStates: {
-              calories: 'targeted',
-              protein: 'targeted',
-              carbs: 'targeted',
-            },
-            nutritionProfile: null,
+            ...nutrientSettings({ calories: 2800, protein: 170, carbs: 315 }),
             createdAt: '2026-11-30T01:40:52.882Z',
             updatedAt: '2026-11-30T02:04:56.571Z',
             deletedAt: null,
@@ -253,15 +251,7 @@ describe('SyncEngine', () => {
             id: droppedId,
             name: 'Cole',
             nameKey: 'cole',
-            targetCalories: 2200,
-            targetProtein: 160,
-            targetCarbs: 220,
-            nutrientStates: {
-              calories: 'targeted',
-              protein: 'targeted',
-              carbs: 'targeted',
-            },
-            nutritionProfile: null,
+            ...nutrientSettings({ calories: 2200, protein: 160, carbs: 220 }),
             createdAt: '2026-11-30T00:23:47.207Z',
             updatedAt: '2026-11-30T00:23:47.207Z',
             deletedAt: null,
@@ -273,6 +263,7 @@ describe('SyncEngine', () => {
             personId: droppedId,
             loggedDate: '2026-11-24',
             name: 'Banana',
+            ...emptyNutrientValues(),
             calories: 105,
             protein: 1,
             carbs: 27,

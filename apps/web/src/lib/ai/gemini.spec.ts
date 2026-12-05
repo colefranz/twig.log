@@ -1,3 +1,4 @@
+import { emptyNutrientValues } from '@branz/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { generateContentMock, getGeminiApiKeyMock } = vi.hoisted(() => ({
@@ -62,7 +63,13 @@ describe('gemini', () => {
     });
 
     expect(items).toEqual([
-      { name: 'Oats', calories: 300, protein: 10, carbs: 54 },
+      {
+        name: 'Oats',
+        ...emptyNutrientValues(),
+        calories: 300,
+        protein: 10,
+        carbs: 54,
+      },
     ]);
     expect(generateContentMock).toHaveBeenCalledTimes(2);
     expect(generateContentMock.mock.calls[0][0]).toMatchObject({
@@ -99,7 +106,13 @@ describe('gemini', () => {
     });
 
     expect(items).toEqual([
-      { name: 'Oats', calories: 301, protein: 0, carbs: 54 },
+      {
+        name: 'Oats',
+        ...emptyNutrientValues(),
+        calories: 301,
+        protein: 0,
+        carbs: 54,
+      },
     ]);
   });
 
@@ -128,6 +141,7 @@ describe('gemini', () => {
       {
         name: 'Toast',
         description: 'Quick',
+        ...emptyNutrientValues(),
         calories: 200,
         protein: 0,
         carbs: 31,
@@ -173,12 +187,23 @@ describe('gemini', () => {
 
     const { gemini } = await import('./gemini');
     const result = await gemini.recalculateNutrients({
-      item: { name: 'Oats', calories: 300, protein: 10, carbs: 54 },
+      item: {
+        name: 'Oats',
+        ...emptyNutrientValues(),
+        calories: 300,
+        protein: 10,
+        carbs: 54,
+      },
       description: 'more',
     });
 
     expect(result).toEqual({
-      nutrients: { calories: 6000, protein: 0, carbs: 800 },
+      nutrients: {
+        ...emptyNutrientValues(),
+        calories: 6000,
+        protein: 0,
+        carbs: 800,
+      },
       rationale: 'more',
     });
   });

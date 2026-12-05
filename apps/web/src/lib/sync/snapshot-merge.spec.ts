@@ -1,8 +1,11 @@
-import type {
-  StorageSnapshot,
-  StoredCatalogItem,
-  StoredLogEntry,
-  StoredPerson,
+import {
+  defaultNutrientStates,
+  emptyNutrientValues,
+  toTargetFields,
+  type StorageSnapshot,
+  type StoredCatalogItem,
+  type StoredLogEntry,
+  type StoredPerson,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import { mergeSnapshots } from './snapshot-merge';
@@ -12,14 +15,13 @@ function person(id: string, name: string, updatedAt: string): StoredPerson {
     id,
     name,
     nameKey: name.toLowerCase(),
-    targetCalories: 2200,
-    targetProtein: 160,
-    targetCarbs: 220,
-    nutrientStates: {
-      calories: 'targeted',
-      protein: 'targeted',
-      carbs: 'targeted',
-    },
+    ...toTargetFields({
+      ...emptyNutrientValues(),
+      calories: 2200,
+      protein: 160,
+      carbs: 220,
+    }),
+    nutrientStates: defaultNutrientStates(),
     nutritionProfile: null,
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,
@@ -38,6 +40,7 @@ function entry(
     personId,
     loggedDate: '2026-11-29',
     name,
+    ...emptyNutrientValues(),
     calories: 400,
     protein: 30,
     carbs: 40,
@@ -59,6 +62,7 @@ function catalogItem(
     personId,
     name,
     normalizedName: name.toLowerCase(),
+    ...emptyNutrientValues(),
     calories: 400,
     protein: 30,
     carbs: 40,

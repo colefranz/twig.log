@@ -22,24 +22,33 @@ import {
   targetedNutrientKeys,
   toTargetFields,
   visibleNutrientKeys,
+  type NutrientStates,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 
-const nutrients = { calories: 500, protein: 30, carbs: 60 };
-const nutrientStates = {
-  calories: 'targeted',
-  protein: 'targeted',
-  carbs: 'targeted',
-} as const;
+const nutrients = {
+  ...emptyNutrientValues(),
+  calories: 500,
+  protein: 30,
+  carbs: 60,
+};
+const nutrientStates: NutrientStates = {
+  ...defaultNutrientStates(),
+  fat: 'secondary',
+  fibre: 'secondary',
+};
 const timestamp = '2026-11-29T08:00:00.000Z';
 const personId = crypto.randomUUID();
 
 const person = {
   id: personId,
   name: 'Cole',
-  targetCalories: 2200,
-  targetProtein: 160,
-  targetCarbs: 220,
+  ...toTargetFields({
+    ...emptyNutrientValues(),
+    calories: 2200,
+    protein: 160,
+    carbs: 220,
+  }),
   nutrientStates,
   nutritionProfile: null,
 };
@@ -89,11 +98,7 @@ describe('nutrient contracts', () => {
   });
 
   it('defaults missing nutrient totals to zero', () => {
-    expect(nutrientValuesSchema.parse({})).toEqual({
-      calories: 0,
-      protein: 0,
-      carbs: 0,
-    });
+    expect(nutrientValuesSchema.parse({})).toEqual(emptyNutrientValues());
   });
 
   it('round-trips nutrient entries', () => {
@@ -106,9 +111,7 @@ describe('nutrient contracts', () => {
   it('defaults missing nutrient entry fields to zero', () => {
     expect(nutrientEntrySchema.parse({ name: 'Oats' })).toEqual({
       name: 'Oats',
-      calories: 0,
-      protein: 0,
-      carbs: 0,
+      ...emptyNutrientValues(),
     });
   });
 
@@ -207,10 +210,17 @@ describe('nutrient registry', () => {
       ...defaultNutrientStates(),
       carbs: 'secondary' as const,
       protein: 'hidden' as const,
+      fat: 'hidden' as const,
+      fibre: 'hidden' as const,
     };
 
     expect(targetedNutrientKeys(states)).toEqual(['calories']);
-    expect(visibleNutrientKeys(states)).toEqual(['calories', 'carbs']);
+    expect(visibleNutrientKeys(states)).toEqual([
+      'calories',
+      'carbs',
+      'salt',
+      'sugar',
+    ]);
     expect(nutrientStatesEqual(states, defaultNutrientStates())).toBe(false);
   });
 
@@ -239,15 +249,23 @@ describe('nutrient registry', () => {
   });
 
   it('maps between nutrient totals and flat target fields', () => {
-    const targets = { calories: 2200, protein: 160, carbs: 220 };
+    const targets = {
+      ...emptyNutrientValues(),
+      calories: 2200,
+      protein: 160,
+      carbs: 220,
+    };
+    const defaultTargetFields = toTargetFields(emptyNutrientValues());
 
     expect(toTargetFields(targets)).toEqual({
+      ...defaultTargetFields,
       targetCalories: 2200,
       targetProtein: 160,
       targetCarbs: 220,
     });
     expect(pickTargets(toTargetFields(targets))).toEqual(targets);
     const targetFields = {
+      ...defaultTargetFields,
       targetCalories: 2200,
       targetProtein: 160,
       targetCarbs: 220,
@@ -255,6 +273,7 @@ describe('nutrient registry', () => {
     };
 
     expect(pickTargetFields(targetFields)).toEqual({
+      ...defaultTargetFields,
       targetCalories: 2200,
       targetProtein: 160,
       targetCarbs: 220,
@@ -262,18 +281,25 @@ describe('nutrient registry', () => {
   });
 
   it('computes remaining nutrients for targeted nutrients only', () => {
+    const targets = {
+      ...emptyNutrientValues(),
+      calories: 2200,
+      protein: 160,
+      carbs: 220,
+    };
+
     expect(
       remainingNutrients(
-        { calories: 2200, protein: 160, carbs: 220 },
-        { calories: 2500, protein: 100, carbs: 0 },
+        targets,
+        { ...emptyNutrientValues(), calories: 2500, protein: 100 },
         nutrientStates,
       ),
     ).toEqual({ calories: 0, protein: 60, carbs: 220 });
 
     expect(
       remainingNutrients(
-        { calories: 2200, protein: 160, carbs: 220 },
-        { calories: 2500, protein: 100, carbs: 0 },
+        targets,
+        { ...emptyNutrientValues(), calories: 2500, protein: 100 },
         { ...nutrientStates, protein: 'secondary' },
       ),
     ).toEqual({ calories: 0, carbs: 220 });

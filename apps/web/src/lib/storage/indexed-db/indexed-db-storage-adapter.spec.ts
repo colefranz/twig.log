@@ -1,6 +1,15 @@
+import {
+  emptyNutrientValues,
+  toTargetFields,
+  type NutrientValues,
+} from '@branz/contracts';
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { createIndexedDbStorageAdapter } from './indexed-db-storage-adapter';
+
+function nutrients(overrides: Partial<NutrientValues> = {}): NutrientValues {
+  return { ...emptyNutrientValues(), ...overrides };
+}
 
 function databaseName(): string {
   return `branz-calories-test-${crypto.randomUUID()}`;
@@ -12,16 +21,14 @@ describe('createIndexedDbStorageAdapter', () => {
     const first = createIndexedDbStorageAdapter({ databaseName: name });
     const person = await first.createPerson({ name: ' Cole ' });
     const updated = await first.updateNutrientSettings(person.id, {
-      targetCalories: 2400,
-      targetProtein: 180,
-      targetCarbs: 250,
+      ...toTargetFields(
+        nutrients({ calories: 2400, protein: 180, carbs: 250 }),
+      ),
       nutritionProfile: 'cut',
     });
     const item = await first.createCatalogItem(person.id, {
       name: 'Greek Yogurt',
-      calories: 150,
-      protein: 20,
-      carbs: 12,
+      ...nutrients({ calories: 150, protein: 20, carbs: 12 }),
     });
     await first.quickLogCatalogItems(person.id, {
       catalogItemIds: [item.id],
@@ -34,12 +41,12 @@ describe('createIndexedDbStorageAdapter', () => {
     const catalog = await second.listCatalogItems(person.id);
 
     expect(found).toEqual(updated);
-    expect(meals.totals).toEqual({ calories: 150, protein: 20, carbs: 12 });
-    expect(meals.targets).toEqual({
-      calories: 2400,
-      protein: 180,
-      carbs: 250,
-    });
+    expect(meals.totals).toEqual(
+      nutrients({ calories: 150, protein: 20, carbs: 12 }),
+    );
+    expect(meals.targets).toEqual(
+      nutrients({ calories: 2400, protein: 180, carbs: 250 }),
+    );
     expect(meals.entries[0]).toMatchObject({
       name: 'Greek Yogurt',
       calories: 150,
@@ -53,8 +60,14 @@ describe('createIndexedDbStorageAdapter', () => {
     });
     const person = await adapter.createPerson({ name: 'Cole' });
     const entries = await adapter.createLogEntries(person.id, '2026-11-29', [
-      { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
-      { name: ' banana ', calories: 110, protein: 1, carbs: 28 },
+      {
+        name: 'Banana',
+        ...nutrients({ calories: 105, protein: 1, carbs: 27 }),
+      },
+      {
+        name: ' banana ',
+        ...nutrients({ calories: 110, protein: 1, carbs: 28 }),
+      },
     ]);
 
     const catalog = await adapter.listCatalogItems(person.id);
@@ -68,16 +81,16 @@ describe('createIndexedDbStorageAdapter', () => {
 
     const updated = await adapter.updateLogEntry(person.id, entries[0].id, {
       name: 'Banana (large)',
-      calories: 120,
-      protein: 1,
-      carbs: 31,
+      ...nutrients({ calories: 120, protein: 1, carbs: 31 }),
     });
     await adapter.deleteLogEntry(person.id, entries[1].id);
     const meals = await adapter.getDailyMeals(person.id, '2026-11-29');
 
     expect(updated.name).toBe('Banana (large)');
     expect(meals.entries).toHaveLength(1);
-    expect(meals.totals).toEqual({ calories: 120, protein: 1, carbs: 31 });
+    expect(meals.totals).toEqual(
+      nutrients({ calories: 120, protein: 1, carbs: 31 }),
+    );
   });
 
   it('keeps planned entries separate until they are marked eaten', async () => {
@@ -90,19 +103,22 @@ describe('createIndexedDbStorageAdapter', () => {
     const [planned] = await adapter.createLogEntries(
       person.id,
       '2026-11-29',
-      [{ name: 'Packed lunch', calories: 550, protein: 35, carbs: 60 }],
+      [
+        {
+          name: 'Packed lunch',
+          ...nutrients({ calories: 550, protein: 35, carbs: 60 }),
+        },
+      ],
       'planned',
     );
 
     const before = await adapter.getDailyMeals(person.id, '2026-11-29');
     expect(before.entries).toEqual([]);
-    expect(before.totals).toEqual({ calories: 0, protein: 0, carbs: 0 });
+    expect(before.totals).toEqual(nutrients());
     expect(before.plannedEntries).toHaveLength(1);
-    expect(before.plannedTotals).toEqual({
-      calories: 550,
-      protein: 35,
-      carbs: 60,
-    });
+    expect(before.plannedTotals).toEqual(
+      nutrients({ calories: 550, protein: 35, carbs: 60 }),
+    );
     expect(await adapter.listCatalogItems(person.id)).toEqual([]);
 
     await adapter.markLogEntryEaten(person.id, planned.id);
@@ -114,7 +130,9 @@ describe('createIndexedDbStorageAdapter', () => {
       status: 'eaten',
       name: 'Packed lunch',
     });
-    expect(after.totals).toEqual({ calories: 550, protein: 35, carbs: 60 });
+    expect(after.totals).toEqual(
+      nutrients({ calories: 550, protein: 35, carbs: 60 }),
+    );
     expect(await adapter.listCatalogItems(person.id)).toEqual([
       expect.objectContaining({ name: 'Packed lunch', logCount: 1 }),
     ]);
@@ -130,7 +148,12 @@ describe('createIndexedDbStorageAdapter', () => {
     const [planned] = await adapter.createLogEntries(
       person.id,
       '2026-11-27',
-      [{ name: 'Leftovers', calories: 400, protein: 25, carbs: 45 }],
+      [
+        {
+          name: 'Leftovers',
+          ...nutrients({ calories: 400, protein: 25, carbs: 45 }),
+        },
+      ],
       'planned',
     );
 
@@ -157,16 +180,12 @@ describe('createIndexedDbStorageAdapter', () => {
       date: '2026-11-29',
       loggedAt: '2026-11-29T12:00:00.000Z',
       name: 'Banana',
-      calories: 105,
-      protein: 1,
-      carbs: 27,
+      ...nutrients({ calories: 105, protein: 1, carbs: 27 }),
     });
 
     await adapter.updateLogEntry(person.id, entry.id, {
       name: 'Banana',
-      calories: 105,
-      protein: 1,
-      carbs: 27,
+      ...nutrients({ calories: 105, protein: 1, carbs: 27 }),
       loggedAt: '2026-11-30T17:30:00.000Z',
     });
 
@@ -188,16 +207,12 @@ describe('createIndexedDbStorageAdapter', () => {
     const person = await adapter.createPerson({ name: 'Cole' });
     const item = await adapter.createCatalogItem(person.id, {
       name: 'Oats',
-      calories: 300,
-      protein: 10,
-      carbs: 54,
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
     });
 
     const updated = await adapter.updateCatalogItem(person.id, item.id, {
       name: 'Oats with milk',
-      calories: 420,
-      protein: 18,
-      carbs: 60,
+      ...nutrients({ calories: 420, protein: 18, carbs: 60 }),
     });
     const favorite = await adapter.setCatalogFavorite(person.id, item.id, true);
     expect(updated).toMatchObject({ name: 'Oats with milk', calories: 420 });
@@ -214,9 +229,7 @@ describe('createIndexedDbStorageAdapter', () => {
     const person = await adapter.createPerson({ name: 'Cole' });
     const item = await adapter.createCatalogItem(person.id, {
       name: 'Oats',
-      calories: 300,
-      protein: 10,
-      carbs: 54,
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
     });
     await adapter.quickLogCatalogItems(person.id, {
       catalogItemIds: [item.id],
@@ -237,13 +250,14 @@ describe('createIndexedDbStorageAdapter', () => {
     const source = createIndexedDbStorageAdapter({ databaseName: name });
     const person = await source.createPerson({ name: 'Cole' });
     const entries = await source.createLogEntries(person.id, '2026-11-29', [
-      { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
+      {
+        name: 'Banana',
+        ...nutrients({ calories: 105, protein: 1, carbs: 27 }),
+      },
     ]);
     const item = await source.createCatalogItem(person.id, {
       name: 'Oats',
-      calories: 300,
-      protein: 10,
-      carbs: 54,
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
     });
     await source.deleteLogEntry(person.id, entries[0].id);
     await source.deleteCatalogItem(person.id, item.id);
@@ -275,18 +289,14 @@ describe('createIndexedDbStorageAdapter', () => {
     const person = await adapter.createPerson({ name: 'Cole' });
     const item = await adapter.createCatalogItem(person.id, {
       name: 'Oats',
-      calories: 300,
-      protein: 10,
-      carbs: 54,
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
     });
     await adapter.deleteCatalogItem(person.id, item.id);
 
     await adapter.createLogEntry(person.id, {
       date: '2026-11-29',
       name: 'Oats',
-      calories: 310,
-      protein: 11,
-      carbs: 55,
+      ...nutrients({ calories: 310, protein: 11, carbs: 55 }),
     });
 
     expect(await adapter.listCatalogItems(person.id)).toEqual([
@@ -302,9 +312,7 @@ describe('createIndexedDbStorageAdapter', () => {
     await adapter.createLogEntry(person.id, {
       date: '2026-11-29',
       name: 'Banana',
-      calories: 105,
-      protein: 1,
-      carbs: 27,
+      ...nutrients({ calories: 105, protein: 1, carbs: 27 }),
     });
     await adapter.deletePerson(person.id);
 
@@ -323,9 +331,7 @@ describe('createIndexedDbStorageAdapter', () => {
     const person = await source.createPerson({ name: 'Cole' });
     const item = await source.createCatalogItem(person.id, {
       name: 'Oats',
-      calories: 300,
-      protein: 10,
-      carbs: 54,
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
     });
     await source.quickLogCatalogItems(person.id, {
       catalogItemIds: [item.id],
@@ -339,9 +345,7 @@ describe('createIndexedDbStorageAdapter', () => {
     const stale = await target.createPerson({ name: 'Stale' });
     const staleItem = await target.createCatalogItem(stale.id, {
       name: 'Stale food',
-      calories: 100,
-      protein: 1,
-      carbs: 1,
+      ...nutrients({ calories: 100, protein: 1, carbs: 1 }),
     });
     await target.quickLogCatalogItems(stale.id, {
       catalogItemIds: [staleItem.id],

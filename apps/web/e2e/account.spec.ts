@@ -45,4 +45,6 @@ test('hides and untargets nutrients from the account page', async ({
     0,
   );
   await expect(page.getByText('Carbs', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Salt', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: /Salt/ })).toHaveCount(0);
 });
