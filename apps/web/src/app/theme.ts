@@ -1,3 +1,4 @@
+import { MACRO_KEYS, type MacroKey } from '@branz/contracts';
 import {
   createTheme,
   alpha,
@@ -35,6 +36,16 @@ const macroColor = (main: string): PaletteColor => ({
   contrastText: paletteTokens.canvas,
 });
 
+const macroColorTokens: Record<MacroKey, string> = {
+  calories: paletteTokens.plum,
+  protein: paletteTokens.sage,
+  carbs: paletteTokens.ochre,
+};
+
+const macroPalette = Object.fromEntries(
+  MACRO_KEYS.map((key) => [key, macroColor(macroColorTokens[key])]),
+) as Record<MacroKey, PaletteColor>;
+
 const outlinedButtonVariant = (main: string) => ({
   borderColor: alpha(main, 0.35),
   backgroundColor: alpha(main, 0.03),
@@ -50,6 +61,7 @@ const outlinedButtonVariant = (main: string) => ({
 export const theme = createTheme({
   palette: {
     mode: 'dark',
+    ...macroPalette,
     primary: {
       main: paletteTokens.moss,
       light: paletteTokens.mossLight,
@@ -69,9 +81,6 @@ export const theme = createTheme({
     info: {
       main: paletteTokens.clay,
     },
-    calories: macroColor(paletteTokens.plum),
-    protein: macroColor(paletteTokens.sage),
-    carbs: macroColor(paletteTokens.ochre),
     background: {
       default: paletteTokens.canvas,
       paper: paletteTokens.surface,
@@ -258,64 +267,35 @@ export type ThemeColor = {
   [K in keyof Palette]: Palette[K] extends PaletteColor ? K : never;
 }[keyof Palette];
 
-declare module '@mui/material/styles' {
-  interface Palette {
-    calories: PaletteColor;
-    protein: PaletteColor;
-    carbs: PaletteColor;
-  }
+type MacroColorOverrides = Record<MacroKey, true>;
+type MacroPalette = Record<MacroKey, PaletteColor>;
+type MacroPaletteOptions = Partial<MacroPalette>;
 
-  interface PaletteOptions {
-    calories?: PaletteColor;
-    protein?: PaletteColor;
-    carbs?: PaletteColor;
-  }
+declare module '@mui/material/styles' {
+  interface Palette extends MacroPalette {}
+  interface PaletteOptions extends MacroPaletteOptions {}
 }
 
 declare module '@mui/material/Button' {
-  interface ButtonPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface ButtonPropsColorOverrides extends MacroColorOverrides {}
 }
 
 declare module '@mui/material/ButtonGroup' {
-  interface ButtonGroupPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface ButtonGroupPropsColorOverrides extends MacroColorOverrides {}
 }
 
 declare module '@mui/material/Chip' {
-  interface ChipPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface ChipPropsColorOverrides extends MacroColorOverrides {}
 }
 
 declare module '@mui/material/LinearProgress' {
-  interface LinearProgressPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface LinearProgressPropsColorOverrides extends MacroColorOverrides {}
 }
 
 declare module '@mui/material/TextField' {
-  interface TextFieldPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface TextFieldPropsColorOverrides extends MacroColorOverrides {}
 }
 
 declare module '@mui/material/Typography' {
-  interface TypographyPropsColorOverrides {
-    calories: true;
-    protein: true;
-    carbs: true;
-  }
+  interface TypographyPropsColorOverrides extends MacroColorOverrides {}
 }

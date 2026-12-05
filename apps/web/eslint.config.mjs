@@ -15,6 +15,16 @@ const eslintConfig = defineConfig([
     'public/sw.js',
     'scripts/**',
   ]),
+  {
+    rules: {
+      '@typescript-eslint/no-empty-object-type': [
+        'error',
+        {
+          allowInterfaces: 'with-single-extends',
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
