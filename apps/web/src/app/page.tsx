@@ -24,11 +24,13 @@ import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
-import type {
-  CatalogItem,
-  ImageAttachment,
-  LogEntry,
-  MealSuggestion,
+import {
+  pickMacros,
+  remainingMacros,
+  type CatalogItem,
+  type ImageAttachment,
+  type LogEntry,
+  type MealSuggestion,
 } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
@@ -112,9 +114,7 @@ export default function TrackerPage() {
         isPlanned,
         attachedFoods: attachedFoods.map((item) => ({
           name: item.name,
-          calories: item.calories,
-          protein: item.protein,
-          carbs: item.carbs,
+          ...pickMacros(item),
         })),
       });
       return storage.createLogEntries(
@@ -162,9 +162,7 @@ export default function TrackerPage() {
         [
           {
             name: suggestion.name,
-            calories: suggestion.calories,
-            protein: suggestion.protein,
-            carbs: suggestion.carbs,
+            ...pickMacros(suggestion),
           },
         ],
         'planned',
@@ -215,11 +213,7 @@ export default function TrackerPage() {
       const meals = await storage.getDailyMeals(person.id, selectedDate);
       return gemini.suggestMeals({
         entries: meals.entries,
-        remaining: {
-          calories: Math.max(0, meals.targets.calories - meals.totals.calories),
-          protein: Math.max(0, meals.targets.protein - meals.totals.protein),
-          carbs: Math.max(0, meals.targets.carbs - meals.totals.carbs),
-        },
+        remaining: remainingMacros(meals.targets, meals.totals),
       });
     },
   });

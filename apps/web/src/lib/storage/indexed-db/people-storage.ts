@@ -1,4 +1,5 @@
 import {
+  pickTargetFields,
   storedCatalogItemSchema,
   storedLogEntrySchema,
   storedPersonSchema,
@@ -117,9 +118,7 @@ export function createPeopleStorage(
 
         const updated: StoredPerson = {
           ...person,
-          targetCalories: input.targetCalories,
-          targetProtein: input.targetProtein,
-          targetCarbs: input.targetCarbs,
+          ...pickTargetFields(input),
           macroProfile:
             input.macroProfile === undefined
               ? person.macroProfile

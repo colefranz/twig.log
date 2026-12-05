@@ -47,6 +47,7 @@ function MacroRow({
   unit,
   color,
 }: MacroRowProps) {
+  const hasTarget = target > 0;
   const eatenPercentage = Math.min(100, percentageOf(current, target));
   const plannedPercentage = Math.max(
     0,
@@ -66,47 +67,49 @@ function MacroRow({
               {` (+${planned} planned)`}
             </Box>
           )}
-          {` / ${target} ${unit}`}
+          {hasTarget ? ` / ${target} ${unit}` : ` ${unit}`}
         </Typography>
       </Stack>
-      <Box
-        role="progressbar"
-        aria-label={`${label}: ${current} of ${target} ${unit} eaten, ${planned} planned`}
-        aria-valuemin={0}
-        aria-valuemax={target}
-        aria-valuenow={Math.min(current, target)}
-        sx={{
-          position: 'relative',
-          height: 8,
-          borderRadius: 999,
-          overflow: 'hidden',
-          backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.07),
-        }}
-      >
+      {hasTarget && (
         <Box
+          role="progressbar"
+          aria-label={`${label}: ${current} of ${target} ${unit} eaten, ${planned} planned`}
+          aria-valuemin={0}
+          aria-valuemax={target}
+          aria-valuenow={Math.min(current, target)}
           sx={{
-            position: 'absolute',
-            inset: 0,
-            width: `${eatenPercentage}%`,
+            position: 'relative',
+            height: 8,
             borderRadius: 999,
-            backgroundColor: (theme) => theme.palette[color].main,
-            transition: 'width 0.3s ease',
+            overflow: 'hidden',
+            backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.07),
           }}
-        />
-        {plannedPercentage > 0 && (
+        >
           <Box
             sx={{
               position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: `${eatenPercentage}%`,
-              width: `${plannedPercentage}%`,
-              backgroundColor: 'info.main',
+              inset: 0,
+              width: `${eatenPercentage}%`,
+              borderRadius: 999,
+              backgroundColor: (theme) => theme.palette[color].main,
               transition: 'width 0.3s ease',
             }}
           />
-        )}
-      </Box>
+          {plannedPercentage > 0 && (
+            <Box
+              sx={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: `${eatenPercentage}%`,
+                width: `${plannedPercentage}%`,
+                backgroundColor: 'info.main',
+                transition: 'width 0.3s ease',
+              }}
+            />
+          )}
+        </Box>
+      )}
     </Box>
   );
 }

@@ -10,7 +10,11 @@ import {
   mealSuggestionSchema,
   personSchema,
   pickMacros,
+  pickTargetFields,
+  pickTargets,
+  remainingMacros,
   storageSnapshotSchema,
+  toTargetFields,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -185,5 +189,37 @@ describe('macro registry', () => {
     });
     expect(macroTotalsEqual(empty, emptyMacroTotals())).toBe(true);
     expect(macroTotalsEqual(empty, { ...empty, carbs: 1 })).toBe(false);
+  });
+
+  it('maps between macro totals and flat target fields', () => {
+    const targets = { calories: 2200, protein: 160, carbs: 220 };
+
+    expect(toTargetFields(targets)).toEqual({
+      targetCalories: 2200,
+      targetProtein: 160,
+      targetCarbs: 220,
+    });
+    expect(pickTargets(toTargetFields(targets))).toEqual(targets);
+    const targetFields = {
+      targetCalories: 2200,
+      targetProtein: 160,
+      targetCarbs: 220,
+      macroProfile: null,
+    };
+
+    expect(pickTargetFields(targetFields)).toEqual({
+      targetCalories: 2200,
+      targetProtein: 160,
+      targetCarbs: 220,
+    });
+  });
+
+  it('computes remaining macros without going negative', () => {
+    expect(
+      remainingMacros(
+        { calories: 2200, protein: 160, carbs: 220 },
+        { calories: 2500, protein: 100, carbs: 0 },
+      ),
+    ).toEqual({ calories: 0, protein: 60, carbs: 220 });
   });
 });

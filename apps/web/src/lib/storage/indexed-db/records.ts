@@ -3,6 +3,7 @@ import {
   emptyMacroTotals,
   MACRO_KEYS,
   pickMacros,
+  pickTargetFields,
   type CatalogItem,
   type LogEntry,
   type LogEntryStatus,
@@ -48,9 +49,7 @@ export function toPersonSummary(person: StoredPerson): PersonSummary {
   return {
     id: person.id,
     name: person.name,
-    targetCalories: person.targetCalories,
-    targetProtein: person.targetProtein,
-    targetCarbs: person.targetCarbs,
+    ...pickTargetFields(person),
     macroProfile: person.macroProfile,
   };
 }

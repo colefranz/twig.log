@@ -133,6 +133,44 @@ export function pickTargets(
   return totals;
 }
 
+export function pickTargetFields(
+  source: Record<MacroTargetKey, number>,
+): Record<MacroTargetKey, number> {
+  const fields = {} as Record<MacroTargetKey, number>;
+
+  for (const key of MACRO_KEYS) {
+    const targetKey = MACRO_DEFINITIONS[key].targetKey;
+    fields[targetKey] = source[targetKey];
+  }
+
+  return fields;
+}
+
+export function toTargetFields(
+  totals: MacroTotals,
+): Record<MacroTargetKey, number> {
+  const fields = {} as Record<MacroTargetKey, number>;
+
+  for (const key of MACRO_KEYS) {
+    fields[MACRO_DEFINITIONS[key].targetKey] = totals[key];
+  }
+
+  return fields;
+}
+
+export function remainingMacros(
+  targets: MacroTotals,
+  totals: MacroTotals,
+): MacroTotals {
+  const remaining = {} as MacroTotals;
+
+  for (const key of MACRO_KEYS) {
+    remaining[key] = Math.max(0, targets[key] - totals[key]);
+  }
+
+  return remaining;
+}
+
 export function macroTotalsEqual(
   left: MacroTotals,
   right: MacroTotals,

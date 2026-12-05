@@ -187,9 +187,7 @@ export const mealSuggestionRequestSchema = z.object({
     .array(
       z.object({
         name: z.string(),
-        calories: z.number().int(),
-        protein: z.number().int(),
-        carbs: z.number().int(),
+        ...macroShape(),
       }),
     )
     .max(200),

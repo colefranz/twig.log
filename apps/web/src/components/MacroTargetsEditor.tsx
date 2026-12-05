@@ -3,6 +3,7 @@
 import {
   macroTotalsEqual,
   pickTargets,
+  toTargetFields,
   type MacroTotals,
   type PersonSummary,
   type UpdateTargetsInput,
@@ -81,9 +82,7 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
     event.preventDefault();
     if (!isDirty || saveMutation.isPending) return;
     saveMutation.mutate({
-      targetCalories: targets.calories,
-      targetProtein: targets.protein,
-      targetCarbs: targets.carbs,
+      ...toTargetFields(targets),
       macroProfile: normalizedProfile,
     });
   };
