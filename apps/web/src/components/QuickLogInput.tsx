@@ -2,17 +2,9 @@
 
 import {
   AddAPhoto as AddAPhotoIcon,
-  AlternateEmail as AlternateEmailIcon,
-  Bolt,
-  BookmarkAdd,
-  BookmarkBorder,
   Close as CloseIcon,
-  Inventory2Outlined,
-  LunchDining,
-  ManageSearch,
   PhotoLibrary as PhotoLibraryIcon,
   RestaurantMenu,
-  Search,
   Send as SendIcon,
 } from '@mui/icons-material';
 import {

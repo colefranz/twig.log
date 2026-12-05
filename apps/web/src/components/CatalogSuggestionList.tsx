@@ -41,7 +41,8 @@ export function CatalogSuggestionList({
     return (
       <Paper elevation={8} sx={{ ...popoverSx, p: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          No matching catalog items. Only items you've logged are shown here!
+          No matching catalog items. Only items you&apos;ve logged are shown
+          here!
         </Typography>
       </Paper>
     );
