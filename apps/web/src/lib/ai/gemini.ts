@@ -5,10 +5,16 @@ import {
   type Part,
 } from '@google/genai';
 import {
+  MACRO_DEFINITIONS,
+  MACRO_KEYS,
   recalculatedMacrosResponseSchema,
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
   type MacroEntryInput,
+  type MacroFieldBounds,
+  type MacroKey,
+  type MacroTargetKey,
+  type MacroTotals,
   type MealParseRequest,
   type MealSuggestionRequest,
   type RecalculatedMacrosResponse,
@@ -18,6 +24,7 @@ import {
   type SuggestionsResponse,
 } from '@branz/contracts';
 import { z } from 'zod';
+import { fromEntries } from '../typed-object';
 import { getGeminiApiKey } from './api-key';
 
 const DEFAULT_MODELS = [
@@ -48,16 +55,45 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const parsedMealItemSchema = z.object({
-  name: z.string().min(1),
-  calories: z.coerce.number().transform((n) => Math.max(0, Math.round(n))),
-  protein: z.coerce.number().transform((n) => Math.max(0, Math.round(n))),
-  carbs: z.coerce.number().transform((n) => Math.max(0, Math.round(n))),
+const parsedMealsOutputSchema = z.object({
+  items: z.array(z.looseObject({ name: z.string().min(1) })),
 });
 
-const parsedMealsOutputSchema = z.object({
-  items: z.array(parsedMealItemSchema),
-});
+const macroJsonProperties = fromEntries(
+  MACRO_KEYS.map((key) => [key, { type: Type.INTEGER }] as const),
+);
+
+const targetJsonProperties = fromEntries(
+  MACRO_KEYS.map(
+    (key) =>
+      [MACRO_DEFINITIONS[key].targetKey, { type: Type.INTEGER }] as const,
+  ),
+);
+
+const targetJsonKeys = MACRO_KEYS.map(
+  (key) => MACRO_DEFINITIONS[key].targetKey,
+);
+
+function formatBounds(bounds: MacroFieldBounds): string {
+  return MACRO_KEYS.map((key) => {
+    const { min, max } = MACRO_DEFINITIONS[key][bounds];
+    const name = bounds === 'target' ? MACRO_DEFINITIONS[key].targetKey : key;
+
+    return `${name} ${min}-${max}`;
+  }).join(', ');
+}
+
+function formatMacros(macros: MacroTotals, compact = false): string {
+  return MACRO_KEYS.map((key) => {
+    const { unit, compactUnit, label } = MACRO_DEFINITIONS[key];
+
+    if (compactUnit === unit) {
+      return `${macros[key]} ${unit}`;
+    }
+
+    return `${macros[key]}${unit} ${compact ? compactUnit : label.toLowerCase()}`;
+  }).join(', ');
+}
 
 interface GenerateRequest<T> {
   contents: string | Part[];
@@ -66,11 +102,8 @@ interface GenerateRequest<T> {
   parse: (raw: unknown) => T;
 }
 
-interface AttachedFood {
+interface AttachedFood extends MacroTotals {
   name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
 }
 
 function requireApiKey(): string {
@@ -135,10 +168,7 @@ function formatAttachedFoods(
     return rawText;
   }
   const foods = attachedFoods
-    .map(
-      (food) =>
-        `- ${food.name}: ${food.calories} kcal, ${food.protein}g protein, ${food.carbs}g carbs`,
-    )
+    .map((food) => `- ${food.name}: ${formatMacros(food)}`)
     .join('\n');
   return [
     `Foods selected by the user from their catalog (log each exactly once):\n${foods}`,
@@ -168,6 +198,31 @@ function buildParseMealContents(
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function readMacros(source: object, bounds: MacroFieldBounds): MacroTotals {
+  const macros = {} as MacroTotals;
+  const values = source as Partial<Record<MacroKey, number>>;
+
+  for (const key of MACRO_KEYS) {
+    const { min, max } = MACRO_DEFINITIONS[key][bounds];
+    macros[key] = clamp(values[key] ?? 0, min, max);
+  }
+
+  return macros;
+}
+
+function readTargets(
+  source: Partial<Record<MacroTargetKey, number>>,
+): Record<MacroTargetKey, number> {
+  const targets = {} as Record<MacroTargetKey, number>;
+
+  for (const key of MACRO_KEYS) {
+    const { targetKey, target } = MACRO_DEFINITIONS[key];
+    targets[targetKey] = clamp(source[targetKey] ?? 0, target.min, target.max);
+  }
+
+  return targets;
 }
 
 async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
@@ -200,17 +255,19 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
             type: Type.OBJECT,
             properties: {
               name: { type: Type.STRING },
-              calories: { type: Type.INTEGER },
-              protein: { type: Type.INTEGER },
-              carbs: { type: Type.INTEGER },
+              ...macroJsonProperties,
             },
-            required: ['name', 'calories', 'protein', 'carbs'],
+            required: ['name', ...MACRO_KEYS],
           },
         },
       },
       required: ['items'],
     }),
-    parse: (raw) => parsedMealsOutputSchema.parse(raw).items,
+    parse: (raw) =>
+      parsedMealsOutputSchema.parse(raw).items.map((item) => ({
+        name: item.name,
+        ...readMacros(item, 'entry'),
+      })),
   });
 }
 
@@ -221,16 +278,13 @@ async function suggestMeals(
     input.entries.length === 0
       ? 'Nothing logged yet today.'
       : input.entries
-          .map(
-            (entry) =>
-              `- ${entry.name} (${entry.calories} kcal, ${entry.protein}g P, ${entry.carbs}g C)`,
-          )
+          .map((entry) => `- ${entry.name} (${formatMacros(entry, true)})`)
           .join('\n');
 
   return generate({
     contents: [
       `Already logged today:\n${loggedSummary}`,
-      `Remaining macro budget: ${input.remaining.calories} kcal, ${input.remaining.protein}g protein, ${input.remaining.carbs}g carbs.`,
+      `Remaining macro budget: ${formatMacros(input.remaining)}.`,
     ].join('\n\n'),
     systemInstruction: [
       'You are a meal planning assistant suggesting 4 practical meals or snacks to finish the day.',
@@ -249,11 +303,9 @@ async function suggestMeals(
             properties: {
               name: { type: Type.STRING },
               description: { type: Type.STRING },
-              calories: { type: Type.INTEGER },
-              protein: { type: Type.INTEGER },
-              carbs: { type: Type.INTEGER },
+              ...macroJsonProperties,
             },
-            required: ['name', 'description', 'calories', 'protein', 'carbs'],
+            required: ['name', 'description', ...MACRO_KEYS],
           },
         },
       },
@@ -261,21 +313,17 @@ async function suggestMeals(
     }),
     parse: (raw) => {
       const data = raw as {
-        suggestions: Array<{
-          name: string;
-          description: string;
-          calories: number;
-          protein: number;
-          carbs: number;
-        }>;
+        suggestions: Array<
+          { name: string; description: string } & Partial<
+            Record<MacroKey, number>
+          >
+        >;
       };
       return suggestionsResponseSchema.parse({
         suggestions: data.suggestions.map((suggestion) => ({
           name: suggestion.name,
           description: suggestion.description,
-          calories: Math.max(0, Math.round(suggestion.calories)),
-          protein: Math.max(0, Math.round(suggestion.protein)),
-          carbs: Math.max(0, Math.round(suggestion.carbs)),
+          ...readMacros(suggestion, 'entry'),
         })),
       });
     },
@@ -290,30 +338,23 @@ async function recommendTargets(
     systemInstruction: [
       'You are a nutrition and fitness coach.',
       'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
-      'Return integer targets within realistic ranges: targetCalories 800-6000, targetProtein 20-500, targetCarbs 0-800.',
+      `Return integer targets within realistic ranges: ${formatBounds('target')}.`,
       'Include a concise 1-2 sentence rationale explaining the numbers.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        targetCalories: { type: Type.INTEGER },
-        targetProtein: { type: Type.INTEGER },
-        targetCarbs: { type: Type.INTEGER },
+        ...targetJsonProperties,
         rationale: { type: Type.STRING },
       },
-      required: ['targetCalories', 'targetProtein', 'targetCarbs', 'rationale'],
+      required: [...targetJsonKeys, 'rationale'],
     }),
     parse: (raw) => {
-      const data = raw as {
-        targetCalories: number;
-        targetProtein: number;
-        targetCarbs: number;
+      const data = raw as Partial<Record<MacroTargetKey, number>> & {
         rationale: string;
       };
       return recommendedTargetsResponseSchema.parse({
-        targetCalories: clamp(data.targetCalories, 800, 6000),
-        targetProtein: clamp(data.targetProtein, 20, 500),
-        targetCarbs: clamp(data.targetCarbs, 0, 800),
+        ...readTargets(data),
         rationale: data.rationale.trim(),
       });
     },
@@ -326,38 +367,29 @@ async function recalculateMacros(
   return generate({
     contents: [
       `Food: ${input.item.name}`,
-      `Current estimate: ${input.item.calories} kcal, ${input.item.protein}g protein, ${input.item.carbs}g carbs.`,
+      `Current estimate: ${formatMacros(input.item)}.`,
       `Requested changes: ${input.description}`,
     ].join('\n\n'),
     systemInstruction: [
       'You are a nutrition tracking assistant.',
       'Apply the requested changes to the current food estimate and return the full revised calories (kcal), protein (g), and carbs (g) as integers.',
-      'Return integer macros within realistic ranges: calories 0-6000, protein 0-500, carbs 0-800.',
+      `Return integer macros within realistic ranges: ${formatBounds('entry')}.`,
       'Include a concise 1-2 sentence rationale explaining the revision.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        calories: { type: Type.INTEGER },
-        protein: { type: Type.INTEGER },
-        carbs: { type: Type.INTEGER },
+        ...macroJsonProperties,
         rationale: { type: Type.STRING },
       },
-      required: ['calories', 'protein', 'carbs', 'rationale'],
+      required: [...MACRO_KEYS, 'rationale'],
     }),
     parse: (raw) => {
-      const data = raw as {
-        calories: number;
-        protein: number;
-        carbs: number;
+      const data = raw as Partial<Record<MacroKey, number>> & {
         rationale: string;
       };
       return recalculatedMacrosResponseSchema.parse({
-        macros: {
-          calories: clamp(data.calories, 0, 6000),
-          protein: clamp(data.protein, 0, 500),
-          carbs: clamp(data.carbs, 0, 800),
-        },
+        macros: readMacros(data, 'entry'),
         rationale: data.rationale.trim(),
       });
     },

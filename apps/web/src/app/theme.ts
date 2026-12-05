@@ -7,6 +7,7 @@ import {
   Palette,
   PaletteColor,
 } from '@mui/material/styles';
+import { fromEntries } from '../lib/typed-object';
 
 // Palette tokens shared across the theme
 const paletteTokens = {
@@ -42,9 +43,9 @@ const macroColorTokens: Record<MacroKey, string> = {
   carbs: paletteTokens.ochre,
 };
 
-const macroPalette = Object.fromEntries(
-  MACRO_KEYS.map((key) => [key, macroColor(macroColorTokens[key])]),
-) as Record<MacroKey, PaletteColor>;
+const macroPalette = fromEntries(
+  MACRO_KEYS.map((key) => [key, macroColor(macroColorTokens[key])] as const),
+);
 
 const outlinedButtonVariant = (main: string) => ({
   borderColor: alpha(main, 0.35),
