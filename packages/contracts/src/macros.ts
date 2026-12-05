@@ -5,15 +5,25 @@ export interface MacroBounds {
   readonly max: number;
 }
 
-export interface MacroDefinition {
+interface MacroDefinitionBase {
   readonly label: string;
   readonly unit: string;
   readonly compactUnit: string;
   readonly step: number;
   readonly entry: MacroBounds;
+}
+
+export interface MacroTargetDefinition extends MacroDefinitionBase {
   readonly target: MacroBounds;
   readonly targetKey: string;
 }
+
+export interface MacroDisplayDefinition extends MacroDefinitionBase {
+  readonly target?: never;
+  readonly targetKey?: never;
+}
+
+export type MacroDefinition = MacroTargetDefinition | MacroDisplayDefinition;
 
 export const MACRO_DEFINITIONS = {
   calories: {
@@ -47,16 +57,33 @@ export const MACRO_DEFINITIONS = {
 
 export type MacroKey = keyof typeof MACRO_DEFINITIONS;
 
-export type MacroTargetKey = (typeof MACRO_DEFINITIONS)[MacroKey]['targetKey'];
+type MacroDefinitionFor<Key extends MacroKey> = (typeof MACRO_DEFINITIONS)[Key];
+
+export type MacroTargetMacroKey = {
+  [Key in MacroKey]: MacroDefinitionFor<Key> extends { targetKey: string }
+    ? Key
+    : never;
+}[MacroKey];
+
+export type MacroTargetKey =
+  MacroDefinitionFor<MacroTargetMacroKey>['targetKey'];
 
 export const MACRO_KEYS = Object.keys(MACRO_DEFINITIONS) as readonly MacroKey[];
 
+export const MACRO_TARGET_KEYS = MACRO_KEYS.filter(
+  (key): key is MacroTargetMacroKey => 'targetKey' in MACRO_DEFINITIONS[key],
+);
+
+export function isTargetMacroKey(key: MacroKey): key is MacroTargetMacroKey {
+  return 'targetKey' in MACRO_DEFINITIONS[key];
+}
+
 export type MacroTotals = { [Key in MacroKey]: number };
 
-export type MacroFieldBounds = 'entry' | 'target';
+export type MacroTargets = { [Key in MacroTargetMacroKey]: number };
 
 interface MacroShapeOptions {
-  bounds?: MacroFieldBounds;
+  bounds?: 'entry';
   defaultZero?: boolean;
 }
 
@@ -86,7 +113,7 @@ export function macroTargetShape(
 ): Record<MacroTargetKey, MacroFieldSchema> {
   const shape = {} as Record<MacroTargetKey, MacroFieldSchema>;
 
-  for (const key of MACRO_KEYS) {
+  for (const key of MACRO_TARGET_KEYS) {
     const definition = MACRO_DEFINITIONS[key];
     const { min, max } = definition.target;
     const field = options.bounded
@@ -96,6 +123,20 @@ export function macroTargetShape(
     shape[definition.targetKey] = options.defaultZero
       ? field.default(0)
       : field;
+  }
+
+  return shape;
+}
+
+export function macroTargetsShape(
+  options: Omit<MacroShapeOptions, 'bounds'> = {},
+): Record<MacroTargetMacroKey, MacroFieldSchema> {
+  const shape = {} as Record<MacroTargetMacroKey, MacroFieldSchema>;
+
+  for (const key of MACRO_TARGET_KEYS) {
+    const field = z.number().int();
+
+    shape[key] = options.defaultZero ? field.default(0) : field;
   }
 
   return shape;
@@ -123,10 +164,10 @@ export function pickMacros(source: MacroTotals): MacroTotals {
 
 export function pickTargets(
   source: Record<MacroTargetKey, number>,
-): MacroTotals {
-  const totals = {} as MacroTotals;
+): MacroTargets {
+  const totals = {} as MacroTargets;
 
-  for (const key of MACRO_KEYS) {
+  for (const key of MACRO_TARGET_KEYS) {
     totals[key] = source[MACRO_DEFINITIONS[key].targetKey];
   }
 
@@ -138,7 +179,7 @@ export function pickTargetFields(
 ): Record<MacroTargetKey, number> {
   const fields = {} as Record<MacroTargetKey, number>;
 
-  for (const key of MACRO_KEYS) {
+  for (const key of MACRO_TARGET_KEYS) {
     const targetKey = MACRO_DEFINITIONS[key].targetKey;
     fields[targetKey] = source[targetKey];
   }
@@ -147,11 +188,11 @@ export function pickTargetFields(
 }
 
 export function toTargetFields(
-  totals: MacroTotals,
+  totals: MacroTargets,
 ): Record<MacroTargetKey, number> {
   const fields = {} as Record<MacroTargetKey, number>;
 
-  for (const key of MACRO_KEYS) {
+  for (const key of MACRO_TARGET_KEYS) {
     fields[MACRO_DEFINITIONS[key].targetKey] = totals[key];
   }
 
@@ -159,13 +200,15 @@ export function toTargetFields(
 }
 
 export function remainingMacros(
-  targets: MacroTotals,
+  targets: MacroTargets,
   totals: MacroTotals,
 ): MacroTotals {
   const remaining = {} as MacroTotals;
 
   for (const key of MACRO_KEYS) {
-    remaining[key] = Math.max(0, targets[key] - totals[key]);
+    remaining[key] = isTargetMacroKey(key)
+      ? Math.max(0, targets[key] - totals[key])
+      : 0;
   }
 
   return remaining;

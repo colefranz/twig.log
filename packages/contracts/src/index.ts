@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { macroShape, macroTargetShape } from './macros.js';
+import { macroShape, macroTargetShape, macroTargetsShape } from './macros.js';
 
 export * from './macros.js';
 
@@ -8,6 +8,10 @@ export const dateParamSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 
 export const macroTotalsSchema = z.object(macroShape({ defaultZero: true }));
+
+export const macroTargetsSchema = z.object(
+  macroTargetsShape({ defaultZero: true }),
+);
 
 export const macroEntrySchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -48,7 +52,7 @@ export const dailyMealsResponseSchema = z.object({
   plannedEntries: z.array(logEntrySchema),
   totals: macroTotalsSchema,
   plannedTotals: macroTotalsSchema,
-  targets: macroTotalsSchema,
+  targets: macroTargetsSchema,
 });
 export type DailyMealsResponse = z.infer<typeof dailyMealsResponseSchema>;
 

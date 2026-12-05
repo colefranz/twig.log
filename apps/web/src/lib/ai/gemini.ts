@@ -7,11 +7,11 @@ import {
 import {
   MACRO_DEFINITIONS,
   MACRO_KEYS,
+  MACRO_TARGET_KEYS,
   recalculatedMacrosResponseSchema,
   recommendedTargetsResponseSchema,
   suggestionsResponseSchema,
   type MacroEntryInput,
-  type MacroFieldBounds,
   type MacroKey,
   type MacroTargetKey,
   type MacroTotals,
@@ -64,22 +64,29 @@ const macroJsonProperties = fromEntries(
 );
 
 const targetJsonProperties = fromEntries(
-  MACRO_KEYS.map(
+  MACRO_TARGET_KEYS.map(
     (key) =>
       [MACRO_DEFINITIONS[key].targetKey, { type: Type.INTEGER }] as const,
   ),
 );
 
-const targetJsonKeys = MACRO_KEYS.map(
+const targetJsonKeys = MACRO_TARGET_KEYS.map(
   (key) => MACRO_DEFINITIONS[key].targetKey,
 );
 
-function formatBounds(bounds: MacroFieldBounds): string {
+function formatEntryBounds(): string {
   return MACRO_KEYS.map((key) => {
-    const { min, max } = MACRO_DEFINITIONS[key][bounds];
-    const name = bounds === 'target' ? MACRO_DEFINITIONS[key].targetKey : key;
+    const { min, max } = MACRO_DEFINITIONS[key].entry;
 
-    return `${name} ${min}-${max}`;
+    return `${key} ${min}-${max}`;
+  }).join(', ');
+}
+
+function formatTargetBounds(): string {
+  return MACRO_TARGET_KEYS.map((key) => {
+    const { target, targetKey } = MACRO_DEFINITIONS[key];
+
+    return `${targetKey} ${target.min}-${target.max}`;
   }).join(', ');
 }
 
@@ -200,12 +207,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-function readMacros(source: object, bounds: MacroFieldBounds): MacroTotals {
+function readMacros(source: object): MacroTotals {
   const macros = {} as MacroTotals;
   const values = source as Partial<Record<MacroKey, number>>;
 
   for (const key of MACRO_KEYS) {
-    const { min, max } = MACRO_DEFINITIONS[key][bounds];
+    const { min, max } = MACRO_DEFINITIONS[key].entry;
     macros[key] = clamp(values[key] ?? 0, min, max);
   }
 
@@ -217,7 +224,7 @@ function readTargets(
 ): Record<MacroTargetKey, number> {
   const targets = {} as Record<MacroTargetKey, number>;
 
-  for (const key of MACRO_KEYS) {
+  for (const key of MACRO_TARGET_KEYS) {
     const { targetKey, target } = MACRO_DEFINITIONS[key];
     targets[targetKey] = clamp(source[targetKey] ?? 0, target.min, target.max);
   }
@@ -266,7 +273,7 @@ async function parseMeals(input: MealParseRequest): Promise<MacroEntryInput[]> {
     parse: (raw) =>
       parsedMealsOutputSchema.parse(raw).items.map((item) => ({
         name: item.name,
-        ...readMacros(item, 'entry'),
+        ...readMacros(item),
       })),
   });
 }
@@ -323,7 +330,7 @@ async function suggestMeals(
         suggestions: data.suggestions.map((suggestion) => ({
           name: suggestion.name,
           description: suggestion.description,
-          ...readMacros(suggestion, 'entry'),
+          ...readMacros(suggestion),
         })),
       });
     },
@@ -338,7 +345,7 @@ async function recommendTargets(
     systemInstruction: [
       'You are a nutrition and fitness coach.',
       'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: calories (kcal), protein (g), and carbohydrates (g).',
-      `Return integer targets within realistic ranges: ${formatBounds('target')}.`,
+      `Return integer targets within realistic ranges: ${formatTargetBounds()}.`,
       'Include a concise 1-2 sentence rationale explaining the numbers.',
     ].join('\n\n'),
     config: jsonObjectSchema({
@@ -373,7 +380,7 @@ async function recalculateMacros(
     systemInstruction: [
       'You are a nutrition tracking assistant.',
       'Apply the requested changes to the current food estimate and return the full revised calories (kcal), protein (g), and carbs (g) as integers.',
-      `Return integer macros within realistic ranges: ${formatBounds('entry')}.`,
+      `Return integer macros within realistic ranges: ${formatEntryBounds()}.`,
       'Include a concise 1-2 sentence rationale explaining the revision.',
     ].join('\n\n'),
     config: jsonObjectSchema({
@@ -389,7 +396,7 @@ async function recalculateMacros(
         rationale: string;
       };
       return recalculatedMacrosResponseSchema.parse({
-        macros: readMacros(data, 'entry'),
+        macros: readMacros(data),
         rationale: data.rationale.trim(),
       });
     },

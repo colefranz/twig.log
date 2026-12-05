@@ -1,10 +1,13 @@
 import {
   MACRO_DEFINITIONS,
   MACRO_KEYS,
+  MACRO_TARGET_KEYS,
   catalogItemSchema,
   emptyMacroTotals,
+  isTargetMacroKey,
   logEntrySchema,
   macroEntrySchema,
+  macroTargetsSchema,
   macroTotalsEqual,
   macroTotalsSchema,
   mealSuggestionSchema,
@@ -165,6 +168,13 @@ describe('macro registry', () => {
         MACRO_KEYS.map((key) => MACRO_DEFINITIONS[key].targetKey),
       ),
     );
+  });
+
+  it('derives target schemas only from macros that have targets', () => {
+    expect(Object.keys(macroTargetsSchema.shape)).toEqual([
+      ...MACRO_TARGET_KEYS,
+    ]);
+    expect(MACRO_TARGET_KEYS.every(isTargetMacroKey)).toBe(true);
   });
 
   it('describes every macro with a label, units, and bounds', () => {

@@ -4,6 +4,7 @@ import type { ThemeColor } from '@/app/theme';
 import {
   MACRO_DEFINITIONS,
   MACRO_KEYS,
+  type MacroKey,
   type MacroTotals,
 } from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
@@ -22,7 +23,7 @@ import { useState } from 'react';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface MacroFieldConfig {
-  key: keyof MacroTotals;
+  key: MacroKey;
   label: string;
   unit: string;
   min: number;
@@ -30,20 +31,6 @@ interface MacroFieldConfig {
   step: number;
   color: ThemeColor;
 }
-
-const itemFields: readonly MacroFieldConfig[] = MACRO_KEYS.map((key) => {
-  const definition = MACRO_DEFINITIONS[key];
-
-  return {
-    key,
-    label: definition.label,
-    unit: definition.unit,
-    min: definition.entry.min,
-    max: definition.entry.max,
-    step: definition.step,
-    color: key,
-  };
-});
 
 const portionMultipliers = [
   { value: 0.5, label: '0.5x' },
@@ -57,6 +44,7 @@ const tapSteps = [10, 100] as const;
 
 interface MacroEditorProps {
   withScale?: boolean;
+  macroKeys?: readonly MacroKey[];
   macros: MacroTotals;
   baseline?: MacroTotals;
   prompt: string;
@@ -73,6 +61,7 @@ interface MacroEditorProps {
 
 export function MacroEditor({
   withScale = false,
+  macroKeys = MACRO_KEYS,
   macros,
   baseline,
   prompt,
@@ -88,8 +77,21 @@ export function MacroEditor({
 }: MacroEditorProps) {
   const [isPromptEditing, setIsPromptEditing] = useState(false);
   const aiEnabled = aiDisabledReason === null;
+  const itemFields: readonly MacroFieldConfig[] = macroKeys.map((key) => {
+    const definition = MACRO_DEFINITIONS[key];
 
-  const updateField = (key: keyof MacroTotals, value: number) => {
+    return {
+      key,
+      label: definition.label,
+      unit: definition.unit,
+      min: definition.entry.min,
+      max: definition.entry.max,
+      step: definition.step,
+      color: key,
+    };
+  });
+
+  const updateField = (key: MacroKey, value: number) => {
     onMacrosChange({ ...macros, [key]: value });
   };
 

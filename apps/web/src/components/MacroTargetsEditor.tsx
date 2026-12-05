@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  emptyMacroTotals,
+  MACRO_TARGET_KEYS,
   macroTotalsEqual,
   pickTargets,
   toTargetFields,
@@ -33,9 +35,10 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
   const queryClient = useQueryClient();
   const storage = useStorageAdapter();
   const { reason: aiDisabledReason } = useAiAvailability();
-  const [targets, setTargets] = useState<MacroTotals>(() =>
-    pickTargets(person),
-  );
+  const [targets, setTargets] = useState<MacroTotals>(() => ({
+    ...emptyMacroTotals(),
+    ...pickTargets(person),
+  }));
   const [profileText, setProfileText] = useState(person.macroProfile ?? '');
   const [rationale, setRationale] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -48,7 +51,7 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
       return response;
     },
     onSuccess: (res) => {
-      setTargets(pickTargets(res));
+      setTargets({ ...emptyMacroTotals(), ...pickTargets(res) });
       setRationale(res.rationale);
       setSavedNotice(false);
     },
@@ -66,7 +69,10 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
     },
   });
 
-  const savedTargets = pickTargets(person);
+  const savedTargets = {
+    ...emptyMacroTotals(),
+    ...pickTargets(person),
+  };
   const normalizedProfile = profileText.trim() || null;
   const isDirty =
     !macroTotalsEqual(targets, savedTargets) ||
@@ -103,6 +109,7 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
           </Box>
 
           <MacroEditor
+            macroKeys={MACRO_TARGET_KEYS}
             macros={targets}
             prompt={profileText}
             promptPlaceholder="Tell me about yourself (age, weight, activity level, goals)..."

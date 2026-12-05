@@ -5,6 +5,8 @@ import {
   MACRO_DEFINITIONS,
   MACRO_KEYS,
   emptyMacroTotals,
+  isTargetMacroKey,
+  type MacroTargets,
   type MacroTotals,
 } from '@branz/contracts';
 import { Settings as SettingsIcon } from '@mui/icons-material';
@@ -23,7 +25,7 @@ import Link from 'next/link';
 interface MacroSummaryCardProps {
   totals: MacroTotals;
   plannedTotals?: MacroTotals;
-  targets: MacroTotals;
+  targets: MacroTargets;
 }
 
 interface MacroRowProps {
@@ -150,7 +152,7 @@ export function MacroSummaryCard({
               label={MACRO_DEFINITIONS[key].label}
               current={totals[key]}
               planned={plannedTotals[key]}
-              target={targets[key]}
+              target={isTargetMacroKey(key) ? targets[key] : 0}
               unit={MACRO_DEFINITIONS[key].unit}
               color={key}
             />
