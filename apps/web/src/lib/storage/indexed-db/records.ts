@@ -1,5 +1,8 @@
 import {
   dateParamSchema,
+  emptyMacroTotals,
+  MACRO_KEYS,
+  pickMacros,
   type CatalogItem,
   type LogEntry,
   type LogEntryStatus,
@@ -11,15 +14,12 @@ import {
 } from '@branz/contracts';
 import dayjs from 'dayjs';
 
-export interface LogEntryDraft {
+export interface LogEntryDraft extends MacroTotals {
   id: string;
   personId: string;
   loggedDate: string;
   loggedAt: string;
   name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
   status: LogEntryStatus;
   timestamp: string;
 }
@@ -62,9 +62,7 @@ export function toLogEntry(entry: StoredLogEntry): LogEntry {
     loggedDate: entry.loggedDate,
     loggedAt: entry.loggedAt ?? entry.createdAt,
     name: entry.name,
-    calories: entry.calories,
-    protein: entry.protein,
-    carbs: entry.carbs,
+    ...pickMacros(entry),
     status: entry.status,
     createdAt: entry.createdAt,
   };
@@ -75,9 +73,7 @@ export function toCatalogItem(item: StoredCatalogItem): CatalogItem {
     id: item.id,
     personId: item.personId,
     name: item.name,
-    calories: item.calories,
-    protein: item.protein,
-    carbs: item.carbs,
+    ...pickMacros(item),
     isFavorite: item.isFavorite,
     logCount: item.logCount,
     lastLoggedAt: item.lastLoggedAt,
@@ -91,9 +87,7 @@ export function createStoredLogEntry(draft: LogEntryDraft): StoredLogEntry {
     loggedDate: draft.loggedDate,
     loggedAt: draft.loggedAt,
     name: draft.name.trim(),
-    calories: draft.calories,
-    protein: draft.protein,
-    carbs: draft.carbs,
+    ...pickMacros(draft),
     status: draft.status,
     createdAt: draft.timestamp,
     updatedAt: draft.timestamp,
@@ -101,13 +95,14 @@ export function createStoredLogEntry(draft: LogEntryDraft): StoredLogEntry {
   };
 }
 
-export function sumTotals(entries: LogEntry[]): MacroTotals {
-  return entries.reduce<MacroTotals>(
-    (totals, entry) => ({
-      calories: totals.calories + entry.calories,
-      protein: totals.protein + entry.protein,
-      carbs: totals.carbs + entry.carbs,
-    }),
-    { calories: 0, protein: 0, carbs: 0 },
-  );
+export function sumTotals(entries: MacroTotals[]): MacroTotals {
+  return entries.reduce<MacroTotals>((totals, entry) => {
+    const next = {} as MacroTotals;
+
+    for (const key of MACRO_KEYS) {
+      next[key] = totals[key] + entry[key];
+    }
+
+    return next;
+  }, emptyMacroTotals());
 }

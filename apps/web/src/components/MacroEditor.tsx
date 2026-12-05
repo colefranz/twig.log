@@ -1,7 +1,11 @@
 'use client';
 
 import type { ThemeColor } from '@/app/theme';
-import type { MacroTotals } from '@branz/contracts';
+import {
+  MACRO_DEFINITIONS,
+  MACRO_KEYS,
+  type MacroTotals,
+} from '@branz/contracts';
 import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Alert,
@@ -27,35 +31,19 @@ interface MacroFieldConfig {
   color: ThemeColor;
 }
 
-const itemFields: readonly MacroFieldConfig[] = [
-  {
-    key: 'calories',
-    label: 'Calories',
-    unit: 'kcal',
-    min: 0,
-    max: 6000,
-    step: 1,
-    color: 'calories',
-  },
-  {
-    key: 'protein',
-    label: 'Protein',
-    unit: 'g',
-    min: 0,
-    max: 500,
-    step: 1,
-    color: 'protein',
-  },
-  {
-    key: 'carbs',
-    label: 'Carbs',
-    unit: 'g',
-    min: 0,
-    max: 800,
-    step: 1,
-    color: 'carbs',
-  },
-];
+const itemFields: readonly MacroFieldConfig[] = MACRO_KEYS.map((key) => {
+  const definition = MACRO_DEFINITIONS[key];
+
+  return {
+    key,
+    label: definition.label,
+    unit: definition.unit,
+    min: definition.entry.min,
+    max: definition.entry.max,
+    step: definition.step,
+    color: key,
+  };
+});
 
 const portionMultipliers = [
   { value: 0.5, label: '0.5x' },
@@ -105,23 +93,19 @@ export function MacroEditor({
     onMacrosChange({ ...macros, [key]: value });
   };
 
-  const scaleFrom = (source: MacroTotals, multiplier: number): MacroTotals => ({
-    calories: clamp(
-      source.calories * multiplier,
-      itemFields[0].min,
-      itemFields[0].max,
-    ),
-    protein: clamp(
-      source.protein * multiplier,
-      itemFields[1].min,
-      itemFields[1].max,
-    ),
-    carbs: clamp(
-      source.carbs * multiplier,
-      itemFields[2].min,
-      itemFields[2].max,
-    ),
-  });
+  const scaleFrom = (source: MacroTotals, multiplier: number): MacroTotals => {
+    const scaled = {} as MacroTotals;
+
+    for (const field of itemFields) {
+      scaled[field.key] = clamp(
+        source[field.key] * multiplier,
+        field.min,
+        field.max,
+      );
+    }
+
+    return scaled;
+  };
 
   const scaleFromBaseline = (multiplier: number) => {
     onMacrosChange(scaleFrom(baseline ?? macros, multiplier));

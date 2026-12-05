@@ -1,7 +1,12 @@
 'use client';
 
 import { ThemeColor } from '@/app/theme';
-import type { MacroTotals } from '@branz/contracts';
+import {
+  MACRO_DEFINITIONS,
+  MACRO_KEYS,
+  emptyMacroTotals,
+  type MacroTotals,
+} from '@branz/contracts';
 import { Settings as SettingsIcon } from '@mui/icons-material';
 import {
   Box,
@@ -106,7 +111,7 @@ function MacroRow({
   );
 }
 
-const EMPTY_TOTALS: MacroTotals = { calories: 0, protein: 0, carbs: 0 };
+const EMPTY_TOTALS: MacroTotals = emptyMacroTotals();
 
 export function MacroSummaryCard({
   totals,
@@ -136,30 +141,17 @@ export function MacroSummaryCard({
               </IconButton>
             </Tooltip>
           </Stack>
-          <MacroRow
-            label="Calories"
-            current={totals.calories}
-            planned={plannedTotals.calories}
-            target={targets.calories}
-            unit="kcal"
-            color="calories"
-          />
-          <MacroRow
-            label="Protein"
-            current={totals.protein}
-            planned={plannedTotals.protein}
-            target={targets.protein}
-            unit="g"
-            color="protein"
-          />
-          <MacroRow
-            label="Carbs"
-            current={totals.carbs}
-            planned={plannedTotals.carbs}
-            target={targets.carbs}
-            unit="g"
-            color="carbs"
-          />
+          {MACRO_KEYS.map((key) => (
+            <MacroRow
+              key={key}
+              label={MACRO_DEFINITIONS[key].label}
+              current={totals[key]}
+              planned={plannedTotals[key]}
+              target={targets[key]}
+              unit={MACRO_DEFINITIONS[key].unit}
+              color={key}
+            />
+          ))}
         </Stack>
       </CardContent>
     </Card>

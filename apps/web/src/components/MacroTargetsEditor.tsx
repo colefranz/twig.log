@@ -1,9 +1,11 @@
 'use client';
 
-import type {
-  MacroTotals,
-  PersonSummary,
-  UpdateTargetsInput,
+import {
+  macroTotalsEqual,
+  pickTargets,
+  type MacroTotals,
+  type PersonSummary,
+  type UpdateTargetsInput,
 } from '@branz/contracts';
 import {
   Alert,
@@ -26,19 +28,13 @@ interface MacroTargetsEditorProps {
   person: PersonSummary;
 }
 
-function toMacroTotals(person: PersonSummary): MacroTotals {
-  return {
-    calories: person.targetCalories,
-    protein: person.targetProtein,
-    carbs: person.targetCarbs,
-  };
-}
-
 export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
   const queryClient = useQueryClient();
   const storage = useStorageAdapter();
   const { reason: aiDisabledReason } = useAiAvailability();
-  const [targets, setTargets] = useState<MacroTotals>(toMacroTotals(person));
+  const [targets, setTargets] = useState<MacroTotals>(() =>
+    pickTargets(person),
+  );
   const [profileText, setProfileText] = useState(person.macroProfile ?? '');
   const [rationale, setRationale] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -51,11 +47,7 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
       return response;
     },
     onSuccess: (res) => {
-      setTargets({
-        calories: res.targetCalories,
-        protein: res.targetProtein,
-        carbs: res.targetCarbs,
-      });
+      setTargets(pickTargets(res));
       setRationale(res.rationale);
       setSavedNotice(false);
     },
@@ -73,12 +65,10 @@ export function MacroTargetsEditor({ person }: MacroTargetsEditorProps) {
     },
   });
 
-  const savedTargets = toMacroTotals(person);
+  const savedTargets = pickTargets(person);
   const normalizedProfile = profileText.trim() || null;
   const isDirty =
-    targets.calories !== savedTargets.calories ||
-    targets.protein !== savedTargets.protein ||
-    targets.carbs !== savedTargets.carbs ||
+    !macroTotalsEqual(targets, savedTargets) ||
     normalizedProfile !== (person.macroProfile ?? null);
 
   const handleRecommend = () => {

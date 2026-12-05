@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogItem } from '@branz/contracts';
+import { pickMacros, type CatalogItem } from '@branz/contracts';
 import {
   Close as CloseIcon,
   DeleteOutlined as DeleteOutlineIcon,
@@ -201,9 +201,7 @@ export default function CatalogPage() {
                     subtitle={
                       <MacroValues
                         compact
-                        calories={item.calories}
-                        protein={item.protein}
-                        carbs={item.carbs}
+                        macros={pickMacros(item)}
                         suffix={`Logged ${item.logCount}x`}
                       />
                     }

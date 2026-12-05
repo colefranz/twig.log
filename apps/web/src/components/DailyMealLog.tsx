@@ -1,6 +1,6 @@
 'use client';
 
-import type { LogEntry } from '@branz/contracts';
+import { pickMacros, type LogEntry } from '@branz/contracts';
 import {
   DeleteOutlined as DeleteOutlineIcon,
   EditOutlined as EditOutlineIcon,
@@ -63,13 +63,7 @@ export function DailyMealLog({
               <Paper key={entry.id}>
                 <NutritionItemRow
                   title={entry.name}
-                  subtitle={
-                    <MacroValues
-                      calories={entry.calories}
-                      protein={entry.protein}
-                      carbs={entry.carbs}
-                    />
-                  }
+                  subtitle={<MacroValues macros={pickMacros(entry)} />}
                   truncateTitle
                   actions={
                     <>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CatalogItem } from '@branz/contracts';
+import { pickMacros, type CatalogItem } from '@branz/contracts';
 import { Star as StarIcon } from '@mui/icons-material';
 import { List, ListItemButton, Paper, Stack, Typography } from '@mui/material';
 import { alpha, type SxProps, type Theme } from '@mui/material/styles';
@@ -73,12 +73,7 @@ export function CatalogSuggestionList({
                 {item.name}
               </Typography>
               <Typography variant="body2" component="div">
-                <MacroValues
-                  compact
-                  calories={item.calories}
-                  protein={item.protein}
-                  carbs={item.carbs}
-                />
+                <MacroValues compact macros={pickMacros(item)} />
               </Typography>
             </Stack>
           </ListItemButton>

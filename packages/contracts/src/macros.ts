@@ -121,6 +121,18 @@ export function pickMacros(source: MacroTotals): MacroTotals {
   return totals;
 }
 
+export function pickTargets(
+  source: Record<MacroTargetKey, number>,
+): MacroTotals {
+  const totals = {} as MacroTotals;
+
+  for (const key of MACRO_KEYS) {
+    totals[key] = source[MACRO_DEFINITIONS[key].targetKey];
+  }
+
+  return totals;
+}
+
 export function macroTotalsEqual(
   left: MacroTotals,
   right: MacroTotals,

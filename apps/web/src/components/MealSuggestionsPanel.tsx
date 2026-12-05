@@ -1,6 +1,6 @@
 'use client';
 
-import type { MealSuggestion } from '@branz/contracts';
+import { pickMacros, type MealSuggestion } from '@branz/contracts';
 import {
   AddCircleOutlined as AddCircleOutlinedIcon,
   AutoAwesome as AutoAwesomeIcon,
@@ -152,12 +152,7 @@ export function MealSuggestionsPanel({
                       </Button>
                     </Stack>
                     <Typography variant="caption" color="text.secondary">
-                      <MacroValues
-                        compact
-                        calories={item.calories}
-                        protein={item.protein}
-                        carbs={item.carbs}
-                      />
+                      <MacroValues compact macros={pickMacros(item)} />
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {item.description}

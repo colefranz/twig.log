@@ -1,4 +1,9 @@
-import { storedLogEntrySchema, type StoredLogEntry } from '@branz/contracts';
+import {
+  pickMacros,
+  pickTargets,
+  storedLogEntrySchema,
+  type StoredLogEntry,
+} from '@branz/contracts';
 import type { LogEntriesStorage } from '../storage-adapter';
 import { recordLoggedFood } from './catalog-storage';
 import {
@@ -63,11 +68,7 @@ export function createLogEntriesStorage(
             plannedEntries,
             totals: sumTotals(entries),
             plannedTotals: sumTotals(plannedEntries),
-            targets: {
-              calories: person.targetCalories,
-              protein: person.targetProtein,
-              carbs: person.targetCarbs,
-            },
+            targets: pickTargets(person),
           };
         },
       );
@@ -95,9 +96,7 @@ export function createLogEntriesStorage(
             loggedDate,
             loggedAt,
             name: input.name,
-            calories: input.calories,
-            protein: input.protein,
-            carbs: input.carbs,
+            ...pickMacros(input),
             status,
             timestamp,
           });
@@ -152,9 +151,7 @@ export function createLogEntriesStorage(
             loggedDate,
             loggedAt,
             name: item.name,
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
+            ...pickMacros(item),
             status,
             timestamp,
           });
@@ -199,9 +196,7 @@ export function createLogEntriesStorage(
           const updated: StoredLogEntry = {
             ...entry,
             name: input.name.trim(),
-            calories: input.calories,
-            protein: input.protein,
-            carbs: input.carbs,
+            ...pickMacros(input),
             status,
             ...(loggedAt
               ? { loggedAt, loggedDate: toLoggedDate(loggedAt) }

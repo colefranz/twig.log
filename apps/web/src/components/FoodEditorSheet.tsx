@@ -1,6 +1,10 @@
 'use client';
 
-import type { MacroTotals } from '@branz/contracts';
+import {
+  macroTotalsEqual,
+  pickMacros,
+  type MacroTotals,
+} from '@branz/contracts';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import { useMutation } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -48,11 +52,7 @@ export function FoodEditorSheet({
     : '';
   const [loggedAt, setLoggedAt] = useState(initialLoggedAt);
   const { reason: aiDisabledReason } = useAiAvailability();
-  const [macros, setMacros] = useState<MacroTotals>({
-    calories: item.calories,
-    protein: item.protein,
-    carbs: item.carbs,
-  });
+  const [macros, setMacros] = useState<MacroTotals>(pickMacros(item));
   const [prompt, setPrompt] = useState('');
   const [rationale, setRationale] = useState<string | null>(null);
 
@@ -61,9 +61,7 @@ export function FoodEditorSheet({
       gemini.recalculateMacros({
         item: {
           name: name.trim(),
-          calories: macros.calories,
-          protein: macros.protein,
-          carbs: macros.carbs,
+          ...macros,
         },
         description,
       }),
@@ -84,9 +82,7 @@ export function FoodEditorSheet({
   };
   const isDirty =
     trimmedName !== item.name ||
-    macros.calories !== item.calories ||
-    macros.protein !== item.protein ||
-    macros.carbs !== item.carbs ||
+    !macroTotalsEqual(macros, item) ||
     loggedAt !== initialLoggedAt;
 
   const handleRecalculate = () => {
@@ -152,11 +148,7 @@ export function FoodEditorSheet({
         <MacroEditor
           withScale
           macros={macros}
-          baseline={{
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-          }}
+          baseline={pickMacros(item)}
           prompt={prompt}
           promptPlaceholder="Describe changes (portion, ingredients, preparation)..."
           submitLabel="Recalculate"
