@@ -8,6 +8,8 @@ import {
   nutrientEntrySchema,
   nutrientStatesEqual,
   nutrientStatesSchema,
+  nutrientMode,
+  nutrientStateForMode,
   nutrientTargetsSchema,
   nutrientValuesEqual,
   nutrientValuesSchema,
@@ -34,8 +36,8 @@ const nutrients = {
 };
 const nutrientStates: NutrientStates = {
   ...defaultNutrientStates(),
-  fat: 'secondary',
-  fibre: 'secondary',
+  fat: { targeted: false, hidden: false },
+  fibre: { targeted: false, hidden: false },
 };
 const timestamp = '2026-11-29T08:00:00.000Z';
 const personId = crypto.randomUUID();
@@ -156,6 +158,24 @@ describe('nutrient contracts', () => {
     expect(parsed.nutritionProfile).toBe('cut');
   });
 
+  it('migrates legacy string states', () => {
+    const legacy = {
+      ...storedPerson,
+      nutrientStates: {
+        calories: 'targeted',
+        protein: 'secondary',
+        carbs: 'hidden',
+      },
+    };
+
+    expect(storedPersonSchema.parse(legacy).nutrientStates).toEqual({
+      ...defaultNutrientStates(),
+      calories: { targeted: true, hidden: false },
+      protein: { targeted: false, hidden: false },
+      carbs: { targeted: false, hidden: true },
+    });
+  });
+
   it('defaults missing nutrients in a snapshot to zero', () => {
     const snapshot = {
       version: 1,
@@ -208,10 +228,10 @@ describe('nutrient registry', () => {
   it('filters targeted and visible nutrients from states', () => {
     const states = {
       ...defaultNutrientStates(),
-      carbs: 'secondary' as const,
-      protein: 'hidden' as const,
-      fat: 'hidden' as const,
-      fibre: 'hidden' as const,
+      carbs: { targeted: false, hidden: false },
+      protein: { targeted: true, hidden: true },
+      fat: { targeted: true, hidden: true },
+      fibre: { targeted: true, hidden: true },
     };
 
     expect(targetedNutrientKeys(states)).toEqual(['calories']);
@@ -224,6 +244,13 @@ describe('nutrient registry', () => {
     expect(nutrientStatesEqual(states, defaultNutrientStates())).toBe(false);
   });
 
+  it('round-trips nutrient modes through states', () => {
+    expect(nutrientMode(nutrientStateForMode('target'))).toBe('target');
+    expect(nutrientMode(nutrientStateForMode('track'))).toBe('track');
+    expect(nutrientMode(nutrientStateForMode('hide'))).toBe('hide');
+    expect(nutrientMode({ targeted: true, hidden: true })).toBe('hide');
+  });
+
   it('describes every nutrient with a label, units, and bounds', () => {
     for (const key of NUTRIENT_KEYS) {
       const definition = NUTRIENT_DEFINITIONS[key];
@@ -233,6 +260,7 @@ describe('nutrient registry', () => {
       expect(definition.compactUnit).not.toBe('');
       expect(definition.entry.min).toBeLessThanOrEqual(definition.entry.max);
       expect(definition.target.min).toBeLessThanOrEqual(definition.target.max);
+      expect(definition.targetStep).toBeGreaterThan(0);
     }
   });
 
@@ -300,7 +328,7 @@ describe('nutrient registry', () => {
       remainingNutrients(
         targets,
         { ...emptyNutrientValues(), calories: 2500, protein: 100 },
-        { ...nutrientStates, protein: 'secondary' },
+        { ...nutrientStates, protein: { targeted: false, hidden: false } },
       ),
     ).toEqual({ calories: 0, carbs: 220 });
   });

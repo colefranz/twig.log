@@ -7,19 +7,18 @@ import {
   type NutrientKey,
   type NutrientValues,
 } from '@branz/contracts';
-import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Alert,
   Button,
   ButtonGroup,
   Chip,
-  CircularProgress,
   Divider,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { clamp, useNumericDraft } from '@/hooks/useNumericDraft';
+import { NutritionPrompt } from '@/components/NutritionPrompt';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface NutrientFieldConfig {
@@ -77,8 +76,6 @@ export function NutrientEditor({
   rationale,
   error,
 }: NutrientEditorProps) {
-  const [isPromptEditing, setIsPromptEditing] = useState(false);
-  const aiEnabled = aiDisabledReason === null;
   const itemFields: readonly NutrientFieldConfig[] = nutrientKeys.map((key) => {
     const definition = NUTRIENT_DEFINITIONS[key];
 
@@ -128,48 +125,17 @@ export function NutrientEditor({
 
   return (
     <Stack spacing={3}>
-      <Stack spacing={1.5}>
-        <TextField
-          fullWidth
-          multiline
-          minRows={2}
-          maxRows={isPromptEditing ? 10 : 5}
-          value={prompt}
-          onChange={(event) => onPromptChange(event.target.value)}
-          onFocus={() => setIsPromptEditing(true)}
-          onBlur={() => setIsPromptEditing(false)}
-          disabled={isSubmitting || !aiEnabled}
-          placeholder={promptPlaceholder}
-        />
-        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-          <Button
-            onClick={onSubmitPrompt}
-            variant="outlined"
-            disabled={
-              !prompt.trim() || isSubmitting || !aiEnabled || submitDisabled
-            }
-            startIcon={
-              isSubmitting ? (
-                <CircularProgress size={16} />
-              ) : (
-                <AutoAwesomeIcon />
-              )
-            }
-          >
-            {submitLabel}
-          </Button>
-        </Stack>
-      </Stack>
-
-      {aiDisabledReason && (
-        <Typography variant="caption" color="text.secondary">
-          {aiDisabledReason === 'offline'
-            ? 'AI assistance is paused while offline.'
-            : 'Add a Gemini API key in Account to use AI assistance.'}
-        </Typography>
-      )}
-
-      {rationale && <Alert severity="info">{rationale}</Alert>}
+      <NutritionPrompt
+        prompt={prompt}
+        placeholder={promptPlaceholder}
+        submitLabel={submitLabel}
+        onChange={onPromptChange}
+        onSubmit={onSubmitPrompt}
+        isSubmitting={isSubmitting}
+        submitDisabled={submitDisabled}
+        aiDisabledReason={aiDisabledReason}
+        rationale={rationale}
+      />
 
       <Divider />
 
@@ -287,43 +253,4 @@ function ItemNutrientField({ field, value, onChange }: NutrientFieldProps) {
       </ButtonGroup>
     </Stack>
   );
-}
-
-interface NumericDraftOptions {
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-}
-
-function useNumericDraft({ value, min, max, onChange }: NumericDraftOptions) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const text = draft ?? String(value);
-
-  const handleChange = (raw: string) => {
-    if (!/^\d*$/.test(raw)) return;
-    setDraft(raw);
-    if (raw !== '') {
-      onChange(clamp(Number(raw), min, max));
-    }
-  };
-
-  const commit = () => {
-    if (draft === null) return;
-    if (draft !== '') {
-      onChange(clamp(Number(draft), min, max));
-    }
-    setDraft(null);
-  };
-
-  const adjust = (delta: number) => {
-    setDraft(null);
-    onChange(clamp(value + delta, min, max));
-  };
-
-  return { text, handleChange, commit, adjust };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(value)));
 }

@@ -302,6 +302,7 @@ export default function TrackerPage() {
           ) : mealsQuery.data ? (
             <>
               <NutrientSummaryCard
+                person={person}
                 totals={mealsQuery.data.totals}
                 plannedTotals={mealsQuery.data.plannedTotals}
                 targets={mealsQuery.data.targets}

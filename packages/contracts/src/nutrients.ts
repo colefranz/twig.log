@@ -5,24 +5,47 @@ export interface NutrientBounds {
   readonly max: number;
 }
 
-export const NUTRIENT_STATES = ['targeted', 'secondary', 'hidden'] as const;
+export interface NutrientState {
+  readonly targeted: boolean;
+  readonly hidden: boolean;
+}
 
-export type NutrientState = (typeof NUTRIENT_STATES)[number];
+export const DEFAULT_NUTRIENT_STATE: NutrientState = {
+  targeted: false,
+  hidden: false,
+};
 
-export const nutrientStateSchema = z.enum([...NUTRIENT_STATES] as [
-  NutrientState,
-  ...NutrientState[],
-]);
+function normalizeLegacyNutrientState(value: unknown): unknown {
+  switch (value) {
+    case 'targeted':
+      return { targeted: true, hidden: false };
+    case 'secondary':
+      return { targeted: false, hidden: false };
+    case 'hidden':
+      return { targeted: false, hidden: true };
+    default:
+      return value;
+  }
+}
+
+export const nutrientStateSchema = z.preprocess(
+  normalizeLegacyNutrientState,
+  z.object({
+    targeted: z.boolean(),
+    hidden: z.boolean(),
+  }),
+);
 
 export interface NutrientDefinition {
   readonly label: string;
   readonly unit: string;
   readonly compactUnit: string;
   readonly step: number;
+  readonly targetStep: number;
   readonly entry: NutrientBounds;
   readonly target: NutrientBounds;
   readonly targetKey: string;
-  readonly defaultState: NutrientState;
+  readonly defaultState: Partial<NutrientState>;
   readonly defaultTarget: number;
 }
 
@@ -32,10 +55,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'kcal',
     compactUnit: 'kcal',
     step: 1,
+    targetStep: 50,
     entry: { min: 0, max: 6000 },
     target: { min: 800, max: 6000 },
     targetKey: 'targetCalories',
-    defaultState: 'targeted',
+    defaultState: { targeted: true },
     defaultTarget: 2200,
   },
   protein: {
@@ -43,10 +67,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'P',
     step: 1,
+    targetStep: 5,
     entry: { min: 0, max: 500 },
     target: { min: 20, max: 500 },
     targetKey: 'targetProtein',
-    defaultState: 'targeted',
+    defaultState: { targeted: true },
     defaultTarget: 160,
   },
   carbs: {
@@ -54,10 +79,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'C',
     step: 1,
+    targetStep: 5,
     entry: { min: 0, max: 800 },
     target: { min: 0, max: 800 },
     targetKey: 'targetCarbs',
-    defaultState: 'targeted',
+    defaultState: { targeted: true },
     defaultTarget: 220,
   },
   fat: {
@@ -65,10 +91,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'F',
     step: 1,
+    targetStep: 5,
     entry: { min: 0, max: 300 },
     target: { min: 0, max: 300 },
     targetKey: 'targetFat',
-    defaultState: 'targeted',
+    defaultState: { targeted: true },
     defaultTarget: 70,
   },
   fibre: {
@@ -76,10 +103,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'Fibre',
     step: 1,
+    targetStep: 1,
     entry: { min: 0, max: 100 },
     target: { min: 0, max: 100 },
     targetKey: 'targetFibre',
-    defaultState: 'targeted',
+    defaultState: { targeted: true },
     defaultTarget: 30,
   },
   salt: {
@@ -87,10 +115,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'Salt',
     step: 1,
+    targetStep: 1,
     entry: { min: 0, max: 30 },
     target: { min: 0, max: 30 },
     targetKey: 'targetSalt',
-    defaultState: 'secondary',
+    defaultState: {},
     defaultTarget: 0,
   },
   sugar: {
@@ -98,10 +127,11 @@ export const NUTRIENT_DEFINITIONS = {
     unit: 'g',
     compactUnit: 'Sugar',
     step: 1,
+    targetStep: 1,
     entry: { min: 0, max: 500 },
     target: { min: 0, max: 500 },
     targetKey: 'targetSugar',
-    defaultState: 'secondary',
+    defaultState: {},
     defaultTarget: 0,
   },
 } as const satisfies Record<string, NutrientDefinition>;
@@ -182,9 +212,7 @@ export function nutrientStatesShape(): Record<
   >;
 
   for (const key of NUTRIENT_KEYS) {
-    shape[key] = nutrientStateSchema.default(
-      NUTRIENT_DEFINITIONS[key].defaultState,
-    );
+    shape[key] = nutrientStateSchema.default(defaultNutrientState(key));
   }
 
   return shape;
@@ -204,10 +232,17 @@ export function defaultNutrientStates(): NutrientStates {
   const states = {} as NutrientStates;
 
   for (const key of NUTRIENT_KEYS) {
-    states[key] = NUTRIENT_DEFINITIONS[key].defaultState;
+    states[key] = defaultNutrientState(key);
   }
 
   return states;
+}
+
+function defaultNutrientState(key: NutrientKey): NutrientState {
+  return {
+    ...DEFAULT_NUTRIENT_STATE,
+    ...NUTRIENT_DEFINITIONS[key].defaultState,
+  };
 }
 
 export function emptyNutrientValues(): NutrientValues {
@@ -267,6 +302,28 @@ export function toTargetFields(
   return fields;
 }
 
+export type NutrientMode = 'target' | 'track' | 'hide';
+
+export function nutrientMode(state: NutrientState): NutrientMode {
+  if (state.hidden) return 'hide';
+  return state.targeted ? 'target' : 'track';
+}
+
+export function nutrientStateForMode(mode: NutrientMode): NutrientState {
+  switch (mode) {
+    case 'target':
+      return { targeted: true, hidden: false };
+    case 'track':
+      return { targeted: false, hidden: false };
+    case 'hide':
+      return { targeted: false, hidden: true };
+  }
+}
+
+export function isTargetedNutrient(state: NutrientState): boolean {
+  return nutrientMode(state) === 'target';
+}
+
 export function remainingNutrients(
   targets: NutrientTargets,
   values: NutrientValues,
@@ -275,7 +332,7 @@ export function remainingNutrients(
   const remaining: Partial<NutrientValues> = {};
 
   for (const key of NUTRIENT_KEYS) {
-    if (states[key] === 'targeted') {
+    if (isTargetedNutrient(states[key])) {
       remaining[key] = Math.max(0, targets[key] - values[key]);
     }
   }
@@ -286,13 +343,13 @@ export function remainingNutrients(
 export function visibleNutrientKeys(
   states: NutrientStates,
 ): readonly NutrientKey[] {
-  return NUTRIENT_KEYS.filter((key) => states[key] !== 'hidden');
+  return NUTRIENT_KEYS.filter((key) => !states[key].hidden);
 }
 
 export function targetedNutrientKeys(
   states: NutrientStates,
 ): readonly NutrientKey[] {
-  return NUTRIENT_KEYS.filter((key) => states[key] === 'targeted');
+  return NUTRIENT_KEYS.filter((key) => isTargetedNutrient(states[key]));
 }
 
 export function nutrientValuesEqual(
@@ -306,5 +363,9 @@ export function nutrientStatesEqual(
   left: NutrientStates,
   right: NutrientStates,
 ): boolean {
-  return NUTRIENT_KEYS.every((key) => left[key] === right[key]);
+  return NUTRIENT_KEYS.every(
+    (key) =>
+      left[key].targeted === right[key].targeted &&
+      left[key].hidden === right[key].hidden,
+  );
 }

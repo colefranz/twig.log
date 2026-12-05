@@ -1,17 +1,20 @@
 'use client';
 
-import { ThemeColor } from '@/app/theme';
 import {
   NUTRIENT_DEFINITIONS,
   emptyNutrientValues,
+  nutrientMode,
   visibleNutrientKeys,
   type NutrientStates,
   type NutrientTargets,
   type NutrientValues,
+  type PersonSummary,
 } from '@branz/contracts';
-import { Settings as SettingsIcon } from '@mui/icons-material';
+import { Sort as SortIcon } from '@mui/icons-material';
 import {
+  Alert,
   Box,
+  Button,
   Card,
   CardContent,
   IconButton,
@@ -19,10 +22,19 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import Link from 'next/link';
+import { useState } from 'react';
+import {
+  DailyNutrientsEditor,
+  DailyNutrientsHeader,
+} from '@/components/DailyNutrientsEditor';
+import { NutrientProgressBar } from '@/components/NutrientProgressBar';
+import { NutritionPrompt } from '@/components/NutritionPrompt';
+import { useNutrientSettings } from '@/hooks/useNutrientSettings';
+import { useTargetSuggestions } from '@/hooks/useTargetSuggestions';
+import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 
 interface NutrientSummaryCardProps {
+  person: PersonSummary;
   totals: NutrientValues;
   plannedTotals?: NutrientValues;
   targets: NutrientTargets;
@@ -35,11 +47,7 @@ interface NutrientRowProps {
   planned: number;
   target: number;
   unit: string;
-  color: ThemeColor;
-}
-
-function percentageOf(value: number, target: number): number {
-  return target > 0 ? (value / target) * 100 : 0;
+  color: keyof typeof NUTRIENT_DEFINITIONS;
 }
 
 function NutrientRow({
@@ -50,13 +58,6 @@ function NutrientRow({
   unit,
   color,
 }: NutrientRowProps) {
-  const hasTarget = target > 0;
-  const eatenPercentage = Math.min(100, percentageOf(current, target));
-  const plannedPercentage = Math.max(
-    0,
-    Math.min(100 - eatenPercentage, percentageOf(planned, target)),
-  );
-
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
@@ -70,48 +71,18 @@ function NutrientRow({
               {` (+${planned} planned)`}
             </Box>
           )}
-          {hasTarget ? ` / ${target} ${unit}` : ` ${unit}`}
+          {target > 0 ? ` / ${target} ${unit}` : ` ${unit}`}
         </Typography>
       </Stack>
-      {hasTarget && (
-        <Box
-          role="progressbar"
-          aria-label={`${label}: ${current} of ${target} ${unit} eaten, ${planned} planned`}
-          aria-valuemin={0}
-          aria-valuemax={target}
-          aria-valuenow={Math.min(current, target)}
-          sx={{
-            position: 'relative',
-            height: 8,
-            borderRadius: 999,
-            overflow: 'hidden',
-            backgroundColor: (theme) => alpha(theme.palette.text.primary, 0.07),
-          }}
-        >
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              width: `${eatenPercentage}%`,
-              borderRadius: 999,
-              backgroundColor: (theme) => theme.palette[color].main,
-              transition: 'width 0.3s ease',
-            }}
-          />
-          {plannedPercentage > 0 && (
-            <Box
-              sx={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: `${eatenPercentage}%`,
-                width: `${plannedPercentage}%`,
-                backgroundColor: 'info.main',
-                transition: 'width 0.3s ease',
-              }}
-            />
-          )}
-        </Box>
+      {target > 0 && (
+        <NutrientProgressBar
+          label={label}
+          current={current}
+          planned={planned}
+          target={target}
+          unit={unit}
+          color={color}
+        />
       )}
     </Box>
   );
@@ -120,45 +91,122 @@ function NutrientRow({
 const EMPTY_TOTALS: NutrientValues = emptyNutrientValues();
 
 export function NutrientSummaryCard({
+  person,
   totals,
   plannedTotals = EMPTY_TOTALS,
   targets,
   states,
 }: NutrientSummaryCardProps) {
+  const { reason: aiDisabledReason } = useAiAvailability();
+  const settings = useNutrientSettings(person);
+  const suggestions = useTargetSuggestions({
+    person,
+    states: settings.states,
+    applyTargets: settings.applyRecommendedTargets,
+  });
+  const [isEditing, setIsEditing] = useState(false);
+
+  const isDirty =
+    settings.isDirty ||
+    suggestions.normalizedProfile !== (person.nutritionProfile ?? null);
+
+  const startEditing = () => {
+    settings.reset();
+    suggestions.reset();
+    setIsEditing(true);
+  };
+
+  const cancelEditing = () => {
+    settings.reset();
+    suggestions.reset();
+    setIsEditing(false);
+  };
+
+  const save = () => {
+    settings.save(suggestions.normalizedProfile, () => setIsEditing(false));
+  };
+
+  const errorMessage = suggestions.error ?? settings.saveError;
+
   return (
     <Card variant="outlined">
       <CardContent>
         <Stack spacing={2}>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-          >
-            <Typography variant="subtitle2" color="text.secondary">
-              Daily Nutrients
-            </Typography>
-            <Tooltip title="Account">
-              <IconButton
-                edge="end"
-                component={Link}
-                href="/account"
-                size="small"
-                aria-label="Account"
+          <DailyNutrientsHeader
+            action={
+              <Tooltip
+                title={isEditing ? 'Cancel editing' : 'Edit nutrient targets'}
               >
-                <SettingsIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          </Stack>
-          {visibleNutrientKeys(states).map((key) => (
-            <NutrientRow
-              key={key}
-              label={NUTRIENT_DEFINITIONS[key].label}
-              current={totals[key]}
-              planned={plannedTotals[key]}
-              target={states[key] === 'targeted' ? targets[key] : 0}
-              unit={NUTRIENT_DEFINITIONS[key].unit}
-              color={key}
-            />
-          ))}
+                <IconButton
+                  edge="end"
+                  size="small"
+                  aria-label="Edit nutrient targets"
+                  aria-pressed={isEditing}
+                  onClick={isEditing ? cancelEditing : startEditing}
+                >
+                  <SortIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            }
+          />
+
+          {isEditing ? (
+            <>
+              <NutritionPrompt
+                prompt={suggestions.profileText}
+                placeholder="Tell me about yourself (age, weight, activity level, goals)..."
+                submitLabel="Suggest Targets"
+                isSubmitting={suggestions.isPending}
+                submitDisabled={suggestions.submitDisabled}
+                aiDisabledReason={aiDisabledReason}
+                rationale={suggestions.rationale}
+                onChange={suggestions.setProfileText}
+                onSubmit={suggestions.submit}
+              />
+
+              <DailyNutrientsEditor
+                targets={settings.targets}
+                states={settings.states}
+                values={totals}
+                plannedValues={plannedTotals}
+                onTargetChange={settings.setTarget}
+                onStateChange={settings.setState}
+              />
+
+              {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ justifyContent: 'flex-end' }}
+              >
+                <Button onClick={cancelEditing} disabled={settings.isSaving}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={save}
+                  disabled={!isDirty || settings.isSaving}
+                >
+                  {settings.isSaving ? 'Saving...' : 'Save'}
+                </Button>
+              </Stack>
+            </>
+          ) : (
+            visibleNutrientKeys(states).map((key) => (
+              <NutrientRow
+                key={key}
+                label={NUTRIENT_DEFINITIONS[key].label}
+                current={totals[key]}
+                planned={plannedTotals[key]}
+                target={
+                  nutrientMode(states[key]) === 'target' ? targets[key] : 0
+                }
+                unit={NUTRIENT_DEFINITIONS[key].unit}
+                color={key}
+              />
+            ))
+          )}
         </Stack>
       </CardContent>
     </Card>
