@@ -21,7 +21,6 @@ import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
-import { NutrientSettingsEditor } from '@/components/NutrientSettingsEditor';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser } from '@/lib/auth';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
@@ -32,7 +31,6 @@ export default function AccountPage() {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [dataVersion, setDataVersion] = useState(0);
 
   const deleteUserMutation = useMutation({
     mutationFn: () => {
@@ -59,16 +57,9 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
-        <NutrientSettingsEditor
-          key={`${person.id}-${dataVersion}`}
-          person={person}
-        />
-
         <BackupCard>
           <CloudBackupSection />
-          <DataBackupSection
-            onRestored={() => setDataVersion((version) => version + 1)}
-          />
+          <DataBackupSection />
         </BackupCard>
 
         {error && <Alert severity="error">{error.message}</Alert>}

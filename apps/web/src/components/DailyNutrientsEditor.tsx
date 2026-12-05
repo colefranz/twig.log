@@ -23,7 +23,6 @@ import {
 } from '@mui/icons-material';
 import {
   Box,
-  Chip,
   IconButton,
   InputBase,
   Stack,
@@ -36,16 +35,6 @@ import { alpha } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
 
-const PREVIEW_INTAKE: NutrientValues = {
-  calories: 1480,
-  protein: 92,
-  carbs: 165,
-  fat: 54,
-  fibre: 21,
-  salt: 4,
-  sugar: 38,
-};
-
 const MODES = [
   { value: 'target', label: 'Target', Icon: AdjustIcon },
   { value: 'track', label: 'Track', Icon: VisibilityIcon },
@@ -57,14 +46,10 @@ const MODES = [
 }[];
 
 interface DailyNutrientsHeaderProps {
-  badge?: boolean;
   action?: ReactNode;
 }
 
-export function DailyNutrientsHeader({
-  badge = false,
-  action,
-}: DailyNutrientsHeaderProps) {
+export function DailyNutrientsHeader({ action }: DailyNutrientsHeaderProps) {
   return (
     <Stack
       direction="row"
@@ -73,22 +58,7 @@ export function DailyNutrientsHeader({
       <Typography variant="subtitle2" color="text.secondary">
         Daily Nutrients
       </Typography>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        {badge && (
-          <Chip
-            label="Live preview"
-            size="small"
-            variant="outlined"
-            sx={{
-              height: 22,
-              fontSize: 11,
-              color: 'text.secondary',
-              borderColor: 'divider',
-            }}
-          />
-        )}
-        {action}
-      </Stack>
+      {action}
     </Stack>
   );
 }
@@ -96,7 +66,7 @@ export function DailyNutrientsHeader({
 interface DailyNutrientsEditorProps {
   targets: NutrientTargets;
   states: NutrientStates;
-  values?: NutrientValues;
+  values: NutrientValues;
   plannedValues?: NutrientValues;
   onTargetChange: (key: NutrientKey, value: number) => void;
   onStateChange: (key: NutrientKey, state: NutrientState) => void;
@@ -105,7 +75,7 @@ interface DailyNutrientsEditorProps {
 export function DailyNutrientsEditor({
   targets,
   states,
-  values = PREVIEW_INTAKE,
+  values,
   plannedValues,
   onTargetChange,
   onStateChange,

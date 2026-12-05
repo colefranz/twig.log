@@ -10,7 +10,7 @@ import {
   type NutrientValues,
   type PersonSummary,
 } from '@branz/contracts';
-import { Sort as SortIcon } from '@mui/icons-material';
+import { Tune as TuneIcon } from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -144,7 +144,7 @@ export function NutrientSummaryCard({
                   aria-pressed={isEditing}
                   onClick={isEditing ? cancelEditing : startEditing}
                 >
-                  <SortIcon fontSize="small" />
+                  <TuneIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             }
@@ -154,7 +154,7 @@ export function NutrientSummaryCard({
             <>
               <NutritionPrompt
                 prompt={suggestions.profileText}
-                placeholder="Tell me about yourself (age, weight, activity level, goals)..."
+                placeholder="Describe yourself (age, weight, gender, goals)... e.g., 37 year old, 170 pound male, moderately active, want to lose/gain weight..."
                 submitLabel="Suggest Targets"
                 isSubmitting={suggestions.isPending}
                 submitDisabled={suggestions.submitDisabled}
