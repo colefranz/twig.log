@@ -1,21 +1,17 @@
 import { z } from 'zod';
+import { macroShape, macroTargetShape } from './macros.js';
+
+export * from './macros.js';
 
 export const dateParamSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD');
 
-export const macroTotalsSchema = z.object({
-  calories: z.number().int().default(0),
-  protein: z.number().int().default(0),
-  carbs: z.number().int().default(0),
-});
-export type MacroTotals = z.infer<typeof macroTotalsSchema>;
+export const macroTotalsSchema = z.object(macroShape({ defaultZero: true }));
 
 export const macroEntrySchema = z.object({
   name: z.string().trim().min(1).max(200),
-  calories: z.number().int().min(0).max(6000).default(0),
-  protein: z.number().int().min(0).max(500).default(0),
-  carbs: z.number().int().min(0).max(800).default(0),
+  ...macroShape({ bounds: 'entry', defaultZero: true }),
 });
 export type MacroEntryInput = z.infer<typeof macroEntrySchema>;
 
@@ -28,9 +24,7 @@ export const logEntrySchema = z.object({
   loggedDate: dateParamSchema,
   loggedAt: z.iso.datetime(),
   name: z.string(),
-  calories: z.number().int().default(0),
-  protein: z.number().int().default(0),
-  carbs: z.number().int().default(0),
+  ...macroShape({ defaultZero: true }),
   status: logEntryStatusSchema.default('eaten'),
   createdAt: z.string(),
 });
@@ -88,9 +82,7 @@ export type SuggestMealsInput = z.infer<typeof suggestMealsSchema>;
 export const mealSuggestionSchema = z.object({
   name: z.string(),
   description: z.string(),
-  calories: z.number().int(),
-  protein: z.number().int(),
-  carbs: z.number().int(),
+  ...macroShape(),
 });
 export type MealSuggestion = z.infer<typeof mealSuggestionSchema>;
 
@@ -107,17 +99,13 @@ export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 export const personSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  targetCalories: z.number().int().default(0),
-  targetProtein: z.number().int().default(0),
-  targetCarbs: z.number().int().default(0),
+  ...macroTargetShape({ defaultZero: true }),
   macroProfile: z.string().nullable(),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
 
 export const updateTargetsSchema = z.object({
-  targetCalories: z.number().int().min(800).max(6000),
-  targetProtein: z.number().int().min(20).max(500),
-  targetCarbs: z.number().int().min(0).max(800),
+  ...macroTargetShape({ bounded: true }),
   macroProfile: z.string().trim().max(2000).nullable().optional(),
 });
 export type UpdateTargetsInput = z.infer<typeof updateTargetsSchema>;
@@ -128,9 +116,7 @@ export const recommendTargetsSchema = z.object({
 export type RecommendTargetsInput = z.infer<typeof recommendTargetsSchema>;
 
 export const recommendedTargetsResponseSchema = z.object({
-  targetCalories: z.number().int(),
-  targetProtein: z.number().int(),
-  targetCarbs: z.number().int(),
+  ...macroTargetShape(),
   rationale: z.string(),
 });
 export type RecommendedTargetsResponse = z.infer<
@@ -155,9 +141,7 @@ export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
   name: z.string(),
-  calories: z.number().int().default(0),
-  protein: z.number().int().default(0),
-  carbs: z.number().int().default(0),
+  ...macroShape({ defaultZero: true }),
   isFavorite: z.boolean(),
   logCount: z.number().int(),
   lastLoggedAt: z.string(),

@@ -1,10 +1,9 @@
+import { MACRO_KEYS } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import { theme } from './theme';
 
-const macroKeys = ['calories', 'protein', 'carbs'] as const;
-
 describe('macro palette', () => {
-  it.each(macroKeys)('%s is a complete palette color', (key) => {
+  it.each([...MACRO_KEYS])('%s is a complete palette color', (key) => {
     const color = theme.palette[key];
 
     expect(color.main).toMatch(/^#[0-9a-f]{6}$/i);
@@ -14,8 +13,8 @@ describe('macro palette', () => {
   });
 
   it('gives each macro a distinct main color', () => {
-    const mains = macroKeys.map((key) => theme.palette[key].main);
+    const mains = MACRO_KEYS.map((key) => theme.palette[key].main);
 
-    expect(new Set(mains).size).toBe(macroKeys.length);
+    expect(new Set(mains).size).toBe(MACRO_KEYS.length);
   });
 });

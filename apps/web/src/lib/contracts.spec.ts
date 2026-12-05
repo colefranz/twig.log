@@ -1,8 +1,15 @@
 import {
+  MACRO_DEFINITIONS,
+  MACRO_KEYS,
+  catalogItemSchema,
+  emptyMacroTotals,
   logEntrySchema,
   macroEntrySchema,
+  macroTotalsEqual,
   macroTotalsSchema,
+  mealSuggestionSchema,
   personSchema,
+  pickMacros,
   storageSnapshotSchema,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
@@ -130,5 +137,53 @@ describe('macro contracts', () => {
 
     expect(parsed.logEntries[0]?.calories).toBe(0);
     expect(parsed.catalogItems[0]?.carbs).toBe(0);
+  });
+});
+
+describe('macro registry', () => {
+  it('derives every macro schema from the registry', () => {
+    expect(Object.keys(macroTotalsSchema.shape)).toEqual([...MACRO_KEYS]);
+    expect(Object.keys(macroEntrySchema.shape)).toEqual([
+      'name',
+      ...MACRO_KEYS,
+    ]);
+    expect(Object.keys(logEntrySchema.shape)).toEqual(
+      expect.arrayContaining([...MACRO_KEYS]),
+    );
+    expect(Object.keys(catalogItemSchema.shape)).toEqual(
+      expect.arrayContaining([...MACRO_KEYS]),
+    );
+    expect(Object.keys(mealSuggestionSchema.shape)).toEqual(
+      expect.arrayContaining([...MACRO_KEYS]),
+    );
+    expect(Object.keys(personSchema.shape)).toEqual(
+      expect.arrayContaining(
+        MACRO_KEYS.map((key) => MACRO_DEFINITIONS[key].targetKey),
+      ),
+    );
+  });
+
+  it('describes every macro with a label, units, and bounds', () => {
+    for (const key of MACRO_KEYS) {
+      const definition = MACRO_DEFINITIONS[key];
+
+      expect(definition.label).not.toBe('');
+      expect(definition.unit).not.toBe('');
+      expect(definition.compactUnit).not.toBe('');
+      expect(definition.entry.min).toBeLessThanOrEqual(definition.entry.max);
+      expect(definition.target.min).toBeLessThanOrEqual(definition.target.max);
+    }
+  });
+
+  it('creates empty totals and compares them', () => {
+    const empty = emptyMacroTotals();
+
+    expect(macroTotalsSchema.parse(empty)).toEqual(empty);
+    expect(pickMacros({ ...empty, protein: 25 })).toEqual({
+      ...empty,
+      protein: 25,
+    });
+    expect(macroTotalsEqual(empty, emptyMacroTotals())).toBe(true);
+    expect(macroTotalsEqual(empty, { ...empty, carbs: 1 })).toBe(false);
   });
 });
