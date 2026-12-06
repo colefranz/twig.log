@@ -11,7 +11,7 @@ import {
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
-import { NutrientSummaryCard } from '@/components/NutrientSummaryCard';
+import { NutrientCard } from '@/components/NutrientCard';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
@@ -301,7 +301,7 @@ export default function TrackerPage() {
             </Stack>
           ) : mealsQuery.data ? (
             <>
-              <NutrientSummaryCard
+              <NutrientCard
                 person={person}
                 totals={mealsQuery.data.totals}
                 plannedTotals={mealsQuery.data.plannedTotals}
