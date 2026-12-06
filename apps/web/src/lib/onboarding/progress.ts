@@ -14,6 +14,18 @@ function completionKey(personId: string): string {
   return `${COMPLETION_PREFIX}${personId}`;
 }
 
+export function resolveStepIndex(
+  steps: readonly { readonly id: string }[],
+  stepId: string | null,
+): number {
+  if (!stepId) {
+    return 0;
+  }
+
+  const index = steps.findIndex((step) => step.id === stepId);
+  return index >= 0 ? index : 0;
+}
+
 export function readOnboardingSession(): OnboardingSession | null {
   if (typeof window === 'undefined') {
     return null;

@@ -12,7 +12,10 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { writeOnboardingSession } from '@/lib/onboarding/progress';
+import {
+  resolveStepIndex,
+  writeOnboardingSession,
+} from '@/lib/onboarding/progress';
 import { useIsStandalone } from '@/lib/pwa/standalone';
 import { OnboardingNavigationProvider } from './navigation';
 import {
@@ -49,10 +52,9 @@ export function OnboardingFlow({
     () => stepRegistry.filter((step) => step.isApplicable(stepContext)),
     [stepContext, stepRegistry],
   );
-  const [stepIndex, setStepIndex] = useState(() => {
-    const storedIndex = steps.findIndex((step) => step.id === initialStepId);
-    return storedIndex >= 0 ? storedIndex : 0;
-  });
+  const [stepIndex, setStepIndex] = useState(() =>
+    resolveStepIndex(steps, initialStepId),
+  );
   const finished = useRef(false);
 
   const exit = useCallback(() => {
