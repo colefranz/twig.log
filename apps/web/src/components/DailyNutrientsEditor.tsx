@@ -27,7 +27,6 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
 
@@ -194,14 +193,7 @@ function NutrientRow({
   const color = nutrientKey as ThemeColor;
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        opacity: isHidden ? 0.45 : 1,
-      }}
-    >
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <Stack
         sx={{
           alignItems: 'center',
@@ -209,7 +201,7 @@ function NutrientRow({
           width: DENSITY.control,
           py: 0.125,
           borderRadius: 999,
-          backgroundColor: (theme) => alpha(theme.palette.common.white, 0.05),
+          backgroundColor: 'action.hover',
         }}
       >
         <MoveButton
@@ -239,6 +231,7 @@ function NutrientRow({
               flex: 1,
               minWidth: 0,
               fontWeight: 600,
+              color: isHidden ? 'text.disabled' : 'text.primary',
               textDecoration: isHidden ? 'line-through' : 'none',
             }}
           >
@@ -269,10 +262,7 @@ function NutrientRow({
               </Typography>
             )}
             {mode === 'hide' && (
-              <Typography
-                variant="caption"
-                sx={{ color: 'text.disabled', fontStyle: 'italic' }}
-              >
+              <Typography variant="caption" sx={{ color: 'text.disabled' }}>
                 Hidden
               </Typography>
             )}
