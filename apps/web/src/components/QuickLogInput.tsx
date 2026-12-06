@@ -22,6 +22,7 @@ import {
 import { alpha } from '@mui/material/styles';
 import {
   forwardRef,
+  useCallback,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -35,12 +36,15 @@ import type { CatalogItem, ImageAttachment } from '@branz/contracts';
 import { createEditor, type Descendant } from 'slate';
 import { withHistory } from 'slate-history';
 import {
+  DefaultPlaceholder,
   Editable,
   ReactEditor,
   Slate,
   withReact,
   type RenderElementProps,
+  type RenderPlaceholderProps,
 } from 'slate-react';
+import { AiIcon } from '@/components/AiIcon';
 import { CatalogItemToken } from '@/components/CatalogItemToken';
 import { CatalogSuggestionList } from '@/components/CatalogSuggestionList';
 import { QuickAddChips } from '@/components/QuickAddChips';
@@ -149,6 +153,20 @@ export const QuickLogInput = forwardRef<
 ) {
   const platform = usePlatform();
   const aiEnabled = aiDisabledReason === null;
+  const renderPlaceholder = useCallback(
+    ({ attributes, children }: RenderPlaceholderProps) => (
+      <DefaultPlaceholder attributes={attributes}>
+        {aiEnabled && (
+          <>
+            <AiIcon fontSize="inherit" titleAccess="" />
+            &nbsp;
+          </>
+        )}
+        {children}
+      </DefaultPlaceholder>
+    ),
+    [aiEnabled],
+  );
   const editor = useMemo(() => {
     const next = withHistory(withReact(createEditor()));
     const { isInline, isVoid } = next;
@@ -219,13 +237,12 @@ export const QuickLogInput = forwardRef<
   const inputHelp = isPlanning
     ? 'Plan a meal for later or attach a photo.'
     : 'Enter what you ate or attach a photo.';
-  const lookaheadHelp = 'Type @ to match previous entries.';
   const placeholder =
     aiDisabledReason === 'offline'
       ? 'AI logging is paused while offline. Logging old entries still works.'
       : aiDisabledReason === 'missing-key'
         ? 'Add a Gemini API key in Account to log with text and photos.'
-        : [inputHelp, lookaheadHelp].join(' ');
+        : inputHelp;
 
   const addFiles = async (files: FileList | null) => {
     if (!files || !aiEnabled) return;
@@ -423,6 +440,7 @@ export const QuickLogInput = forwardRef<
                   }
                   placeholder={placeholder}
                   renderElement={renderElement}
+                  renderPlaceholder={renderPlaceholder}
                   onFocus={() => {
                     setIsFocused(true);
                     setDismissed(false);
@@ -569,13 +587,13 @@ export const QuickLogInput = forwardRef<
         >
           <MenuItem onClick={chooseCamera}>
             <ListItemIcon>
-              <AddAPhotoIcon fontSize="small" />
+              <AddAPhotoIcon />
             </ListItemIcon>
             Take photo
           </MenuItem>
           <MenuItem onClick={chooseGallery}>
             <ListItemIcon>
-              <PhotoLibraryIcon fontSize="small" />
+              <PhotoLibraryIcon />
             </ListItemIcon>
             Choose from gallery
           </MenuItem>
