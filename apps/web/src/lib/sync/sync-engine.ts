@@ -1,3 +1,4 @@
+import type { StorageSnapshot } from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
 import { DriveAuthError, type DriveTokenSource } from './drive-auth';
 import {
@@ -48,6 +49,7 @@ export class SyncEngine {
   private settings: DriveSyncSettings;
   private state: SyncState;
   private syncing = false;
+  private applyingRemote = false;
   private dirtyGeneration = 0;
 
   constructor(options: SyncEngineOptions) {
@@ -82,7 +84,7 @@ export class SyncEngine {
   getServerState = (): SyncState => DISCONNECTED_STATE;
 
   markDirty(): void {
-    if (!this.settings.enabled) {
+    if (this.applyingRemote || !this.settings.enabled) {
       return;
     }
 
@@ -216,7 +218,7 @@ export class SyncEngine {
       : await this.remote.upload(merged, this.settings.fileId);
 
     const current = await this.storage.exportSnapshot();
-    await this.storage.importSnapshot(
+    await this.importRemote(
       generation === this.dirtyGeneration
         ? merged
         : mergeSnapshots(current, merged),
@@ -237,6 +239,15 @@ export class SyncEngine {
       lastSyncedAt: modifiedTime,
     });
     this.onRemoteApplied?.();
+  }
+
+  private async importRemote(snapshot: StorageSnapshot): Promise<void> {
+    this.applyingRemote = true;
+    try {
+      await this.storage.importSnapshot(snapshot);
+    } finally {
+      this.applyingRemote = false;
+    }
   }
 
   private isRemoteNewerThanLastSync(file: RemoteSnapshotFile): boolean {

@@ -227,6 +227,40 @@ describe('SyncEngine', () => {
     });
   });
 
+  it('marks local writes dirty but not applied remote snapshots', async () => {
+    const remote = new MemoryDrive();
+    remote.file = {
+      id: 'drive-file',
+      modifiedTime: '2026-11-29T12:00:00.000Z',
+      snapshot: remoteSnapshot('Remote'),
+    };
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: 'drive-file',
+      lastSyncedAt: '2026-11-29T10:00:00.000Z',
+      pendingChanges: false,
+    });
+    let notifyWrite: () => void = () => undefined;
+    const storage = createIndexedDbStorageAdapter({
+      databaseName: `branz-sync-test-${crypto.randomUUID()}`,
+      onWrite: () => notifyWrite(),
+    });
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+    });
+    notifyWrite = () => engine.markDirty();
+
+    await engine.syncNow();
+    expect(engine.getState().hasLocalChanges).toBe(false);
+
+    await storage.createPerson({ name: 'Local' });
+    expect(engine.getState().hasLocalChanges).toBe(true);
+  });
+
   it('repairs a cloud copy that lists the same person twice', async () => {
     const storage = createStorage();
     const keptId = '0e81c634-1876-4d19-8c3f-ff8bf68b7af2';

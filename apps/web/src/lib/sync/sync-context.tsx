@@ -15,7 +15,6 @@ import {
   type DriveSyncBackendName,
 } from './drive-backend';
 import { SyncEngine, type SyncState } from './sync-engine';
-import { TrackedStorageAdapter } from './tracked-storage-adapter';
 
 export interface DriveSyncApi extends SyncState {
   configured: boolean;
@@ -30,8 +29,12 @@ const SyncContext = createContext<DriveSyncApi | null>(null);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => {
-    const storage = createIndexedDbStorageAdapter();
     const backend = createDriveSyncBackend();
+    let notifyWrite: () => void = () => undefined;
+    const storage = createIndexedDbStorageAdapter({
+      onWrite: () => notifyWrite(),
+    });
+
     const engine = new SyncEngine({
       storage,
       remote: backend.remote,
@@ -40,12 +43,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries();
       },
     });
+    notifyWrite = () => engine.markDirty();
 
-    return {
-      backend,
-      engine,
-      storage: new TrackedStorageAdapter(storage, () => engine.markDirty()),
-    };
+    return { backend, engine, storage };
   });
 
   const state = useSyncExternalStore(

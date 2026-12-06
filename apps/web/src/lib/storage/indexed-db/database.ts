@@ -17,6 +17,7 @@ export interface IndexedDbDatabaseOptions {
   databaseName?: string;
   now?: () => Date;
   createId?: () => string;
+  onWrite?: () => void;
 }
 
 function openDatabase(databaseName: string): Promise<IDBDatabase> {
@@ -94,6 +95,7 @@ export class IndexedDbDatabase {
   private readonly databaseName: string;
   private readonly clock: () => Date;
   private readonly idFactory: () => string;
+  private readonly onWrite?: () => void;
   private databasePromise: Promise<IDBDatabase> | null = null;
   private lastTimestamp = 0;
 
@@ -101,6 +103,7 @@ export class IndexedDbDatabase {
     this.databaseName = options.databaseName ?? DEFAULT_DATABASE_NAME;
     this.clock = options.now ?? (() => new Date());
     this.idFactory = options.createId ?? createUuid;
+    this.onWrite = options.onWrite;
   }
 
   read<T>(
@@ -110,11 +113,13 @@ export class IndexedDbDatabase {
     return this.run(stores, 'readonly', work);
   }
 
-  write<T>(
+  async write<T>(
     stores: readonly string[],
     work: (transaction: IDBTransaction) => Promise<T>,
   ): Promise<T> {
-    return this.run(stores, 'readwrite', work);
+    const result = await this.run(stores, 'readwrite', work);
+    this.onWrite?.();
+    return result;
   }
 
   now(): Date {
