@@ -13,13 +13,13 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 1 of 3')).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+    await expect(page.getByText('Step 2 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
@@ -28,9 +28,22 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect(page.getByText('Step 3 of 4')).toBeVisible();
     await page.getByLabel('Name').fill('New User');
     await page.getByRole('button', { name: 'Create profile' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 4 of 4')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Continue', exact: true }),
+    ).toBeDisabled();
+
+    await page
+      .getByRole('textbox', { name: 'API key' })
+      .fill('test-gemini-key');
+    await page.getByRole('button', { name: 'Save and continue' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Today', level: 1 }),
@@ -54,7 +67,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect(page.getByText('Step 3 of 4')).toBeVisible();
 
     await page.reload();
 
@@ -64,7 +77,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect(page.getByText('Step 3 of 4')).toBeVisible();
   });
 
   test('replays the welcome step from Account', async ({ page }) => {

@@ -11,6 +11,7 @@ interface OnboardingActionsProps {
   readonly primaryVariant?: 'contained' | 'outlined' | 'text';
   readonly primaryDisabled?: boolean;
   readonly primaryPending?: boolean;
+  readonly hideBack?: boolean;
 }
 
 export function OnboardingActions({
@@ -20,6 +21,7 @@ export function OnboardingActions({
   primaryVariant = 'contained',
   primaryDisabled = false,
   primaryPending = false,
+  hideBack = false,
 }: OnboardingActionsProps) {
   const { stepIndex, back } = useOnboardingNavigation();
 
@@ -34,7 +36,7 @@ export function OnboardingActions({
         mt: 'auto',
       }}
     >
-      {stepIndex > 0 ? (
+      {stepIndex > 0 && !hideBack ? (
         <Button
           type="button"
           startIcon={<ArrowBackIcon />}
