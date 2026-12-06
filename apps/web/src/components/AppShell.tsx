@@ -56,7 +56,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const user = useActiveUser();
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
 
-  if (normalizePathname(pathname) === '/sign-in') {
+  const normalizedPathname = normalizePathname(pathname);
+
+  if (
+    normalizedPathname === '/sign-in' ||
+    normalizedPathname.startsWith('/onboarding')
+  ) {
     return children;
   }
 

@@ -23,7 +23,7 @@ interface SeedOptions {
 
 export async function seed(page: Page, options: SeedOptions = {}) {
   await page.goto('/sign-in');
-  await page.getByLabel('Register new user').waitFor();
+  await page.getByLabel('Create a new profile').waitFor();
 
   await page.evaluate(
     async ({ user, targets, options }) => {
