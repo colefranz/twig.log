@@ -24,15 +24,13 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
 import {
   DailyNutrientsEditor,
   DailyNutrientsHeader,
 } from '@/components/DailyNutrientsEditor';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
 import { NutritionPrompt } from '@/components/NutritionPrompt';
-import { useNutrientSettings } from '@/hooks/useNutrientSettings';
-import { useTargetSuggestions } from '@/hooks/useTargetSuggestions';
+import { useNutrientSettingsSession } from '@/hooks/useNutrientSettingsSession';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 import {
   nutrientPresentation,
@@ -92,51 +90,8 @@ export function NutrientSummaryCard({
   states,
 }: NutrientSummaryCardProps) {
   const { reason: aiDisabledReason } = useAiAvailability();
-  const settings = useNutrientSettings(person);
-  const suggestions = useTargetSuggestions({
-    person,
-    states: settings.states,
-    applyTargets: settings.applyRecommendedTargets,
-  });
-  const [isEditing, setIsEditing] = useState(false);
-  const [formVersion, setFormVersion] = useState(0);
-
-  const isDirty =
-    settings.isDirty ||
-    suggestions.normalizedProfile !== (person.nutritionProfile ?? null);
-
-  const startEditing = () => {
-    settings.reset();
-    suggestions.reset();
-    setIsEditing(true);
-  };
-
-  const cancelEditing = () => {
-    settings.reset();
-    suggestions.reset();
-    setIsEditing(false);
-  };
-
-  const resetEditing = () => {
-    settings.reset();
-    suggestions.reset();
-    setFormVersion((version) => version + 1);
-  };
-
-  const save = () => {
-    settings.save(suggestions.normalizedProfile, () => setIsEditing(false));
-  };
-
-  const finishEditing = () => {
-    if (!isDirty) {
-      setIsEditing(false);
-      return;
-    }
-
-    save();
-  };
-
-  const errorMessage = suggestions.error ?? settings.saveError;
+  const session = useNutrientSettingsSession(person);
+  const { draft, suggestion, status } = session;
 
   return (
     <Card variant="outlined">
@@ -145,14 +100,14 @@ export function NutrientSummaryCard({
           <DailyNutrientsHeader
             action={
               <Stack direction="row" spacing={0.5}>
-                {isEditing && (
+                {status.isEditing && (
                   <Tooltip title="Reset changes">
                     <span>
                       <IconButton
                         size="small"
                         aria-label="Reset nutrient changes"
-                        disabled={!isDirty || settings.isSaving}
-                        onClick={resetEditing}
+                        disabled={!status.isDirty || status.isSaving}
+                        onClick={session.reset}
                       >
                         <RestartAltIcon fontSize="small" />
                       </IconButton>
@@ -161,7 +116,7 @@ export function NutrientSummaryCard({
                 )}
                 <Tooltip
                   title={
-                    isEditing
+                    status.isEditing
                       ? 'Save and stop editing'
                       : 'Edit nutrient targets'
                   }
@@ -170,13 +125,13 @@ export function NutrientSummaryCard({
                     edge="end"
                     size="small"
                     aria-label={
-                      isEditing
+                      status.isEditing
                         ? 'Save and stop editing'
                         : 'Edit nutrient targets'
                     }
-                    aria-pressed={isEditing}
-                    disabled={settings.isSaving}
-                    onClick={isEditing ? finishEditing : startEditing}
+                    aria-pressed={status.isEditing}
+                    disabled={status.isSaving}
+                    onClick={status.isEditing ? session.finish : session.begin}
                   >
                     <TuneIcon fontSize="small" />
                   </IconButton>
@@ -185,32 +140,32 @@ export function NutrientSummaryCard({
             }
           />
 
-          {isEditing ? (
+          {status.isEditing ? (
             <>
               <NutritionPrompt
-                prompt={suggestions.profileText}
+                prompt={suggestion.profileText}
                 placeholder="Describe yourself (age, weight, gender, goals)... e.g., 37 year old, 170 pound male, moderately active, want to lose/gain weight..."
                 submitLabel="Suggest Targets"
-                isSubmitting={suggestions.isPending}
-                submitDisabled={suggestions.submitDisabled}
+                isSubmitting={suggestion.isPending}
+                submitDisabled={suggestion.submitDisabled}
                 aiDisabledReason={aiDisabledReason}
-                rationale={suggestions.rationale}
-                onChange={suggestions.setProfileText}
-                onSubmit={suggestions.submit}
+                rationale={suggestion.rationale}
+                onChange={suggestion.setProfileText}
+                onSubmit={suggestion.submit}
               />
 
               <DailyNutrientsEditor
-                key={formVersion}
-                targets={settings.targets}
-                states={settings.states}
-                order={settings.order}
+                key={draft.formVersion}
+                targets={draft.targets}
+                states={draft.states}
+                order={draft.order}
                 values={totals}
                 plannedValues={plannedTotals}
-                onTargetChange={settings.setTarget}
-                onMove={settings.moveNutrient}
+                onTargetChange={draft.setTarget}
+                onMove={draft.moveNutrient}
               />
 
-              {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+              {status.error && <Alert severity="error">{status.error}</Alert>}
 
               <Stack
                 direction="row"
@@ -219,18 +174,18 @@ export function NutrientSummaryCard({
               >
                 <Button
                   size="small"
-                  onClick={cancelEditing}
-                  disabled={settings.isSaving}
+                  onClick={session.cancel}
+                  disabled={status.isSaving}
                 >
                   Cancel
                 </Button>
                 <Button
                   size="small"
                   variant="contained"
-                  onClick={save}
-                  disabled={!isDirty || settings.isSaving}
+                  onClick={session.save}
+                  disabled={!status.isDirty || status.isSaving}
                 >
-                  {settings.isSaving ? 'Saving...' : 'Save'}
+                  {status.isSaving ? 'Saving...' : 'Save'}
                 </Button>
               </Stack>
             </>
