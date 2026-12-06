@@ -4,6 +4,7 @@ import type { PersonSummary } from '@branz/contracts';
 import type { ComponentType } from 'react';
 import { GeminiKeyStep } from './GeminiKeyStep';
 import { InstallStep } from './InstallStep';
+import { NutrientTargetsStep } from './NutrientTargetsStep';
 import { ProfileStep } from './ProfileStep';
 import { WelcomeStep } from './WelcomeStep';
 
@@ -52,9 +53,17 @@ export const GEMINI_KEY_STEP: OnboardingStep = {
   Component: GeminiKeyStep,
 };
 
+export const TARGETS_STEP: OnboardingStep = {
+  id: 'targets',
+  title: 'Targets',
+  isApplicable: () => true,
+  Component: NutrientTargetsStep,
+};
+
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   INSTALL_STEP,
   WELCOME_STEP,
   PROFILE_STEP,
   GEMINI_KEY_STEP,
+  TARGETS_STEP,
 ];

@@ -47,7 +47,7 @@ export interface NutrientSettingsSession {
   cancel(): void;
   finish(): void;
   reset(): void;
-  save(): void;
+  save(): Promise<boolean>;
 }
 
 export function useNutrientSettingsSession(
@@ -108,13 +108,18 @@ export function useNutrientSettingsSession(
   const setProfileText = (text: string) =>
     dispatch({ type: 'setProfileText', text });
 
-  const save = () => {
-    saveMutation.mutate({
-      ...toTargetFields(state.draft.targets),
-      nutrientStates: state.draft.states,
-      nutrientOrder: [...state.draft.order],
-      nutritionProfile: state.draft.profileText.trim() || null,
-    });
+  const save = async (): Promise<boolean> => {
+    try {
+      await saveMutation.mutateAsync({
+        ...toTargetFields(state.draft.targets),
+        nutrientStates: state.draft.states,
+        nutrientOrder: [...state.draft.order],
+        nutritionProfile: state.draft.profileText.trim() || null,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const submitProfile = () => {
@@ -129,7 +134,7 @@ export function useNutrientSettingsSession(
 
   const finish = () => {
     if (isDirty) {
-      save();
+      void save();
       return;
     }
 
