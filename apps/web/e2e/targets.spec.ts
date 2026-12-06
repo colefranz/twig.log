@@ -92,3 +92,49 @@ test('reorders nutrient rows from the today card', async ({ page }) => {
   await page.reload();
   await expectOrder();
 });
+
+test('saves when leaving edit mode with the tune button', async ({ page }) => {
+  await seed(page, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+
+  await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
+  await page
+    .getByRole('textbox', { name: 'Calories target', exact: true })
+    .fill('2000');
+  await page.getByRole('button', { name: 'Save and stop editing' }).click();
+
+  const progress = page.getByRole('progressbar', {
+    name: nutrientProgress('Calories', 300, 2000, 'kcal'),
+  });
+  await expect(progress).toBeVisible();
+
+  await page.reload();
+  await expect(progress).toBeVisible();
+});
+
+test('resets draft changes without leaving edit mode', async ({ page }) => {
+  await seed(page, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+
+  await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
+  const target = page.getByRole('textbox', {
+    name: 'Calories target',
+    exact: true,
+  });
+  await target.fill('2000');
+  await page.getByRole('button', { name: 'Reset nutrient changes' }).click();
+
+  await expect(target).toHaveValue('2200');
+  await expect(
+    page.getByRole('button', { name: 'Save', exact: true }),
+  ).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Save and stop editing' }).click();
+  await expect(
+    page.getByRole('progressbar', {
+      name: nutrientProgress('Calories', 300, 2200, 'kcal'),
+    }),
+  ).toBeVisible();
+});

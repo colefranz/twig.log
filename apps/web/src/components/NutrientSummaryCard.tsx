@@ -10,7 +10,10 @@ import {
   type NutrientValues,
   type PersonSummary,
 } from '@branz/contracts';
-import { Tune as TuneIcon } from '@mui/icons-material';
+import {
+  RestartAlt as RestartAltIcon,
+  Tune as TuneIcon,
+} from '@mui/icons-material';
 import {
   Alert,
   Box,
@@ -105,6 +108,7 @@ export function NutrientSummaryCard({
     applyTargets: settings.applyRecommendedTargets,
   });
   const [isEditing, setIsEditing] = useState(false);
+  const [formVersion, setFormVersion] = useState(0);
 
   const isDirty =
     settings.isDirty ||
@@ -122,8 +126,23 @@ export function NutrientSummaryCard({
     setIsEditing(false);
   };
 
+  const resetEditing = () => {
+    settings.reset();
+    suggestions.reset();
+    setFormVersion((version) => version + 1);
+  };
+
   const save = () => {
     settings.save(suggestions.normalizedProfile, () => setIsEditing(false));
+  };
+
+  const finishEditing = () => {
+    if (!isDirty) {
+      setIsEditing(false);
+      return;
+    }
+
+    save();
   };
 
   const errorMessage = suggestions.error ?? settings.saveError;
@@ -134,19 +153,44 @@ export function NutrientSummaryCard({
         <Stack spacing={2}>
           <DailyNutrientsHeader
             action={
-              <Tooltip
-                title={isEditing ? 'Cancel editing' : 'Edit nutrient targets'}
-              >
-                <IconButton
-                  edge="end"
-                  size="small"
-                  aria-label="Edit nutrient targets"
-                  aria-pressed={isEditing}
-                  onClick={isEditing ? cancelEditing : startEditing}
+              <Stack direction="row" spacing={0.5}>
+                {isEditing && (
+                  <Tooltip title="Reset changes">
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label="Reset nutrient changes"
+                        disabled={!isDirty || settings.isSaving}
+                        onClick={resetEditing}
+                      >
+                        <RestartAltIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                )}
+                <Tooltip
+                  title={
+                    isEditing
+                      ? 'Save and stop editing'
+                      : 'Edit nutrient targets'
+                  }
                 >
-                  <TuneIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
+                  <IconButton
+                    edge="end"
+                    size="small"
+                    aria-label={
+                      isEditing
+                        ? 'Save and stop editing'
+                        : 'Edit nutrient targets'
+                    }
+                    aria-pressed={isEditing}
+                    disabled={settings.isSaving}
+                    onClick={isEditing ? finishEditing : startEditing}
+                  >
+                    <TuneIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </Stack>
             }
           />
 
@@ -165,6 +209,7 @@ export function NutrientSummaryCard({
               />
 
               <DailyNutrientsEditor
+                key={formVersion}
                 targets={settings.targets}
                 states={settings.states}
                 order={settings.order}
@@ -181,10 +226,15 @@ export function NutrientSummaryCard({
                 spacing={1}
                 sx={{ justifyContent: 'flex-end' }}
               >
-                <Button onClick={cancelEditing} disabled={settings.isSaving}>
+                <Button
+                  size="small"
+                  onClick={cancelEditing}
+                  disabled={settings.isSaving}
+                >
                   Cancel
                 </Button>
                 <Button
+                  size="small"
                   variant="contained"
                   onClick={save}
                   disabled={!isDirty || settings.isSaving}

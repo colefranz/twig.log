@@ -27,8 +27,17 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import type { ReactNode } from 'react';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
+
+const DENSITY = {
+  control: 24,
+  pillButton: 20,
+  pillIcon: 18,
+  railButton: 18,
+  railIcon: 14,
+};
 
 const SECTIONS = [
   {
@@ -187,92 +196,100 @@ function NutrientRow({
   return (
     <Box
       sx={{
-        display: 'grid',
-        gridTemplateColumns: '22px minmax(0, 1fr)',
+        display: 'flex',
         alignItems: 'center',
-        columnGap: 0.5,
-        rowGap: mode === 'target' ? 1 : 0.25,
+        gap: 1,
         opacity: isHidden ? 0.45 : 1,
       }}
     >
-      <MoveButton
-        label={`Move ${definition.label} up`}
-        disabled={!canMoveUp}
-        onClick={onMoveUp}
-        direction="up"
-      />
-
       <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: 'center', minWidth: 0 }}
+        sx={{
+          alignItems: 'center',
+          flexShrink: 0,
+          width: DENSITY.control,
+          py: 0.125,
+          borderRadius: 999,
+          backgroundColor: (theme) => alpha(theme.palette.common.white, 0.05),
+        }}
       >
-        <Typography
-          variant="body2"
-          noWrap
-          sx={{
-            flex: 1,
-            minWidth: 0,
-            fontWeight: 600,
-            textDecoration: isHidden ? 'line-through' : 'none',
-          }}
-        >
-          {`${definition.label} (${definition.unit})`}
-        </Typography>
-
-        <Box
-          sx={{
-            display: 'flex',
-            flexShrink: 0,
-            justifyContent: 'flex-end',
-            minWidth: 84,
-          }}
-        >
-          {mode === 'target' && (
-            <TargetPill
-              color={color}
-              label={definition.label}
-              step={definition.targetStep}
-              target={target}
-              max={definition.target.max}
-              onChange={onTargetChange}
-            />
-          )}
-          {mode === 'track' && (
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {value}
-            </Typography>
-          )}
-          {mode === 'hide' && (
-            <Typography
-              variant="caption"
-              sx={{ color: 'text.disabled', fontStyle: 'italic' }}
-            >
-              Hidden
-            </Typography>
-          )}
-        </Box>
+        <MoveButton
+          label={`Move ${definition.label} up`}
+          disabled={!canMoveUp}
+          onClick={onMoveUp}
+          direction="up"
+        />
+        <MoveButton
+          label={`Move ${definition.label} down`}
+          disabled={!canMoveDown}
+          onClick={onMoveDown}
+          direction="down"
+        />
       </Stack>
 
-      <MoveButton
-        label={`Move ${definition.label} down`}
-        disabled={!canMoveDown}
-        onClick={onMoveDown}
-        direction="down"
-      />
+      <Stack sx={{ flex: 1, minWidth: 0, gap: 0.5 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', minWidth: 0 }}
+        >
+          <Typography
+            variant="body2"
+            noWrap
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              fontWeight: 600,
+              textDecoration: isHidden ? 'line-through' : 'none',
+            }}
+          >
+            {`${definition.label} (${definition.unit})`}
+          </Typography>
 
-      {mode === 'target' ? (
-        <NutrientProgressBar
-          label={definition.label}
-          current={value}
-          planned={planned}
-          target={target}
-          unit={definition.unit}
-          color={color}
-        />
-      ) : (
-        <Box />
-      )}
+          <Box
+            sx={{
+              display: 'flex',
+              flexShrink: 0,
+              justifyContent: 'flex-end',
+              minWidth: 84,
+            }}
+          >
+            {mode === 'target' && (
+              <TargetPill
+                color={color}
+                label={definition.label}
+                step={definition.targetStep}
+                target={target}
+                max={definition.target.max}
+                onChange={onTargetChange}
+              />
+            )}
+            {mode === 'track' && (
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {value}
+              </Typography>
+            )}
+            {mode === 'hide' && (
+              <Typography
+                variant="caption"
+                sx={{ color: 'text.disabled', fontStyle: 'italic' }}
+              >
+                Hidden
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+
+        {mode === 'target' && (
+          <NutrientProgressBar
+            label={definition.label}
+            current={value}
+            planned={planned}
+            target={target}
+            unit={definition.unit}
+            color={color}
+          />
+        )}
+      </Stack>
     </Box>
   );
 }
@@ -293,9 +310,15 @@ function MoveButton({ label, disabled, direction, onClick }: MoveButtonProps) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      sx={{ width: 22, height: 22, p: 0, color: 'text.secondary' }}
+      sx={{
+        width: '100%',
+        height: DENSITY.railButton,
+        p: 0,
+        color: 'text.secondary',
+        '&:hover': { backgroundColor: 'transparent' },
+      }}
     >
-      <Icon sx={{ fontSize: 16 }} />
+      <Icon sx={{ fontSize: DENSITY.railIcon }} />
     </IconButton>
   );
 }
@@ -327,14 +350,15 @@ function TargetPill({
   return (
     <Stack
       direction="row"
+      spacing={0.5}
       sx={{
         alignItems: 'center',
-        height: 32,
+        height: DENSITY.control,
         boxSizing: 'border-box',
         border: 1,
         borderColor: `${color}.main`,
         borderRadius: 999,
-        px: 0.25,
+        px: 0.5,
       }}
     >
       <IconButton
@@ -342,9 +366,14 @@ function TargetPill({
         aria-label={`Decrease ${label} target`}
         disabled={clamp(target - step, 0, max) === target}
         onClick={() => adjust(-step)}
-        sx={{ width: 20, height: 20, p: 0, color: `${color}.main` }}
+        sx={{
+          width: DENSITY.pillButton,
+          height: DENSITY.pillButton,
+          p: 0,
+          color: `${color}.main`,
+        }}
       >
-        <RemoveIcon fontSize="small" />
+        <RemoveIcon sx={{ fontSize: DENSITY.pillIcon }} />
       </IconButton>
       <InputBase
         value={text}
@@ -358,7 +387,7 @@ function TargetPill({
           },
         }}
         sx={{
-          width: 34,
+          width: 44,
           typography: 'body2',
           fontWeight: 600,
           color: `${color}.main`,
@@ -369,9 +398,14 @@ function TargetPill({
         aria-label={`Increase ${label} target`}
         disabled={clamp(target + step, 0, max) === target}
         onClick={() => adjust(step)}
-        sx={{ width: 20, height: 20, p: 0, color: `${color}.main` }}
+        sx={{
+          width: DENSITY.pillButton,
+          height: DENSITY.pillButton,
+          p: 0,
+          color: `${color}.main`,
+        }}
       >
-        <AddIcon fontSize="small" />
+        <AddIcon sx={{ fontSize: DENSITY.pillIcon }} />
       </IconButton>
     </Stack>
   );
