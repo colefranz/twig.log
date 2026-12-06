@@ -22,6 +22,8 @@ Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-
 Active-user identity page with **Logout** and **Delete user**.
 
 - **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
+- **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen.
+- **How twig.log works**: Restates where data lives and links to **Replay the intro** (`/onboarding/replay`).
 - **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — Google Drive and a portable file.
   - **Google Drive** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup into the `appDataFolder`. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
   - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
@@ -35,6 +37,23 @@ List of local `CatalogItem`s elevated from logged meals, showing locked-in nutri
 
 Local profile picker and new-profile creation. The active profile name is stored in local storage; profile records live in IndexedDB.
 
+### `/onboarding` — Guided Setup ([page.tsx](./apps/web/src/app/onboarding/page.tsx))
+
+Full-screen first-run stepper entered from the `+` action on `/sign-in`, rendered without app chrome. The ordered registry in [steps.ts](./apps/web/src/components/onboarding/steps.ts) owns each step's id, title, applicability, and component, so adding or removing a step is one registry entry plus one component.
+
+- **Install** ([InstallStep.tsx](./apps/web/src/components/onboarding/InstallStep.tsx)): Recommends adding twig.log to the home screen, with platform instructions and a **Continue in browser** fallback. Hidden when already installed.
+- **Welcome** ([WelcomeStep.tsx](./apps/web/src/components/onboarding/WelcomeStep.tsx)): Explains the app, the AI sparkle, on-device data with optional own-Drive backup, and open source. Also served alone by `/onboarding/replay`.
+- **Profile** ([ProfileStep.tsx](./apps/web/src/components/onboarding/ProfileStep.tsx)): Creates the local person and active user; hidden when a profile is already active.
+- **Gemini key** ([GeminiKeyStep.tsx](./apps/web/src/components/onboarding/GeminiKeyStep.tsx)): Shares the Account key form and requires a saved key before continuing.
+- **Targets** ([NutrientTargetsStep.tsx](./apps/web/src/components/onboarding/NutrientTargetsStep.tsx)): Prefilled nutrient states and targets with the AI target assistant; **Continue** saves edits first.
+- **Finish** ([FinishStep.tsx](./apps/web/src/components/onboarding/FinishStep.tsx)): Completion animation and **Start logging**, which records completion and exits to `/`.
+
+Progress lives per device in local storage, keyed by step id, so a refresh resumes where the user left off and a completed profile is redirected to `/`.
+
+### `/onboarding/replay` — Intro Replay ([page.tsx](./apps/web/src/app/onboarding/replay/page.tsx))
+
+Serves only the Welcome step with **Done** returning to `/account`.
+
 ### `404` — Static Fallback ([not-found.tsx](./apps/web/src/app/not-found.tsx))
 
 Exported as `404.html` for GitHub Pages and static hosts.
@@ -42,6 +61,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 ## Shared Components
 
 - **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
+- **AI Icon** ([AiIcon.tsx](./apps/web/src/components/AiIcon.tsx)): Shared `AutoAwesome` sparkle with an accessible "AI-powered" label, used for every AI action and explanation.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
 - **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.
 - **Food Editor Sheet** ([FoodEditorSheet.tsx](./apps/web/src/components/FoodEditorSheet.tsx)): Shared food form for edits, duplicates, log-as-new, and manual logging.
