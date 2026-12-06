@@ -4,3 +4,4 @@ dist
 *.tsbuildinfo
 .tmp
 apps/web/out
+.agents/
