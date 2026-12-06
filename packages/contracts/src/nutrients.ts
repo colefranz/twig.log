@@ -151,6 +151,14 @@ export const nutrientKeySchema = z.enum(
   NUTRIENT_KEYS as [NutrientKey, ...NutrientKey[]],
 );
 
+export const nutrientOrderSchema = z
+  .array(nutrientKeySchema)
+  .default(defaultNutrientOrder);
+
+export function defaultNutrientOrder(): NutrientKey[] {
+  return [...NUTRIENT_KEYS];
+}
+
 export type NutrientValues = { [Key in NutrientKey]: number };
 
 export type NutrientTargets = { [Key in NutrientKey]: number };
@@ -302,7 +310,9 @@ export function toTargetFields(
   return fields;
 }
 
-export type NutrientMode = 'target' | 'track' | 'hide';
+export const NUTRIENT_MODES = ['target', 'track', 'hide'] as const;
+
+export type NutrientMode = (typeof NUTRIENT_MODES)[number];
 
 export function nutrientMode(state: NutrientState): NutrientMode {
   if (state.hidden) return 'hide';
@@ -344,6 +354,109 @@ export function visibleNutrientKeys(
   states: NutrientStates,
 ): readonly NutrientKey[] {
   return NUTRIENT_KEYS.filter((key) => !states[key].hidden);
+}
+
+export function groupedNutrientOrder(
+  order: readonly NutrientKey[],
+  states: NutrientStates,
+): readonly NutrientKey[] {
+  return NUTRIENT_MODES.flatMap((mode) =>
+    order.filter((key) => nutrientMode(states[key]) === mode),
+  );
+}
+
+export function orderedNutrientKeys(
+  order: readonly NutrientKey[],
+  states?: NutrientStates,
+): readonly NutrientKey[] {
+  if (!states) {
+    return order;
+  }
+
+  return groupedNutrientOrder(order, states).filter(
+    (key) => !states[key].hidden,
+  );
+}
+
+interface ReorderResult {
+  order: readonly NutrientKey[];
+  states: NutrientStates;
+}
+
+export function reorderNutrient(
+  order: readonly NutrientKey[],
+  states: NutrientStates,
+  key: NutrientKey,
+  offset: -1 | 1,
+): ReorderResult | null {
+  const grouped = groupedNutrientOrder(order, states);
+  const index = grouped.indexOf(key);
+
+  if (index < 0) {
+    return null;
+  }
+
+  const section = grouped.filter(
+    (candidate) =>
+      nutrientMode(states[candidate]) === nutrientMode(states[key]),
+  );
+  const position = section.indexOf(key);
+
+  if (offset < 0 && position > 0) {
+    return { order: swap(grouped, index, index - 1), states };
+  }
+
+  if (offset > 0 && position < section.length - 1) {
+    return { order: swap(grouped, index, index + 1), states };
+  }
+
+  const modeIndex = NUTRIENT_MODES.indexOf(nutrientMode(states[key]));
+  const nextMode = NUTRIENT_MODES[modeIndex + offset];
+
+  if (!nextMode) {
+    return null;
+  }
+
+  const nextModeIndex = modeIndex + offset;
+  const remaining = grouped.filter((candidate) => candidate !== key);
+  const insertion = remaining.filter((candidate) => {
+    const candidateMode = NUTRIENT_MODES.indexOf(
+      nutrientMode(states[candidate]),
+    );
+
+    return offset > 0
+      ? candidateMode < nextModeIndex
+      : candidateMode <= nextModeIndex;
+  }).length;
+
+  return {
+    order: [
+      ...remaining.slice(0, insertion),
+      key,
+      ...remaining.slice(insertion),
+    ],
+    states: { ...states, [key]: nutrientStateForMode(nextMode) },
+  };
+}
+
+function swap(
+  keys: readonly NutrientKey[],
+  left: number,
+  right: number,
+): readonly NutrientKey[] {
+  const next = [...keys];
+  [next[left], next[right]] = [next[right], next[left]];
+  return next;
+}
+
+export function nutrientOrderEqual(
+  left: readonly NutrientKey[],
+  right: readonly NutrientKey[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((key, index) => key === right[index])
+  );
 }
 
 export function targetedNutrientKeys(

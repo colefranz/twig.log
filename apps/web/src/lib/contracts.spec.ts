@@ -2,10 +2,14 @@ import {
   NUTRIENT_DEFINITIONS,
   NUTRIENT_KEYS,
   catalogItemSchema,
+  defaultNutrientOrder,
   defaultNutrientStates,
   emptyNutrientValues,
   logEntrySchema,
+  groupedNutrientOrder,
   nutrientEntrySchema,
+  nutrientOrderEqual,
+  nutrientOrderSchema,
   nutrientStatesEqual,
   nutrientStatesSchema,
   nutrientMode,
@@ -13,11 +17,13 @@ import {
   nutrientTargetsSchema,
   nutrientValuesEqual,
   nutrientValuesSchema,
+  orderedNutrientKeys,
   mealSuggestionSchema,
   personSchema,
   pickNutrients,
   pickTargetFields,
   pickTargets,
+  reorderNutrient,
   remainingNutrients,
   storageSnapshotSchema,
   storedPersonSchema,
@@ -52,6 +58,7 @@ const person = {
     carbs: 220,
   }),
   nutrientStates,
+  nutrientOrder: defaultNutrientOrder(),
   nutritionProfile: null,
 };
 
@@ -155,6 +162,7 @@ describe('nutrient contracts', () => {
     const parsed = storedPersonSchema.parse(legacy);
 
     expect(parsed.nutrientStates).toEqual(defaultNutrientStates());
+    expect(parsed.nutrientOrder).toEqual(defaultNutrientOrder());
     expect(parsed.nutritionProfile).toBe('cut');
   });
 
@@ -242,6 +250,80 @@ describe('nutrient registry', () => {
       'sugar',
     ]);
     expect(nutrientStatesEqual(states, defaultNutrientStates())).toBe(false);
+  });
+
+  it('defaults, groups, and reorders nutrients by mode', () => {
+    expect(nutrientOrderSchema.parse(undefined)).toEqual(
+      defaultNutrientOrder(),
+    );
+
+    const states = defaultNutrientStates();
+    const order = defaultNutrientOrder();
+
+    expect(groupedNutrientOrder(order, states)).toEqual([
+      'calories',
+      'protein',
+      'carbs',
+      'fat',
+      'fibre',
+      'salt',
+      'sugar',
+    ]);
+    expect(
+      orderedNutrientKeys(order, {
+        ...states,
+        protein: { targeted: false, hidden: true },
+      }).slice(0, 2),
+    ).toEqual(['calories', 'carbs']);
+
+    const within = reorderNutrient(order, states, 'protein', -1);
+    expect(within?.order.slice(0, 2)).toEqual(['protein', 'calories']);
+    expect(within?.states).toBe(states);
+    expect(nutrientOrderEqual(within?.order ?? order, order)).toBe(false);
+
+    const tracked = reorderNutrient(order, states, 'fibre', 1);
+    expect(tracked?.states.fibre).toEqual({
+      targeted: false,
+      hidden: false,
+    });
+    expect(tracked?.order.indexOf('fibre')).toBe(4);
+
+    const hidden = reorderNutrient(
+      tracked?.order ?? order,
+      tracked?.states ?? states,
+      'fibre',
+      1,
+    );
+    const hiddenAgain = reorderNutrient(
+      hidden?.order ?? order,
+      hidden?.states ?? states,
+      'fibre',
+      1,
+    );
+    const hiddenFinal = reorderNutrient(
+      hiddenAgain?.order ?? order,
+      hiddenAgain?.states ?? states,
+      'fibre',
+      1,
+    );
+    expect(hiddenFinal?.states.fibre).toEqual({
+      targeted: false,
+      hidden: true,
+    });
+
+    const up = reorderNutrient(order, states, 'salt', -1);
+    expect(up?.states.salt).toEqual({ targeted: true, hidden: false });
+    expect(up?.order.slice(4, 6)).toEqual(['fibre', 'salt']);
+
+    expect(reorderNutrient(order, states, 'calories', -1)).toBeNull();
+    expect(
+      reorderNutrient(
+        order,
+        { ...states, sugar: { targeted: false, hidden: true } },
+        'sugar',
+        1,
+      ),
+    ).toBeNull();
   });
 
   it('round-trips nutrient modes through states', () => {

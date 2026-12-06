@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   defaultNutrientStates,
   nutrientKeySchema,
+  nutrientOrderSchema,
   nutrientShape,
   nutrientStatesShape,
   nutrientStateSchema,
@@ -119,6 +120,7 @@ export const personSchema = z.object({
   name: z.string(),
   ...nutrientTargetShape({ defaultZero: true }),
   nutrientStates: nutrientStatesSchema,
+  nutrientOrder: nutrientOrderSchema,
   nutritionProfile: z.string().nullable(),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
@@ -128,6 +130,7 @@ export const updateNutrientSettingsSchema = z.object({
   nutrientStates: z
     .partialRecord(nutrientKeySchema, nutrientStateSchema)
     .optional(),
+  nutrientOrder: nutrientOrderSchema.optional(),
   nutritionProfile: z.string().trim().max(2000).nullable().optional(),
 });
 export type UpdateNutrientSettingsInput = z.infer<

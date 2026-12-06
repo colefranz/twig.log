@@ -51,6 +51,7 @@ export function toPersonSummary(person: StoredPerson): PersonSummary {
     name: person.name,
     ...pickTargetFields(person),
     nutrientStates: person.nutrientStates,
+    nutrientOrder: person.nutrientOrder,
     nutritionProfile: person.nutritionProfile,
   };
 }

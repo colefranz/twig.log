@@ -1,4 +1,5 @@
 import {
+  defaultNutrientOrder,
   defaultNutrientStates,
   defaultNutrientTargets,
   pickTargetFields,
@@ -84,6 +85,7 @@ export function createPeopleStorage(
             nameKey,
             ...toTargetFields(defaultNutrientTargets()),
             nutrientStates: defaultNutrientStates(),
+            nutrientOrder: defaultNutrientOrder(),
             nutritionProfile: null,
             createdAt: timestamp,
             updatedAt: timestamp,
@@ -99,6 +101,7 @@ export function createPeopleStorage(
           nameKey,
           ...toTargetFields(defaultNutrientTargets()),
           nutrientStates: defaultNutrientStates(),
+          nutrientOrder: defaultNutrientOrder(),
           nutritionProfile: null,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -121,6 +124,7 @@ export function createPeopleStorage(
           nutrientStates: input.nutrientStates
             ? { ...person.nutrientStates, ...input.nutrientStates }
             : person.nutrientStates,
+          nutrientOrder: input.nutrientOrder ?? person.nutrientOrder,
           nutritionProfile:
             input.nutritionProfile === undefined
               ? person.nutritionProfile

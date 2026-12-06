@@ -1,4 +1,5 @@
 import {
+  defaultNutrientOrder,
   defaultNutrientStates,
   emptyNutrientValues,
   toTargetFields,
@@ -22,6 +23,7 @@ function person(id: string, name: string, updatedAt: string): StoredPerson {
       carbs: 220,
     }),
     nutrientStates: defaultNutrientStates(),
+    nutrientOrder: defaultNutrientOrder(),
     nutritionProfile: null,
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,

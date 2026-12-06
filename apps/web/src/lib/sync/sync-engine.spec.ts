@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  defaultNutrientOrder,
   defaultNutrientStates,
   emptyNutrientValues,
   toTargetFields,
@@ -97,6 +98,7 @@ function nutrientSettings(overrides: Partial<NutrientValues> = {}) {
   return {
     ...toTargetFields({ ...emptyNutrientValues(), ...overrides }),
     nutrientStates: defaultNutrientStates(),
+    nutrientOrder: defaultNutrientOrder(),
     nutritionProfile: null,
   };
 }

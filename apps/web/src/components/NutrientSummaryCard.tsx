@@ -4,7 +4,7 @@ import {
   NUTRIENT_DEFINITIONS,
   emptyNutrientValues,
   nutrientMode,
-  visibleNutrientKeys,
+  orderedNutrientKeys,
   type NutrientStates,
   type NutrientTargets,
   type NutrientValues,
@@ -167,10 +167,11 @@ export function NutrientSummaryCard({
               <DailyNutrientsEditor
                 targets={settings.targets}
                 states={settings.states}
+                order={settings.order}
                 values={totals}
                 plannedValues={plannedTotals}
                 onTargetChange={settings.setTarget}
-                onStateChange={settings.setState}
+                onMove={settings.moveNutrient}
               />
 
               {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
@@ -193,7 +194,7 @@ export function NutrientSummaryCard({
               </Stack>
             </>
           ) : (
-            visibleNutrientKeys(states).map((key) => (
+            orderedNutrientKeys(person.nutrientOrder, states).map((key) => (
               <NutrientRow
                 key={key}
                 label={NUTRIENT_DEFINITIONS[key].label}
