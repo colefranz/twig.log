@@ -34,17 +34,17 @@ test('moves a nutrient into the tracked section', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
   await expect(page.getByText('Targets', { exact: true })).toBeVisible();
   await expect(page.getByText('Tracked', { exact: true })).toBeVisible();
-  await expect(page.getByText('Hidden', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hidden', { exact: true }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Move Fibre down' }).click();
+  await page.getByRole('button', { name: 'Move Carbs down' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  await expect(page.getByText('Fibre', { exact: true })).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: /Fibre/ })).toHaveCount(0);
+  await expect(page.getByText('Carbs', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: /Carbs/ })).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText('Fibre', { exact: true })).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: /Fibre/ })).toHaveCount(0);
+  await expect(page.getByText('Carbs', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: /Carbs/ })).toHaveCount(0);
 });
 
 test('moves a nutrient into and out of the hidden section', async ({
@@ -55,17 +55,17 @@ test('moves a nutrient into and out of the hidden section', async ({
   });
 
   await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
-  await page.getByRole('button', { name: 'Move Sugar down' }).click();
+  await page.getByRole('button', { name: 'Move Fibre down' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Sugar', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Fibre', { exact: true })).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText('Sugar', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Fibre', { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
-  await page.getByRole('button', { name: 'Move Sugar up' }).click();
+  await page.getByRole('button', { name: 'Move Fibre up' }).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Sugar', { exact: true })).toBeVisible();
+  await expect(page.getByText('Fibre', { exact: true })).toBeVisible();
 });
 
 test('reorders nutrient rows from the today card', async ({ page }) => {
