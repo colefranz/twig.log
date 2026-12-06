@@ -54,6 +54,33 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(catalog[0]).toMatchObject({ name: 'Greek Yogurt', logCount: 1 });
   });
 
+  it('renames a person', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+
+    const renamed = await adapter.updatePerson(person.id, { name: ' Nicole ' });
+
+    expect(renamed).toMatchObject({ id: person.id, name: 'Nicole' });
+    expect(await adapter.findPersonByName('cole')).toBeNull();
+    expect(await adapter.findPersonByName('nicole')).toMatchObject({
+      id: person.id,
+    });
+  });
+
+  it('rejects renaming a person to a taken name', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    await adapter.createPerson({ name: 'Sam' });
+
+    await expect(
+      adapter.updatePerson(person.id, { name: 'sam' }),
+    ).rejects.toThrow('User "sam" already exists');
+  });
+
   it('creates parsed log entries and increments matching catalog items', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

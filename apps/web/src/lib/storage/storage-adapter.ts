@@ -13,12 +13,17 @@ import type {
   UpdateCatalogItemInput,
   UpdateLogEntryInput,
   UpdateNutrientSettingsInput,
+  UpdatePersonInput,
 } from '@branz/contracts';
 
 export interface PeopleStorage {
   listPeople(): Promise<PersonSummary[]>;
   findPersonByName(name: string): Promise<PersonSummary | null>;
   createPerson(input: CreatePersonInput): Promise<PersonSummary>;
+  updatePerson(
+    personId: string,
+    input: UpdatePersonInput,
+  ): Promise<PersonSummary>;
   updateNutrientSettings(
     personId: string,
     input: UpdateNutrientSettingsInput,

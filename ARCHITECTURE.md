@@ -18,7 +18,7 @@
 - **Plain-Text Agent Logging:** Natural language input parsed into structured log entries.
 - **Multimodal Food Logging:** Photo logging via camera capture or upload, with client-side compression.
 - **Daily Meal Suggestions:** On-demand agent recommendations based on the day's intake and remaining nutrients, presented in a shared responsive sheet.
-- **User & Target Management:** Person selection, account page with visible identity, logout and user deletion, and a nutrient settings editor for states and targets that can also generate targets with the agent.
+- **User & Target Management:** Person selection, account page with a renameable identity, logout and user deletion, and a nutrient settings editor for states and targets that can also generate targets with the agent.
 - **Navigation Shell:** Persistent `BottomNavigation` on mobile and `Tabs` on desktop for Today, Catalog, and Account.
 - **Catalog (`CatalogItem`):** Logged meals elevated into a canonical catalog (`/catalog`) with favorite pinning, search/filtering, per-item editing and deletion, and quick-add chips beneath the log input prioritized by favorites, frequency, and recency. The full catalog is prefetched on `/` and powers typeahead suggestions while logging.
 - **Catalog Typeahead:** Typing `@` opens matching catalog items below the input; selecting one replaces the mention with a removable inline chip (name + calories). The chip name is included in the prompt while its exact nutrient values ride along as an attached food; input containing only chips logs them directly without calling Gemini (keyboard: arrows, Enter, Escape).

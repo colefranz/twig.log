@@ -110,6 +110,36 @@ export function createPeopleStorage(
       });
     },
 
+    updatePerson(personId, input) {
+      const name = input.name.trim();
+      const nameKey = normalizeName(name);
+
+      return database.write([PEOPLE_STORE], async (transaction) => {
+        const store = transaction.objectStore(PEOPLE_STORE);
+        const person = await requireActivePerson(store, personId);
+        const conflict = await requestToPromise<unknown | undefined>(
+          store.index(PEOPLE_BY_NAME_INDEX).get(nameKey),
+        );
+
+        if (conflict) {
+          const existing = storedPersonSchema.parse(conflict);
+          if (existing.id !== personId) {
+            throw new Error(`User "${name}" already exists`);
+          }
+        }
+
+        const updated: StoredPerson = {
+          ...person,
+          name,
+          nameKey,
+          updatedAt: database.nextTimestamp(),
+        };
+
+        await requestToPromise(store.put(updated));
+        return toPersonSummary(updated);
+      });
+    },
+
     updateNutrientSettings(personId, input) {
       return database.write([PEOPLE_STORE], async (transaction) => {
         const store = transaction.objectStore(PEOPLE_STORE);

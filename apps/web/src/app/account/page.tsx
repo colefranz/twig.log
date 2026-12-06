@@ -2,6 +2,7 @@
 
 import {
   Alert,
+  Box,
   Button,
   Card,
   CardContent,
@@ -12,20 +13,22 @@ import {
   DialogContentText,
   DialogTitle,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type SubmitEventHandler } from 'react';
 import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
 import { useActivePerson } from '@/hooks/useActivePerson';
-import { clearStoredUser } from '@/lib/auth';
+import { clearStoredUser, setStoredUser } from '@/lib/auth';
 import { useIsStandalone } from '@/lib/pwa/standalone';
+import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 export default function AccountPage() {
@@ -35,6 +38,20 @@ export default function AccountPage() {
   const queryClient = useQueryClient();
   const isStandalone = useIsStandalone();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+
+  const renameMutation = useMutation({
+    mutationFn: (name: string) => {
+      if (!person) throw new Error('No active user');
+      return storage.updatePerson(person.id, { name });
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(storageKeys.person(updated.name), updated);
+      void queryClient.invalidateQueries({ queryKey: storageKeys.people });
+      setStoredUser(updated.name);
+      setNameDraft(null);
+    },
+  });
 
   const deleteUserMutation = useMutation({
     mutationFn: () => {
@@ -52,12 +69,64 @@ export default function AccountPage() {
     return null;
   }
 
+  const name = nameDraft ?? person.name;
+  const isNameDirty = name.trim() !== person.name;
+
+  const handleRename: SubmitEventHandler<HTMLFormElement> = (event) => {
+    event.preventDefault();
+
+    if (!name.trim() || !isNameDirty || renameMutation.isPending) {
+      return;
+    }
+
+    renameMutation.mutate(name.trim());
+  };
+
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
       <Stack spacing={3}>
         <Typography variant="h5" sx={{ fontWeight: 600 }}>
           Account
         </Typography>
+
+        <Card variant="outlined">
+          <CardContent>
+            <Stack component="form" onSubmit={handleRename} spacing={2}>
+              <Box>
+                <Typography variant="subtitle1">Name</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Shown on this device.
+                </Typography>
+              </Box>
+              <TextField
+                fullWidth
+                label="Name"
+                value={name}
+                disabled={renameMutation.isPending}
+                slotProps={{ htmlInput: { maxLength: 60 } }}
+                onChange={(event) => {
+                  setNameDraft(event.target.value);
+                  if (renameMutation.error) {
+                    renameMutation.reset();
+                  }
+                }}
+              />
+              {renameMutation.error && (
+                <Alert severity="error">{renameMutation.error.message}</Alert>
+              )}
+              <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="small"
+                  disabled={!isNameDirty || renameMutation.isPending}
+                >
+                  Save name
+                </Button>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
 
         <GeminiKeyCard />
 

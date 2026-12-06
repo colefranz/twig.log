@@ -115,6 +115,11 @@ export const createPersonSchema = z.object({
 });
 export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 
+export const updatePersonSchema = z.object({
+  name: createPersonSchema.shape.name,
+});
+export type UpdatePersonInput = z.infer<typeof updatePersonSchema>;
+
 export const personSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
