@@ -1,6 +1,13 @@
 'use client';
 
-import { Container, LinearProgress, Stack, Typography } from '@mui/material';
+import { Close as CloseIcon } from '@mui/icons-material';
+import {
+  Container,
+  IconButton,
+  LinearProgress,
+  Stack,
+  Typography,
+} from '@mui/material';
 import type { PersonSummary } from '@branz/contracts';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useRouter } from 'next/navigation';
@@ -137,9 +144,20 @@ export function OnboardingFlow({
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
               twig.log
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Step {stepIndex + 1} of {steps.length}
-            </Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="caption" color="text.secondary">
+                Step {stepIndex + 1} of {steps.length}
+              </Typography>
+              {stepIndex === 0 && (
+                <IconButton
+                  size="small"
+                  aria-label="Exit onboarding"
+                  onClick={exit}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Stack>
           </Stack>
           <LinearProgress
             variant="determinate"

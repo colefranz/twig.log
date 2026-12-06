@@ -87,6 +87,18 @@ test.describe('onboarding', () => {
     ).toBeVisible();
   });
 
+  test('exits onboarding from the first step', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+
+    await expect(page.getByText('Step 1 of 6')).toBeVisible();
+    await page.getByRole('button', { name: 'Exit onboarding' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Who is logging?', level: 1 }),
+    ).toBeVisible();
+  });
+
   test('saves edited targets', async ({ page }) => {
     await openTargetsStep(page);
 
