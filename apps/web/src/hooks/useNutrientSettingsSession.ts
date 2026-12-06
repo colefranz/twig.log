@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  targetedNutrientKeys,
+  NUTRIENT_KEYS,
   toTargetFields,
   type NutrientKey,
   type NutrientStates,
@@ -33,7 +33,6 @@ export interface NutrientSettingsSession {
     readonly profileText: string;
     readonly rationale: string | null;
     readonly isPending: boolean;
-    readonly submitDisabled: boolean;
     setProfileText(text: string): void;
     submit(): void;
   };
@@ -61,7 +60,6 @@ export function useNutrientSettingsSession(
     initialNutrientSettingsState,
   );
   const isDirty = isNutrientSettingsDirty(state);
-  const hasTargets = targetedNutrientKeys(state.draft.states).length > 0;
 
   const saveMutation = useMutation({
     mutationFn: (input: UpdateNutrientSettingsInput) =>
@@ -80,7 +78,7 @@ export function useNutrientSettingsSession(
     mutationFn: async (profileText: string) => {
       const response = await gemini.recommendTargets({
         profileText,
-        nutrients: [...targetedNutrientKeys(state.draft.states)],
+        nutrients: [...NUTRIENT_KEYS],
       });
       const updated = await storage.updateNutritionProfile(
         person.id,
@@ -125,7 +123,7 @@ export function useNutrientSettingsSession(
   const submitProfile = () => {
     const profile = state.draft.profileText.trim();
 
-    if (!profile || !hasTargets) {
+    if (!profile) {
       return;
     }
 
@@ -154,7 +152,6 @@ export function useNutrientSettingsSession(
       profileText: state.draft.profileText,
       rationale: state.rationale,
       isPending: suggestMutation.isPending,
-      submitDisabled: !hasTargets,
       setProfileText,
       submit: submitProfile,
     },

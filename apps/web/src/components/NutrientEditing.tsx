@@ -62,7 +62,6 @@ export function NutrientEditing({
         placeholder="Describe yourself (age, weight, gender, goals)... e.g., 37 year old, 170 pound male, moderately active, want to lose/gain weight..."
         submitLabel="Suggest Targets"
         isSubmitting={suggestion.isPending}
-        submitDisabled={suggestion.submitDisabled}
         aiDisabledReason={aiDisabledReason}
         rationale={suggestion.rationale}
         onChange={suggestion.setProfileText}

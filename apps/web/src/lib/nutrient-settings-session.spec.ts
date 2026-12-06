@@ -80,6 +80,32 @@ describe('nutrientSettingsReducer', () => {
     expect(isNutrientSettingsDirty(state)).toBe(false);
   });
 
+  it('keeps tracked and hidden nutrients in their state when targets are suggested', () => {
+    const person = createPerson({
+      nutrientStates: {
+        ...defaultNutrientStates(),
+        protein: { targeted: false, hidden: false },
+        fat: { targeted: false, hidden: true },
+      },
+    });
+    let state = initialNutrientSettingsState(person);
+    state = nutrientSettingsReducer(state, { type: 'begin' });
+    state = nutrientSettingsReducer(state, {
+      type: 'applySuggestions',
+      targets: { calories: 3000, protein: 200, fat: 90 },
+      rationale: 'Bulk.',
+      profile: 'bulk',
+    });
+
+    expect(state.draft.targets.protein).toBe(200);
+    expect(state.draft.targets.fat).toBe(90);
+    expect(state.draft.states.protein).toEqual({
+      targeted: false,
+      hidden: false,
+    });
+    expect(state.draft.states.fat).toEqual({ targeted: false, hidden: true });
+  });
+
   it('resets the draft to the baseline and remounts the form', () => {
     let state = initialNutrientSettingsState(createPerson());
     state = nutrientSettingsReducer(state, { type: 'begin' });

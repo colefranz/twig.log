@@ -1,8 +1,6 @@
 import {
-  NUTRIENT_KEYS,
   groupedNutrientOrder,
   nutrientOrderEqual,
-  nutrientStateForMode,
   nutrientStatesEqual,
   nutrientValuesEqual,
   pickTargets,
@@ -68,21 +66,12 @@ function applySuggestions(
   rationale: string,
   profile: string,
 ): NutrientSettingsSessionState {
-  const states = { ...state.draft.states };
-
-  for (const key of NUTRIENT_KEYS) {
-    if (targets[key] !== undefined) {
-      states[key] = nutrientStateForMode('target');
-    }
-  }
-
   return {
     ...state,
     baseline: { ...state.baseline, profileText: profile },
     draft: {
+      ...state.draft,
       targets: { ...state.draft.targets, ...targets },
-      states,
-      order: groupedNutrientOrder(state.draft.order, states),
       profileText: profile,
     },
     rationale,
