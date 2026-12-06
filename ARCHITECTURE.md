@@ -1,7 +1,7 @@
 ## Project State
 
 - **Local-First Storage:** People, daily logs, catalog items, and nutrient targets persist in IndexedDB behind a `StorageAdapter`; one journal module owns log entries and their catalog projection, so eating a meal and bumping its catalog item commit together. TanStack Query hooks no longer call REST CRUD endpoints.
-- **Browser AI (BYOK):** Meal parsing, photo analysis, suggestions, target recommendations, and nutrient recalculation run in the browser with the user's Gemini key, including four-model failover with a 200 ms second pass.
+- **Browser AI (BYOK):** Meal parsing, photo analysis, suggestions, target recommendations, and nutrient recalculation run in the browser with the user's Gemini key, including four-model failover with a 200 ms second pass. One nutrient payload module derives the JSON schema, required list, prompt line, bounds, and clamped read for every operation, so each operation supplies only its instruction prose.
 - **Portable Backup:** Versioned JSON export/import in Account restores people, logs, catalog items, and nutrient settings.
 - **Optional Cloud Backup:** Opt-in Google Drive `appDataFolder` snapshot sync, run only on an explicit **Sync now**, that unions local and remote copies per record (`id` + newest `updatedAt`) before writing. Deletions are retained as `deletedAt` tombstones so a merge cannot resurrect them. A committed IndexedDB write marks local changes dirty; applying a remote snapshot does not. The Drive backend is selected by `NEXT_PUBLIC_DRIVE_SYNC_MODE` (defaulting to the local mock in development and Google Drive otherwise).
 - **Static GitHub Pages Deployment:** The web app exports to `apps/web/out`, deploys via GitHub Actions, and supports a configurable `basePath` plus static `404.html`.

@@ -5,7 +5,6 @@ import {
   type Part,
 } from '@google/genai';
 import {
-  NUTRIENT_DEFINITIONS,
   NUTRIENT_KEYS,
   recalculatedNutrientsResponseSchema,
   recommendedTargetsResponseSchema,
@@ -13,7 +12,6 @@ import {
   type NutrientEntryInput,
   type NutrientKey,
   type NutrientTargetKey,
-  type NutrientTargets,
   type NutrientValues,
   type MealParseRequest,
   type MealSuggestionRequest,
@@ -25,8 +23,8 @@ import {
 } from '@branz/contracts';
 import { z } from 'zod';
 import { nutrientPresentation } from '../nutrient-presentation';
-import { fromEntries } from '../typed-object';
 import { getGeminiApiKey } from './api-key';
+import { nutrientPayload, nutrientTargetPayload } from './nutrient-payload';
 
 const DEFAULT_MODELS = [
   'gemini-3.5-flash-lite',
@@ -60,56 +58,9 @@ const parsedMealsOutputSchema = z.object({
   items: z.array(z.looseObject({ name: z.string().min(1) })),
 });
 
-const nutrientJsonProperties = fromEntries(
-  NUTRIENT_KEYS.map((key) => [key, { type: Type.INTEGER }] as const),
-);
-
-function targetJsonProperties(keys: readonly NutrientKey[]) {
-  return fromEntries(
-    keys.map(
-      (key) =>
-        [NUTRIENT_DEFINITIONS[key].targetKey, { type: Type.INTEGER }] as const,
-    ),
-  );
-}
-
-function targetJsonKeys(keys: readonly NutrientKey[]): string[] {
-  return keys.map((key) => NUTRIENT_DEFINITIONS[key].targetKey);
-}
-
 function formatNutrientNames(keys: readonly NutrientKey[]): string {
   return keys
     .map((key) => nutrientPresentation(key).label.toLowerCase())
-    .join(', ');
-}
-
-function formatNutrientList(
-  keys: readonly NutrientKey[] = NUTRIENT_KEYS,
-): string {
-  return keys
-    .map((key) => {
-      const { label, unit } = nutrientPresentation(key);
-
-      return `${label.toLowerCase()} (${unit})`;
-    })
-    .join(', ');
-}
-
-function formatEntryBounds(): string {
-  return NUTRIENT_KEYS.map((key) => {
-    const { entry } = nutrientPresentation(key);
-
-    return `${key} ${entry.min}-${entry.max}`;
-  }).join(', ');
-}
-
-function formatTargetBounds(keys: readonly NutrientKey[]): string {
-  return keys
-    .map((key) => {
-      const { target, targetKey } = NUTRIENT_DEFINITIONS[key];
-
-      return `${targetKey} ${target.min}-${target.max}`;
-    })
     .join(', ');
 }
 
@@ -228,39 +179,11 @@ function buildParseMealContents(
   return parts;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(value)));
-}
-
-function readNutrients(source: object): NutrientValues {
-  const nutrients = {} as NutrientValues;
-  const values = source as Partial<Record<NutrientKey, number>>;
-
-  for (const key of NUTRIENT_KEYS) {
-    const { min, max } = NUTRIENT_DEFINITIONS[key].entry;
-    nutrients[key] = clamp(values[key] ?? 0, min, max);
-  }
-
-  return nutrients;
-}
-
-function readTargets(
-  source: Partial<Record<NutrientTargetKey, number>>,
-  keys: readonly NutrientKey[],
-): Partial<NutrientTargets> {
-  const targets: Partial<NutrientTargets> = {};
-
-  for (const key of keys) {
-    const { targetKey, target } = NUTRIENT_DEFINITIONS[key];
-    targets[key] = clamp(source[targetKey] ?? 0, target.min, target.max);
-  }
-
-  return targets;
-}
-
 async function parseMeals(
   input: MealParseRequest,
 ): Promise<NutrientEntryInput[]> {
+  const payload = nutrientPayload();
+
   return generate({
     contents: buildParseMealContents(
       input.rawText,
@@ -273,7 +196,7 @@ async function parseMeals(
         ? 'The user is planning or preparing this food for later, not eating it now. Parse it into the meals they intend to eat, using planned portion sizes.'
         : 'The user is logging food they have already eaten.',
       'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated ' +
-        `${formatNutrientList()} as integers.`,
+        `${payload.nutrients} as integers.`,
       'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
       'Foods selected from the catalog are already-known entries with exact nutrients: include every one of them as an item, keeping the stated nutrients unless the user notes change the portion or composition (e.g. "had half of this" halves the nutrients; "no mayo" removes it). Do not drop a selected food.',
       'The user notes may also name a selected food—exactly, in the plural or singular, abbreviated, or with a typo. Any mention that plainly refers to a selected food is that same entry: output it once with the selected nutrients and never as a separate item. Only output an additional item when it is genuinely different food.',
@@ -291,9 +214,9 @@ async function parseMeals(
             type: Type.OBJECT,
             properties: {
               name: { type: Type.STRING },
-              ...nutrientJsonProperties,
+              ...payload.properties,
             },
-            required: ['name', ...NUTRIENT_KEYS],
+            required: ['name', ...payload.required],
           },
         },
       },
@@ -302,7 +225,7 @@ async function parseMeals(
     parse: (raw) =>
       parsedMealsOutputSchema.parse(raw).items.map((item) => ({
         name: item.name,
-        ...readNutrients(item),
+        ...payload.read(item),
       })),
   });
 }
@@ -325,6 +248,7 @@ async function suggestMeals(
     remainingKeys.length > 0
       ? `Tailor suggestions to the remaining ${formatNutrientNames(remainingKeys)} budget.`
       : "Tailor suggestions to the day's intake.";
+  const payload = nutrientPayload();
 
   return generate({
     contents: [
@@ -350,9 +274,9 @@ async function suggestMeals(
             properties: {
               name: { type: Type.STRING },
               description: { type: Type.STRING },
-              ...nutrientJsonProperties,
+              ...payload.properties,
             },
-            required: ['name', 'description', ...NUTRIENT_KEYS],
+            required: ['name', 'description', ...payload.required],
           },
         },
       },
@@ -370,7 +294,7 @@ async function suggestMeals(
         suggestions: data.suggestions.map((suggestion) => ({
           name: suggestion.name,
           description: suggestion.description,
-          ...readNutrients(suggestion),
+          ...payload.read(suggestion),
         })),
       });
     },
@@ -380,29 +304,31 @@ async function suggestMeals(
 async function recommendTargets(
   input: RecommendTargetsInput,
 ): Promise<RecommendedTargetsResponse> {
+  const payload = nutrientTargetPayload(input.nutrients);
+
   return generate({
     contents: input.profileText,
     systemInstruction: [
       'You are a nutrition and fitness coach.',
       'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: ' +
-        `${formatNutrientList(input.nutrients)}.`,
-      `Return integer targets within realistic ranges: ${formatTargetBounds(input.nutrients)}.`,
+        `${payload.nutrients}.`,
+      `Return integer targets within realistic ranges: ${payload.bounds}.`,
       'Include a concise 1-2 sentence rationale explaining the numbers.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        ...targetJsonProperties(input.nutrients),
+        ...payload.properties,
         rationale: { type: Type.STRING },
       },
-      required: [...targetJsonKeys(input.nutrients), 'rationale'],
+      required: [...payload.required, 'rationale'],
     }),
     parse: (raw) => {
       const data = raw as Partial<Record<NutrientTargetKey, number>> & {
         rationale: string;
       };
       return recommendedTargetsResponseSchema.parse({
-        targets: readTargets(data, input.nutrients),
+        targets: payload.read(data),
         rationale: data.rationale.trim(),
       });
     },
@@ -412,6 +338,8 @@ async function recommendTargets(
 async function recalculateNutrients(
   input: RecalculateNutrientsInput,
 ): Promise<RecalculatedNutrientsResponse> {
+  const payload = nutrientPayload();
+
   return generate({
     contents: [
       `Food: ${input.item.name}`,
@@ -421,24 +349,24 @@ async function recalculateNutrients(
     systemInstruction: [
       'You are a nutrition tracking assistant.',
       'Apply the requested changes to the current food estimate and return the full revised ' +
-        `${formatNutrientList()} as integers.`,
-      `Return integer nutrients within realistic ranges: ${formatEntryBounds()}.`,
+        `${payload.nutrients} as integers.`,
+      `Return integer nutrients within realistic ranges: ${payload.bounds}.`,
       'Include a concise 1-2 sentence rationale explaining the revision.',
     ].join('\n\n'),
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
-        ...nutrientJsonProperties,
+        ...payload.properties,
         rationale: { type: Type.STRING },
       },
-      required: [...NUTRIENT_KEYS, 'rationale'],
+      required: [...payload.required, 'rationale'],
     }),
     parse: (raw) => {
       const data = raw as Partial<Record<NutrientKey, number>> & {
         rationale: string;
       };
       return recalculatedNutrientsResponseSchema.parse({
-        nutrients: readNutrients(data),
+        nutrients: payload.read(data),
         rationale: data.rationale.trim(),
       });
     },
