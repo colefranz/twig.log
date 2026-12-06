@@ -3,24 +3,21 @@ import {
   defaultNutrientStates,
   defaultNutrientTargets,
   pickTargetFields,
-  storedCatalogItemSchema,
-  storedLogEntrySchema,
   storedPersonSchema,
   toTargetFields,
   type StoredPerson,
 } from '@branz/contracts';
 import type { PeopleStorage } from '../storage-adapter';
 import {
-  CATALOG_ITEMS_BY_PERSON_INDEX,
   CATALOG_ITEMS_STORE,
-  LOG_ENTRIES_BY_PERSON_INDEX,
   LOG_ENTRIES_STORE,
   PEOPLE_BY_NAME_INDEX,
   PEOPLE_STORE,
   requestToPromise,
   type IndexedDbDatabase,
 } from './database';
-import { normalizeName, toPersonSummary } from './records';
+import { tombstoneJournalForPerson } from './journal';
+import { normalizeName, requireActivePerson, toPersonSummary } from './records';
 
 export function createPeopleStorage(
   database: IndexedDbDatabase,
@@ -158,8 +155,6 @@ export function createPeopleStorage(
         [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
         async (transaction) => {
           const people = transaction.objectStore(PEOPLE_STORE);
-          const logs = transaction.objectStore(LOG_ENTRIES_STORE);
-          const catalog = transaction.objectStore(CATALOG_ITEMS_STORE);
           const record = await requestToPromise<unknown | undefined>(
             people.get(personId),
           );
@@ -172,65 +167,17 @@ export function createPeopleStorage(
             return;
           }
 
-          const [logRecords, catalogRecords] = await Promise.all([
-            requestToPromise<unknown[]>(
-              logs.index(LOG_ENTRIES_BY_PERSON_INDEX).getAll(personId),
-            ),
-            requestToPromise<unknown[]>(
-              catalog.index(CATALOG_ITEMS_BY_PERSON_INDEX).getAll(personId),
-            ),
-          ]);
-
           const timestamp = database.nextTimestamp();
-          await Promise.all([
-            ...logRecords.map((logRecord) => {
-              const entry = storedLogEntrySchema.parse(logRecord);
-              return requestToPromise(
-                logs.put({
-                  ...entry,
-                  updatedAt: timestamp,
-                  deletedAt: timestamp,
-                }),
-              );
+          await tombstoneJournalForPerson(transaction, personId, timestamp);
+          await requestToPromise(
+            people.put({
+              ...person,
+              updatedAt: timestamp,
+              deletedAt: timestamp,
             }),
-            ...catalogRecords.map((catalogRecord) => {
-              const item = storedCatalogItemSchema.parse(catalogRecord);
-              return requestToPromise(
-                catalog.put({
-                  ...item,
-                  updatedAt: timestamp,
-                  deletedAt: timestamp,
-                }),
-              );
-            }),
-            requestToPromise(
-              people.put({
-                ...person,
-                updatedAt: timestamp,
-                deletedAt: timestamp,
-              }),
-            ),
-          ]);
+          );
         },
       );
     },
   };
-}
-
-export async function requireActivePerson(
-  store: IDBObjectStore,
-  personId: string,
-): Promise<StoredPerson> {
-  const record = await requestToPromise<unknown | undefined>(
-    store.get(personId),
-  );
-  if (!record) {
-    throw new Error('User not found');
-  }
-
-  const person = storedPersonSchema.parse(record);
-  if (person.deletedAt !== null) {
-    throw new Error('User not found');
-  }
-  return person;
 }

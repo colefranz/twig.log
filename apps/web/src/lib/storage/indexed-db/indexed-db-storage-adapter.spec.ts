@@ -138,6 +138,33 @@ describe('createIndexedDbStorageAdapter', () => {
     ]);
   });
 
+  it('quick-logs catalog items as planned without promoting them', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const item = await adapter.createCatalogItem(person.id, {
+      name: 'Oats',
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
+    });
+
+    await adapter.quickLogCatalogItems(person.id, {
+      catalogItemIds: [item.id],
+      date: '2026-11-29',
+      status: 'planned',
+    });
+
+    const meals = await adapter.getDailyMeals(person.id, '2026-11-29');
+    expect(meals.entries).toEqual([]);
+    expect(meals.plannedEntries[0]).toMatchObject({
+      name: 'Oats',
+      status: 'planned',
+    });
+    expect(await adapter.listCatalogItems(person.id)).toEqual([
+      expect.objectContaining({ id: item.id, logCount: 0 }),
+    ]);
+  });
+
   it('marks planned entries eaten on their planned date', async () => {
     const now = new Date('2026-11-29T18:00:00.000Z');
     const adapter = createIndexedDbStorageAdapter({

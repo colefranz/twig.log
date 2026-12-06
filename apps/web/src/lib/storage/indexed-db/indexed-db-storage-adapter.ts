@@ -1,7 +1,6 @@
 import type { StorageAdapter } from '../storage-adapter';
-import { createCatalogStorage } from './catalog-storage';
 import { IndexedDbDatabase, type IndexedDbDatabaseOptions } from './database';
-import { createLogEntriesStorage } from './log-entries-storage';
+import { createJournal } from './journal';
 import { createPeopleStorage } from './people-storage';
 import { createSnapshotStorage } from './snapshot-storage';
 
@@ -12,8 +11,7 @@ export function createIndexedDbStorageAdapter(
 
   return {
     ...createPeopleStorage(database),
-    ...createLogEntriesStorage(database),
-    ...createCatalogStorage(database),
+    ...createJournal(database),
     ...createSnapshotStorage(database),
   };
 }
