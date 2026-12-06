@@ -8,9 +8,18 @@ test.describe('onboarding', () => {
     await page.getByLabel('Create a new profile').click();
 
     await expect(
+      page.getByRole('heading', {
+        name: 'Keep twig.log one tap away',
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 1 of 3')).toBeVisible();
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
+
+    await expect(
       page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 1 of 2')).toBeVisible();
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
@@ -19,6 +28,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
+    await expect(page.getByText('Step 3 of 3')).toBeVisible();
     await page.getByLabel('Name').fill('New User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
@@ -35,6 +45,7 @@ test.describe('onboarding', () => {
   test('resumes the current step after a refresh', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
@@ -43,6 +54,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
+    await expect(page.getByText('Step 3 of 3')).toBeVisible();
 
     await page.reload();
 
@@ -52,7 +64,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 2')).toBeVisible();
+    await expect(page.getByText('Step 3 of 3')).toBeVisible();
   });
 
   test('replays the welcome step from Account', async ({ page }) => {

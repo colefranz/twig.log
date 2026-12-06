@@ -1,5 +1,6 @@
 'use client';
 
+import '@/lib/pwa/install';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';

@@ -22,8 +22,10 @@ import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
+import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser } from '@/lib/auth';
+import { useIsStandalone } from '@/lib/pwa/standalone';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
 export default function AccountPage() {
@@ -31,6 +33,7 @@ export default function AccountPage() {
   const { person, error } = useActivePerson();
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
+  const isStandalone = useIsStandalone();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
   const deleteUserMutation = useMutation({
@@ -62,6 +65,17 @@ export default function AccountPage() {
           <CloudBackupSection />
           <DataBackupSection />
         </BackupCard>
+
+        {!isStandalone && (
+          <Card variant="outlined">
+            <CardContent>
+              <Stack spacing={1.5}>
+                <Typography variant="subtitle1">Install app</Typography>
+                <InstallGuidance />
+              </Stack>
+            </CardContent>
+          </Card>
+        )}
 
         <Card variant="outlined">
           <CardContent>

@@ -8,6 +8,7 @@ interface OnboardingActionsProps {
   readonly primaryLabel: string;
   readonly onPrimary?: () => void;
   readonly primaryType?: 'button' | 'submit';
+  readonly primaryVariant?: 'contained' | 'outlined' | 'text';
   readonly primaryDisabled?: boolean;
   readonly primaryPending?: boolean;
 }
@@ -16,6 +17,7 @@ export function OnboardingActions({
   primaryLabel,
   onPrimary,
   primaryType = 'button',
+  primaryVariant = 'contained',
   primaryDisabled = false,
   primaryPending = false,
 }: OnboardingActionsProps) {
@@ -47,7 +49,7 @@ export function OnboardingActions({
 
       <Button
         type={primaryType}
-        variant="contained"
+        variant={primaryVariant}
         startIcon={
           primaryPending ? <CircularProgress size={16} color="inherit" /> : null
         }

@@ -2,11 +2,13 @@
 
 import type { PersonSummary } from '@branz/contracts';
 import type { ComponentType } from 'react';
+import { InstallStep } from './InstallStep';
 import { ProfileStep } from './ProfileStep';
 import { WelcomeStep } from './WelcomeStep';
 
 export interface OnboardingStepContext {
   readonly hasActiveUser: boolean;
+  readonly isStandalone: boolean;
 }
 
 export interface OnboardingStepProps {
@@ -20,6 +22,13 @@ export interface OnboardingStep {
   readonly isApplicable: (context: OnboardingStepContext) => boolean;
   readonly Component: ComponentType<OnboardingStepProps>;
 }
+
+export const INSTALL_STEP: OnboardingStep = {
+  id: 'install',
+  title: 'Install',
+  isApplicable: ({ isStandalone }) => !isStandalone,
+  Component: InstallStep,
+};
 
 export const WELCOME_STEP: OnboardingStep = {
   id: 'welcome',
@@ -36,6 +45,7 @@ export const PROFILE_STEP: OnboardingStep = {
 };
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
+  INSTALL_STEP,
   WELCOME_STEP,
   PROFILE_STEP,
 ];

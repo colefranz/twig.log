@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { writeOnboardingSession } from '@/lib/onboarding/progress';
+import { useIsStandalone } from '@/lib/pwa/standalone';
 import { OnboardingNavigationProvider } from './navigation';
 import { ONBOARDING_STEPS, type OnboardingStep } from './steps';
 
@@ -33,9 +34,13 @@ export function OnboardingFlow({
   isReplay = false,
 }: OnboardingFlowProps): ReactNode {
   const router = useRouter();
+  const isStandalone = useIsStandalone();
   const steps = useMemo(
-    () => stepRegistry.filter((step) => step.isApplicable({ hasActiveUser })),
-    [hasActiveUser, stepRegistry],
+    () =>
+      stepRegistry.filter((step) =>
+        step.isApplicable({ hasActiveUser, isStandalone }),
+      ),
+    [hasActiveUser, isStandalone, stepRegistry],
   );
   const [stepIndex, setStepIndex] = useState(() => {
     const storedIndex = steps.findIndex((step) => step.id === initialStepId);
