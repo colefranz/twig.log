@@ -38,6 +38,7 @@ interface OnboardingFlowProps {
   readonly exitHref?: string;
   readonly stepRegistry?: readonly OnboardingStep[];
   readonly isReplay?: boolean;
+  readonly isNewProfile?: boolean;
 }
 
 export function OnboardingFlow({
@@ -47,6 +48,7 @@ export function OnboardingFlow({
   exitHref = '/',
   stepRegistry = ONBOARDING_STEPS,
   isReplay = false,
+  isNewProfile = false,
 }: OnboardingFlowProps): ReactNode {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
@@ -180,7 +182,11 @@ export function OnboardingFlow({
             }}
             style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
           >
-            <Step person={person} isReplay={isReplay} />
+            <Step
+              person={person}
+              isReplay={isReplay}
+              isNewProfile={isNewProfile}
+            />
           </motion.div>
         </AnimatePresence>
       </Container>

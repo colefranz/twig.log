@@ -87,6 +87,50 @@ test.describe('onboarding', () => {
     ).toBeVisible();
   });
 
+  test('starts fresh from the create-profile action', async ({ page }) => {
+    await page.goto('/onboarding');
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+    ).toBeVisible();
+
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+
+    await expect(page.getByText('Step 1 of 6')).toBeVisible();
+  });
+
+  test('discards the new profile when going back from the AI key step', async ({
+    page,
+  }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Name').fill('Temp User');
+    await page.getByRole('button', { name: 'Create profile' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+
+    await expect(
+      page.getByRole('heading', {
+        name: 'What should we call you?',
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Name')).toHaveValue('');
+
+    await page.goto('/sign-in');
+    await expect(
+      page.getByRole('heading', { name: 'Who is logging?', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Temp User')).toHaveCount(0);
+  });
+
   test('exits onboarding from the first step', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearOnboardingSession,
   completeOnboarding,
+  forgetOnboardingPerson,
   isOnboardingComplete,
   readOnboardingSession,
   resolveStepIndex,
@@ -73,6 +74,29 @@ describe('onboarding progress', () => {
     expect(isOnboardingComplete('person-1')).toBe(true);
     expect(isOnboardingComplete('person-2')).toBe(false);
     expect(readOnboardingSession()).toBeNull();
+  });
+
+  it('forgets a deleted person and their session', () => {
+    completeOnboarding('person-1');
+    completeOnboarding('person-2');
+    writeOnboardingSession({ stepId: 'finish', personId: 'person-1' });
+
+    forgetOnboardingPerson('person-1');
+
+    expect(isOnboardingComplete('person-1')).toBe(false);
+    expect(isOnboardingComplete('person-2')).toBe(true);
+    expect(readOnboardingSession()).toBeNull();
+  });
+
+  it('keeps a session that belongs to another person', () => {
+    writeOnboardingSession({ stepId: 'targets', personId: 'person-2' });
+
+    forgetOnboardingPerson('person-1');
+
+    expect(readOnboardingSession()).toEqual({
+      stepId: 'targets',
+      personId: 'person-2',
+    });
   });
 });
 

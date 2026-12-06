@@ -27,6 +27,7 @@ import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser, setStoredUser } from '@/lib/auth';
+import { forgetOnboardingPerson } from '@/lib/onboarding/progress';
 import { useIsStandalone } from '@/lib/pwa/standalone';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
@@ -59,6 +60,9 @@ export default function AccountPage() {
       return storage.deletePerson(person.id);
     },
     onSuccess: () => {
+      if (person) {
+        forgetOnboardingPerson(person.id);
+      }
       clearStoredUser();
       queryClient.clear();
       router.replace('/sign-in');

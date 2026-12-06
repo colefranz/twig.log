@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
-import { clearStoredUser, useActiveUser } from '@/lib/auth';
+import { clearStoredUser, getStoredUser, useActiveUser } from '@/lib/auth';
 import {
   isOnboardingComplete,
   readOnboardingSession,
@@ -16,9 +16,12 @@ export default function OnboardingPage() {
   const router = useRouter();
   const user = useActiveUser();
   const storage = useStorageAdapter();
-  const [initialStepId] = useState(
-    () => readOnboardingSession()?.stepId ?? null,
-  );
+  const [initialSession] = useState(() => {
+    const session = readOnboardingSession();
+    const isStale = Boolean(session?.personId) && getStoredUser() === null;
+    return isStale ? null : session;
+  });
+  const [startedSignedOut] = useState(() => getStoredUser() === null);
 
   const personQuery = useQuery({
     queryKey: storageKeys.person(user),
@@ -48,8 +51,9 @@ export default function OnboardingPage() {
   return (
     <OnboardingFlow
       person={personQuery.data ?? null}
-      hasActiveUser={typeof user === 'string'}
-      initialStepId={initialStepId}
+      hasActiveUser={!startedSignedOut && initialSession === null}
+      isNewProfile={startedSignedOut}
+      initialStepId={initialSession?.stepId ?? null}
     />
   );
 }

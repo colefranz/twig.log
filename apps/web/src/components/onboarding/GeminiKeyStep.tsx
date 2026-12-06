@@ -1,13 +1,19 @@
 'use client';
 
-import { Stack, Typography } from '@mui/material';
+import { Alert, Stack, Typography } from '@mui/material';
 import { GeminiKeyForm } from '@/components/GeminiKeyForm';
 import { useGeminiKeyEditor } from '@/hooks/useGeminiKeyEditor';
 import { OnboardingActions } from './OnboardingActions';
 import { useOnboardingNavigation } from './navigation';
+import type { OnboardingStepProps } from './steps';
+import { useOnboardingProfile } from './useOnboardingProfile';
 
-export function GeminiKeyStep() {
-  const { next } = useOnboardingNavigation();
+export function GeminiKeyStep({ person, isNewProfile }: OnboardingStepProps) {
+  const { next, back } = useOnboardingNavigation();
+  const { discard, canDiscard } = useOnboardingProfile({
+    person,
+    isNewProfile,
+  });
   const editor = useGeminiKeyEditor();
 
   const handleContinue = () => {
@@ -20,6 +26,19 @@ export function GeminiKeyStep() {
     }
 
     next();
+  };
+
+  const handleBack = () => {
+    if (discard.isPending) {
+      return;
+    }
+
+    if (!canDiscard) {
+      back();
+      return;
+    }
+
+    discard.mutate(undefined, { onSuccess: back });
   };
 
   return (
@@ -37,10 +56,13 @@ export function GeminiKeyStep() {
 
       <GeminiKeyForm editor={editor} />
 
+      {discard.error && <Alert severity="error">{discard.error.message}</Alert>}
+
       <OnboardingActions
         primaryLabel={editor.isDirty ? 'Save and continue' : 'Continue'}
         primaryDisabled={!editor.value.trim()}
-        hideBack
+        backPending={discard.isPending}
+        onBack={handleBack}
         onPrimary={handleContinue}
       />
     </Stack>

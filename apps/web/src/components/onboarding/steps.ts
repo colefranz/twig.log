@@ -17,6 +17,7 @@ export interface OnboardingStepContext {
 export interface OnboardingStepProps {
   readonly person: PersonSummary | null;
   readonly isReplay: boolean;
+  readonly isNewProfile: boolean;
 }
 
 export interface OnboardingStep {

@@ -64,3 +64,15 @@ export function completeOnboarding(personId: string): void {
   );
   clearOnboardingSession();
 }
+
+export function forgetOnboardingPerson(personId: string): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  window.localStorage.removeItem(completionKey(personId));
+
+  if (readOnboardingSession()?.personId === personId) {
+    clearOnboardingSession();
+  }
+}

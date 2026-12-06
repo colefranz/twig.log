@@ -12,6 +12,8 @@ interface OnboardingActionsProps {
   readonly primaryDisabled?: boolean;
   readonly primaryPending?: boolean;
   readonly hideBack?: boolean;
+  readonly onBack?: () => void;
+  readonly backPending?: boolean;
 }
 
 export function OnboardingActions({
@@ -22,6 +24,8 @@ export function OnboardingActions({
   primaryDisabled = false,
   primaryPending = false,
   hideBack = false,
+  onBack,
+  backPending = false,
 }: OnboardingActionsProps) {
   const { stepIndex, back } = useOnboardingNavigation();
 
@@ -40,8 +44,8 @@ export function OnboardingActions({
         <Button
           type="button"
           startIcon={<ArrowBackIcon />}
-          disabled={primaryPending}
-          onClick={back}
+          disabled={primaryPending || backPending}
+          onClick={onBack ?? back}
         >
           Back
         </Button>

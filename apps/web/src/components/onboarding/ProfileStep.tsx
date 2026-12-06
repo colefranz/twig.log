@@ -1,41 +1,26 @@
 'use client';
 
 import { Alert, Stack, TextField, Typography } from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEventHandler } from 'react';
-import { setStoredUser } from '@/lib/auth';
-import { clearOnboardingSession } from '@/lib/onboarding/progress';
-import { storageKeys } from '@/lib/storage/query-keys';
-import { useStorageAdapter } from '@/lib/storage/storage-context';
 import { OnboardingActions } from './OnboardingActions';
 import { useOnboardingNavigation } from './navigation';
+import type { OnboardingStepProps } from './steps';
+import { useOnboardingProfile } from './useOnboardingProfile';
 
-export function ProfileStep() {
-  const storage = useStorageAdapter();
-  const queryClient = useQueryClient();
+export function ProfileStep({ person, isNewProfile }: OnboardingStepProps) {
   const { next } = useOnboardingNavigation();
+  const { create } = useOnboardingProfile({ person, isNewProfile });
   const [name, setName] = useState('');
-
-  const createPerson = useMutation({
-    mutationFn: (value: string) => storage.createPerson({ name: value }),
-    onSuccess: (person) => {
-      setStoredUser(person.name);
-      queryClient.setQueryData(storageKeys.person(person.name), person);
-      void queryClient.invalidateQueries({ queryKey: storageKeys.people });
-      clearOnboardingSession();
-      next();
-    },
-  });
 
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     const trimmed = name.trim();
 
-    if (!trimmed || createPerson.isPending) {
+    if (!trimmed || create.isPending) {
       return;
     }
 
-    createPerson.mutate(trimmed);
+    create.mutate(trimmed, { onSuccess: next });
   };
 
   return (
@@ -57,25 +42,23 @@ export function ProfileStep() {
           fullWidth
           label="Name"
           value={name}
-          disabled={createPerson.isPending}
+          disabled={create.isPending}
           slotProps={{ htmlInput: { maxLength: 60 } }}
           onChange={(event) => {
             setName(event.target.value);
-            if (createPerson.error) {
-              createPerson.reset();
+            if (create.error) {
+              create.reset();
             }
           }}
         />
-        {createPerson.error && (
-          <Alert severity="error">{createPerson.error.message}</Alert>
-        )}
+        {create.error && <Alert severity="error">{create.error.message}</Alert>}
       </Stack>
 
       <OnboardingActions
         primaryLabel="Create profile"
         primaryType="submit"
         primaryDisabled={!name.trim()}
-        primaryPending={createPerson.isPending}
+        primaryPending={create.isPending}
       />
     </Stack>
   );

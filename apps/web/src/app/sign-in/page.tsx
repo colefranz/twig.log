@@ -16,6 +16,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { setStoredUser, useActiveUser } from '@/lib/auth';
+import { clearOnboardingSession } from '@/lib/onboarding/progress';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
@@ -43,6 +44,11 @@ export default function SignInPage() {
   const handleSelect = (name: string) => {
     setStoredUser(name);
     router.replace('/');
+  };
+
+  const handleCreateProfile = () => {
+    clearOnboardingSession();
+    router.push('/onboarding');
   };
 
   return (
@@ -89,7 +95,7 @@ export default function SignInPage() {
             >
               <CardActionArea
                 aria-label="Create a new profile"
-                onClick={() => router.push('/onboarding')}
+                onClick={handleCreateProfile}
                 sx={{
                   p: 3,
                   height: '100%',
