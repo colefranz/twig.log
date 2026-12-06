@@ -138,3 +138,56 @@ test('resets draft changes without leaving edit mode', async ({ page }) => {
     }),
   ).toBeVisible();
 });
+
+test('submits suggested targets on the first click', async ({ page }) => {
+  await page.route('https://generativelanguage.googleapis.com/**', (route) =>
+    route.fulfill({
+      json: {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    targetCalories: 2600,
+                    targetProtein: 170,
+                    targetCarbs: 260,
+                    targetFat: 80,
+                    targetFibre: 32,
+                    targetSalt: 6,
+                    targetSugar: 40,
+                    rationale: 'Steady lean bulk.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    }),
+  );
+
+  await seed(page, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+  await page.evaluate(() =>
+    localStorage.setItem('branz_gemini_api_key', 'test-key'),
+  );
+  await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
+  await page
+    .getByPlaceholder(/Describe yourself/)
+    .fill(
+      Array.from(
+        { length: 8 },
+        (_, index) => `Line ${index + 1} of profile`,
+      ).join('\n'),
+    );
+
+  const request = page.waitForRequest(
+    'https://generativelanguage.googleapis.com/**',
+  );
+  await page.getByRole('button', { name: 'Suggest Targets' }).click();
+
+  await request;
+  await expect(page.getByText('Steady lean bulk.')).toBeVisible();
+});

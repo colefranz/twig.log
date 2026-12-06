@@ -8,7 +8,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
 import { AiIcon } from '@/components/AiIcon';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
@@ -35,7 +34,6 @@ export function NutritionPrompt({
   aiDisabledReason = null,
   rationale,
 }: NutritionPromptProps) {
-  const [isEditing, setIsEditing] = useState(false);
   const aiEnabled = aiDisabledReason === null;
 
   return (
@@ -44,11 +42,9 @@ export function NutritionPrompt({
         fullWidth
         multiline
         minRows={2}
-        maxRows={isEditing ? 10 : 5}
+        maxRows={10}
         value={prompt}
         onChange={(event) => onChange(event.target.value)}
-        onFocus={() => setIsEditing(true)}
-        onBlur={() => setIsEditing(false)}
         disabled={isSubmitting || !aiEnabled}
         placeholder={placeholder}
       />
