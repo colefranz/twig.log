@@ -2,39 +2,34 @@
 
 import { Box } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { ThemeColor } from '@/app/theme';
+import type { NutrientPresentation } from '@/lib/nutrient-presentation';
 
 interface NutrientProgressBarProps {
-  label: string;
+  nutrient: NutrientPresentation;
   current: number;
   target: number;
-  unit: string;
-  color: ThemeColor;
   planned?: number;
 }
 
-function percentageOf(value: number, target: number): number {
-  return target > 0 ? (value / target) * 100 : 0;
-}
-
 export function NutrientProgressBar({
-  label,
+  nutrient,
   current,
   target,
-  unit,
-  color,
   planned = 0,
 }: NutrientProgressBarProps) {
-  const eatenPercentage = Math.min(100, percentageOf(current, target));
+  const eatenPercentage = Math.min(
+    100,
+    nutrient.progress(current, target) * 100,
+  );
   const plannedPercentage = Math.max(
     0,
-    Math.min(100 - eatenPercentage, percentageOf(planned, target)),
+    Math.min(100 - eatenPercentage, nutrient.progress(planned, target) * 100),
   );
 
   return (
     <Box
       role="progressbar"
-      aria-label={`${label}: ${current} of ${target} ${unit} eaten, ${planned} planned`}
+      aria-label={`${nutrient.label}: ${current} of ${target} ${nutrient.unit} eaten, ${planned} planned`}
       aria-valuemin={0}
       aria-valuemax={target}
       aria-valuenow={Math.min(current, target)}
@@ -52,7 +47,7 @@ export function NutrientProgressBar({
           inset: 0,
           width: `${eatenPercentage}%`,
           borderRadius: 999,
-          backgroundColor: (theme) => theme.palette[color].main,
+          backgroundColor: (theme) => theme.palette[nutrient.color].main,
           transition: 'width 0.3s ease',
         }}
       />

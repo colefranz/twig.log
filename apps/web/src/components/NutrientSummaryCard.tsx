@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  NUTRIENT_DEFINITIONS,
   emptyNutrientValues,
   nutrientMode,
   orderedNutrientKeys,
@@ -35,6 +34,10 @@ import { NutritionPrompt } from '@/components/NutritionPrompt';
 import { useNutrientSettings } from '@/hooks/useNutrientSettings';
 import { useTargetSuggestions } from '@/hooks/useTargetSuggestions';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
+import {
+  nutrientPresentation,
+  type NutrientPresentation,
+} from '@/lib/nutrient-presentation';
 
 interface NutrientSummaryCardProps {
   person: PersonSummary;
@@ -45,46 +48,34 @@ interface NutrientSummaryCardProps {
 }
 
 interface NutrientRowProps {
-  label: string;
+  nutrient: NutrientPresentation;
   current: number;
   planned: number;
   target: number;
-  unit: string;
-  color: keyof typeof NUTRIENT_DEFINITIONS;
 }
 
-function NutrientRow({
-  label,
-  current,
-  planned,
-  target,
-  unit,
-  color,
-}: NutrientRowProps) {
+function NutrientRow({ nutrient, current, planned, target }: NutrientRowProps) {
   return (
     <Box>
       <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {label}
+          {nutrient.label}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {current}
+          {nutrient.formatWithTarget(current, target)}
           {planned > 0 && (
             <Box component="span" sx={{ color: 'info.main' }}>
               {` (+${planned} planned)`}
             </Box>
           )}
-          {target > 0 ? ` / ${target} ${unit}` : ` ${unit}`}
         </Typography>
       </Stack>
       {target > 0 && (
         <NutrientProgressBar
-          label={label}
+          nutrient={nutrient}
           current={current}
           planned={planned}
           target={target}
-          unit={unit}
-          color={color}
         />
       )}
     </Box>
@@ -247,14 +238,12 @@ export function NutrientSummaryCard({
             orderedNutrientKeys(person.nutrientOrder, states).map((key) => (
               <NutrientRow
                 key={key}
-                label={NUTRIENT_DEFINITIONS[key].label}
+                nutrient={nutrientPresentation(key)}
                 current={totals[key]}
                 planned={plannedTotals[key]}
                 target={
                   nutrientMode(states[key]) === 'target' ? targets[key] : 0
                 }
-                unit={NUTRIENT_DEFINITIONS[key].unit}
-                color={key}
               />
             ))
           )}

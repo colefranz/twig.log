@@ -1,9 +1,7 @@
 'use client';
 
-import type { ThemeColor } from '@/app/theme';
 import { clamp, useNumericDraft } from '@/hooks/useNumericDraft';
 import {
-  NUTRIENT_DEFINITIONS,
   groupedNutrientOrder,
   nutrientMode,
   reorderNutrient,
@@ -29,6 +27,10 @@ import {
 } from '@mui/material';
 import type { ReactNode } from 'react';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
+import {
+  nutrientPresentation,
+  type NutrientPresentation,
+} from '@/lib/nutrient-presentation';
 
 const DENSITY = {
   control: 24,
@@ -188,9 +190,8 @@ function NutrientRow({
   onMoveUp,
   onMoveDown,
 }: NutrientRowProps) {
-  const definition = NUTRIENT_DEFINITIONS[nutrientKey];
+  const nutrient = nutrientPresentation(nutrientKey);
   const isHidden = mode === 'hide';
-  const color = nutrientKey as ThemeColor;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -205,13 +206,13 @@ function NutrientRow({
         }}
       >
         <MoveButton
-          label={`Move ${definition.label} up`}
+          label={`Move ${nutrient.label} up`}
           disabled={!canMoveUp}
           onClick={onMoveUp}
           direction="up"
         />
         <MoveButton
-          label={`Move ${definition.label} down`}
+          label={`Move ${nutrient.label} down`}
           disabled={!canMoveDown}
           onClick={onMoveDown}
           direction="down"
@@ -235,7 +236,7 @@ function NutrientRow({
               textDecoration: isHidden ? 'line-through' : 'none',
             }}
           >
-            {`${definition.label} (${definition.unit})`}
+            {`${nutrient.label} (${nutrient.unit})`}
           </Typography>
 
           <Box
@@ -248,11 +249,8 @@ function NutrientRow({
           >
             {mode === 'target' && (
               <TargetPill
-                color={color}
-                label={definition.label}
-                step={definition.targetStep}
+                nutrient={nutrient}
                 target={target}
-                max={definition.target.max}
                 onChange={onTargetChange}
               />
             )}
@@ -271,12 +269,10 @@ function NutrientRow({
 
         {mode === 'target' && (
           <NutrientProgressBar
-            label={definition.label}
+            nutrient={nutrient}
             current={value}
             planned={planned}
             target={target}
-            unit={definition.unit}
-            color={color}
           />
         )}
       </Stack>
@@ -314,28 +310,20 @@ function MoveButton({ label, disabled, direction, onClick }: MoveButtonProps) {
 }
 
 interface TargetPillProps {
-  color: ThemeColor;
-  label: string;
-  step: number;
+  nutrient: NutrientPresentation;
   target: number;
-  max: number;
   onChange: (value: number) => void;
 }
 
-function TargetPill({
-  color,
-  label,
-  step,
-  target,
-  max,
-  onChange,
-}: TargetPillProps) {
+function TargetPill({ nutrient, target, onChange }: TargetPillProps) {
   const { text, handleChange, commit, adjust } = useNumericDraft({
     value: target,
     min: 0,
-    max,
+    max: nutrient.target.max,
     onChange,
   });
+  const step = nutrient.targetStep;
+  const color = nutrient.color;
 
   return (
     <Stack
@@ -353,8 +341,8 @@ function TargetPill({
     >
       <IconButton
         size="small"
-        aria-label={`Decrease ${label} target`}
-        disabled={clamp(target - step, 0, max) === target}
+        aria-label={`Decrease ${nutrient.label} target`}
+        disabled={clamp(target - step, 0, nutrient.target.max) === target}
         onClick={() => adjust(-step)}
         sx={{
           width: DENSITY.pillButton,
@@ -372,7 +360,7 @@ function TargetPill({
         slotProps={{
           input: {
             inputMode: 'numeric',
-            'aria-label': `${label} target`,
+            'aria-label': `${nutrient.label} target`,
             style: { textAlign: 'center' },
           },
         }}
@@ -385,8 +373,8 @@ function TargetPill({
       />
       <IconButton
         size="small"
-        aria-label={`Increase ${label} target`}
-        disabled={clamp(target + step, 0, max) === target}
+        aria-label={`Increase ${nutrient.label} target`}
+        disabled={clamp(target + step, 0, nutrient.target.max) === target}
         onClick={() => adjust(step)}
         sx={{
           width: DENSITY.pillButton,

@@ -1,8 +1,6 @@
 'use client';
 
-import type { ThemeColor } from '@/app/theme';
 import {
-  NUTRIENT_DEFINITIONS,
   NUTRIENT_KEYS,
   type NutrientKey,
   type NutrientValues,
@@ -20,16 +18,10 @@ import {
 import { clamp, useNumericDraft } from '@/hooks/useNumericDraft';
 import { NutritionPrompt } from '@/components/NutritionPrompt';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
-
-interface NutrientFieldConfig {
-  key: NutrientKey;
-  label: string;
-  unit: string;
-  min: number;
-  max: number;
-  step: number;
-  color: ThemeColor;
-}
+import {
+  nutrientPresentation,
+  type NutrientPresentation,
+} from '@/lib/nutrient-presentation';
 
 const portionMultipliers = [
   { value: 0.5, label: '0.5x' },
@@ -76,19 +68,9 @@ export function NutrientEditor({
   rationale,
   error,
 }: NutrientEditorProps) {
-  const itemFields: readonly NutrientFieldConfig[] = nutrientKeys.map((key) => {
-    const definition = NUTRIENT_DEFINITIONS[key];
-
-    return {
-      key,
-      label: definition.label,
-      unit: definition.unit,
-      min: definition.entry.min,
-      max: definition.entry.max,
-      step: definition.step,
-      color: key,
-    };
-  });
+  const itemFields: readonly NutrientPresentation[] = nutrientKeys.map((key) =>
+    nutrientPresentation(key),
+  );
 
   const updateField = (key: NutrientKey, value: number) => {
     onNutrientsChange({ ...nutrients, [key]: value });
@@ -103,8 +85,8 @@ export function NutrientEditor({
     for (const field of itemFields) {
       scaled[field.key] = clamp(
         source[field.key] * multiplier,
-        field.min,
-        field.max,
+        field.entry.min,
+        field.entry.max,
       );
     }
 
@@ -165,7 +147,7 @@ export function NutrientEditor({
       {itemFields.map((field) => (
         <ItemNutrientField
           key={field.key}
-          field={field}
+          nutrient={field}
           value={nutrients[field.key]}
           onChange={(value) => updateField(field.key, value)}
         />
@@ -177,25 +159,27 @@ export function NutrientEditor({
 }
 
 interface NutrientFieldProps {
-  field: NutrientFieldConfig;
+  nutrient: NutrientPresentation;
   value: number;
   onChange: (value: number) => void;
 }
 
-function ItemNutrientField({ field, value, onChange }: NutrientFieldProps) {
+function ItemNutrientField({ nutrient, value, onChange }: NutrientFieldProps) {
   const { text, handleChange, commit, adjust } = useNumericDraft({
     value,
-    min: field.min,
-    max: field.max,
+    min: nutrient.entry.min,
+    max: nutrient.entry.max,
     onChange,
   });
 
   const renderStepButton = (delta: number) => (
     <Button
       key={delta}
-      color={field.color}
+      color={nutrient.color}
       onClick={() => adjust(delta)}
-      disabled={clamp(value + delta, field.min, field.max) === value}
+      disabled={
+        clamp(value + delta, nutrient.entry.min, nutrient.entry.max) === value
+      }
       sx={{
         flex: { xs: 1, sm: '0 0 auto' },
         minWidth: { xs: 0, sm: 44 },
@@ -213,8 +197,8 @@ function ItemNutrientField({ field, value, onChange }: NutrientFieldProps) {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <ButtonGroup
         size="small"
-        color={field.color}
-        aria-label={`Subtract from ${field.label}`}
+        color={nutrient.color}
+        aria-label={`Subtract from ${nutrient.label}`}
         sx={{ flexShrink: 0 }}
       >
         {negativeDeltas.map(renderStepButton)}
@@ -223,30 +207,30 @@ function ItemNutrientField({ field, value, onChange }: NutrientFieldProps) {
       <TextField
         fullWidth
         size="small"
-        color={field.color}
-        label={`${field.label} (${field.unit})`}
+        color={nutrient.color}
+        label={`${nutrient.label} (${nutrient.unit})`}
         value={text}
         onChange={(event) => handleChange(event.target.value)}
         onBlur={commit}
         slotProps={{
           htmlInput: {
             inputMode: 'numeric',
-            'aria-label': `${field.label} (${field.unit})`,
+            'aria-label': `${nutrient.label} (${nutrient.unit})`,
           },
         }}
         sx={{
           minWidth: 0,
-          '& .MuiInputLabel-root': { color: `${field.color}.main` },
+          '& .MuiInputLabel-root': { color: `${nutrient.color}.main` },
           '& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline': {
-            borderColor: `${field.color}.main`,
+            borderColor: `${nutrient.color}.main`,
           },
         }}
       />
 
       <ButtonGroup
         size="small"
-        color={field.color}
-        aria-label={`Add to ${field.label}`}
+        color={nutrient.color}
+        aria-label={`Add to ${nutrient.label}`}
         sx={{ flexShrink: 0 }}
       >
         {positiveDeltas.map(renderStepButton)}

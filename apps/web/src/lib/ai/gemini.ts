@@ -24,6 +24,7 @@ import {
   type SuggestionsResponse,
 } from '@branz/contracts';
 import { z } from 'zod';
+import { nutrientPresentation } from '../nutrient-presentation';
 import { fromEntries } from '../typed-object';
 import { getGeminiApiKey } from './api-key';
 
@@ -78,7 +79,7 @@ function targetJsonKeys(keys: readonly NutrientKey[]): string[] {
 
 function formatNutrientNames(keys: readonly NutrientKey[]): string {
   return keys
-    .map((key) => NUTRIENT_DEFINITIONS[key].label.toLowerCase())
+    .map((key) => nutrientPresentation(key).label.toLowerCase())
     .join(', ');
 }
 
@@ -87,7 +88,7 @@ function formatNutrientList(
 ): string {
   return keys
     .map((key) => {
-      const { label, unit } = NUTRIENT_DEFINITIONS[key];
+      const { label, unit } = nutrientPresentation(key);
 
       return `${label.toLowerCase()} (${unit})`;
     })
@@ -96,9 +97,9 @@ function formatNutrientList(
 
 function formatEntryBounds(): string {
   return NUTRIENT_KEYS.map((key) => {
-    const { min, max } = NUTRIENT_DEFINITIONS[key].entry;
+    const { entry } = nutrientPresentation(key);
 
-    return `${key} ${min}-${max}`;
+    return `${key} ${entry.min}-${entry.max}`;
   }).join(', ');
 }
 
@@ -122,13 +123,7 @@ function formatNutrients(
       return [];
     }
 
-    const { unit, compactUnit, label } = NUTRIENT_DEFINITIONS[key];
-
-    if (compactUnit === unit) {
-      return [`${value} ${unit}`];
-    }
-
-    return [`${value}${unit} ${compact ? compactUnit : label.toLowerCase()}`];
+    return [nutrientPresentation(key).format(value, { compact })];
   }).join(', ');
 }
 

@@ -1,7 +1,8 @@
-import { NUTRIENT_DEFINITIONS, type NutrientValues } from '@branz/contracts';
+import type { NutrientValues } from '@branz/contracts';
 import { Box } from '@mui/material';
 import { Fragment } from 'react';
 import { useVisibleNutrientKeys } from '@/components/NutrientVisibilityProvider';
+import { nutrientPresentation } from '@/lib/nutrient-presentation';
 
 export interface NutrientValuesProps {
   nutrients: NutrientValues;
@@ -19,14 +20,7 @@ export function NutrientValues({
   return (
     <>
       {nutrientKeys.map((key, index) => {
-        const definition = NUTRIENT_DEFINITIONS[key];
-        const label = compact
-          ? definition.compactUnit
-          : definition.label.toLowerCase();
-        const value =
-          definition.unit === 'g'
-            ? `${nutrients[key]}${definition.unit} ${label}`
-            : `${nutrients[key]} ${definition.unit}`;
+        const nutrient = nutrientPresentation(key);
 
         return (
           <Fragment key={key}>
@@ -35,8 +29,8 @@ export function NutrientValues({
                 {' · '}
               </Box>
             )}
-            <Box component="span" sx={{ color: key }}>
-              {value}
+            <Box component="span" sx={{ color: nutrient.color }}>
+              {nutrient.format(nutrients[key], { compact })}
             </Box>
           </Fragment>
         );
