@@ -48,9 +48,9 @@ export function GeminiKeyStep({ person, isNewProfile }: OnboardingStepProps) {
           Add your free AI key
         </Typography>
         <Typography color="text.secondary">
-          twig.log uses Google&rsquo;s Gemini for AI logging, photo analysis,
-          and meal ideas. It runs from your browser with your own key, so there
-          is no subscription and no twig.log account.
+          twig.log uses Google&rsquo;s Gemini for AI logging and photo analysis.
+          It runs from your browser with your own key, so there is no
+          subscription and no twig.log account.
         </Typography>
       </Stack>
 

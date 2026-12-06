@@ -334,22 +334,6 @@ export function isTargetedNutrient(state: NutrientState): boolean {
   return nutrientMode(state) === 'target';
 }
 
-export function remainingNutrients(
-  targets: NutrientTargets,
-  values: NutrientValues,
-  states: NutrientStates,
-): Partial<NutrientValues> {
-  const remaining: Partial<NutrientValues> = {};
-
-  for (const key of NUTRIENT_KEYS) {
-    if (isTargetedNutrient(states[key])) {
-      remaining[key] = Math.max(0, targets[key] - values[key]);
-    }
-  }
-
-  return remaining;
-}
-
 export function visibleNutrientKeys(
   states: NutrientStates,
 ): readonly NutrientKey[] {

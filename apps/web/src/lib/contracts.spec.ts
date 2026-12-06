@@ -18,13 +18,11 @@ import {
   nutrientValuesEqual,
   nutrientValuesSchema,
   orderedNutrientKeys,
-  mealSuggestionSchema,
   personSchema,
   pickNutrients,
   pickTargetFields,
   pickTargets,
   reorderNutrient,
-  remainingNutrients,
   storageSnapshotSchema,
   storedPersonSchema,
   targetedNutrientKeys,
@@ -209,9 +207,6 @@ describe('nutrient registry', () => {
     expect(Object.keys(catalogItemSchema.shape)).toEqual(
       expect.arrayContaining([...NUTRIENT_KEYS]),
     );
-    expect(Object.keys(mealSuggestionSchema.shape)).toEqual(
-      expect.arrayContaining([...NUTRIENT_KEYS]),
-    );
     expect(Object.keys(personSchema.shape)).toEqual(
       expect.arrayContaining(
         NUTRIENT_KEYS.map((key) => NUTRIENT_DEFINITIONS[key].targetKey),
@@ -369,30 +364,5 @@ describe('nutrient registry', () => {
       targetProtein: 160,
       targetCarbs: 220,
     });
-  });
-
-  it('computes remaining nutrients for targeted nutrients only', () => {
-    const targets = {
-      ...emptyNutrientValues(),
-      calories: 2200,
-      protein: 160,
-      carbs: 220,
-    };
-
-    expect(
-      remainingNutrients(
-        targets,
-        { ...emptyNutrientValues(), calories: 2500, protein: 100 },
-        nutrientStates,
-      ),
-    ).toEqual({ calories: 0, protein: 60, carbs: 220 });
-
-    expect(
-      remainingNutrients(
-        targets,
-        { ...emptyNutrientValues(), calories: 2500, protein: 100 },
-        { ...nutrientStates, protein: { targeted: false, hidden: false } },
-      ),
-    ).toEqual({ calories: 0, carbs: 220 });
   });
 });

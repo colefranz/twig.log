@@ -116,39 +116,6 @@ describe('gemini', () => {
     ]);
   });
 
-  it('shapes meal suggestions', async () => {
-    generateContentMock.mockResolvedValueOnce(
-      reply({
-        suggestions: [
-          {
-            name: 'Toast',
-            description: 'Quick',
-            calories: 200.4,
-            protein: -1,
-            carbs: 30.6,
-          },
-        ],
-      }),
-    );
-
-    const { gemini } = await import('./gemini');
-    const result = await gemini.suggestMeals({
-      entries: [],
-      remaining: { calories: 1000, protein: 100, carbs: 100 },
-    });
-
-    expect(result.suggestions).toEqual([
-      {
-        name: 'Toast',
-        description: 'Quick',
-        ...emptyNutrientValues(),
-        calories: 200,
-        protein: 0,
-        carbs: 31,
-      },
-    ]);
-  });
-
   it('clamps recommended targets', async () => {
     generateContentMock.mockResolvedValueOnce(
       reply({

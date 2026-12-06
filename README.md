@@ -59,7 +59,7 @@ npm install
 npm run dev        # contracts + web on http://localhost:3000
 ```
 
-Open the app, create a person, then add your Gemini API key in **Account** to enable AI logging and suggestions. Manual logging works without a key.
+Open the app, create a person, then add your Gemini API key in **Account** to enable AI logging. Manual logging works without a key.
 
 ## Testing
 

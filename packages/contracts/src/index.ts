@@ -93,23 +93,6 @@ export const parseMealsSchema = z
   );
 export type ParseMealsInput = z.infer<typeof parseMealsSchema>;
 
-export const suggestMealsSchema = z.object({
-  date: dateParamSchema,
-});
-export type SuggestMealsInput = z.infer<typeof suggestMealsSchema>;
-
-export const mealSuggestionSchema = z.object({
-  name: z.string(),
-  description: z.string(),
-  ...nutrientShape(),
-});
-export type MealSuggestion = z.infer<typeof mealSuggestionSchema>;
-
-export const suggestionsResponseSchema = z.object({
-  suggestions: z.array(mealSuggestionSchema),
-});
-export type SuggestionsResponse = z.infer<typeof suggestionsResponseSchema>;
-
 export const createPersonSchema = z.object({
   name: z.string().trim().min(1).max(60),
 });
@@ -216,19 +199,6 @@ export const mealParseRequestSchema = z
     { message: 'Provide text, images, attached foods, or a combination' },
   );
 export type MealParseRequest = z.infer<typeof mealParseRequestSchema>;
-
-export const mealSuggestionRequestSchema = z.object({
-  entries: z
-    .array(
-      z.object({
-        name: z.string(),
-        ...nutrientShape(),
-      }),
-    )
-    .max(200),
-  remaining: z.partialRecord(nutrientKeySchema, z.number().int()),
-});
-export type MealSuggestionRequest = z.infer<typeof mealSuggestionRequestSchema>;
 
 export const storedLogEntrySchema = logEntrySchema.extend({
   loggedAt: z.iso.datetime().optional(),

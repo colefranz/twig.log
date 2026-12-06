@@ -34,8 +34,8 @@ export function WelcomeStep({ isReplay }: OnboardingStepProps) {
       >
         <Typography variant="body2" color="text.secondary">
           Whenever you see this sparkle, AI is reading your input and proposing
-          nutrition estimates, meal ideas, or targets. You always see and edit
-          the result before anything is saved. It runs on a free Gemini key
+          nutrition estimates or targets. You always see and edit the result
+          before anything is saved. It runs on a free Gemini key
           {isReplay ? '.' : ' that you add next.'}
         </Typography>
       </InfoCard>

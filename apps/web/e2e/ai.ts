@@ -6,7 +6,7 @@ const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/**';
 const GEMINI_KEY_STORAGE = 'branz_gemini_api_key';
 
 export type AiOperation =
-  'parseMeals' | 'suggestMeals' | 'recommendTargets' | 'recalculateNutrients';
+  'parseMeals' | 'recommendTargets' | 'recalculateNutrients';
 
 export interface AiCall {
   readonly operation: AiOperation;
@@ -70,7 +70,6 @@ function operationFor(body: GeminiRequestBody): AiOperation {
   const properties = body.generationConfig?.responseSchema?.properties ?? {};
 
   if ('items' in properties) return 'parseMeals';
-  if ('suggestions' in properties) return 'suggestMeals';
   if ('rationale' in properties) {
     return 'targetCalories' in properties
       ? 'recommendTargets'

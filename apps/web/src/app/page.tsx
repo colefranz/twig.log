@@ -13,7 +13,6 @@ import {
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { NutrientCard } from '@/components/NutrientCard';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
-import { MealSuggestionsPanel } from '@/components/MealSuggestionsPanel';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
 import {
   QuickLogInput,
@@ -27,11 +26,9 @@ import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import {
   pickNutrients,
-  remainingNutrients,
   type CatalogItem,
   type ImageAttachment,
   type LogEntry,
-  type MealSuggestion,
 } from '@branz/contracts';
 
 const emptySubscribe = () => () => {};
@@ -154,24 +151,6 @@ export default function TrackerPage() {
     onSuccess: invalidateLogData,
   });
 
-  const addSuggestionToPlanMutation = useMutation({
-    mutationFn: (suggestion: MealSuggestion) => {
-      if (!person) throw new Error('No active user');
-      return storage.createLogEntries(
-        person.id,
-        selectedDate,
-        [
-          {
-            name: suggestion.name,
-            ...pickNutrients(suggestion),
-          },
-        ],
-        'planned',
-      );
-    },
-    onSuccess: invalidateLogData,
-  });
-
   const deleteMutation = useMutation({
     mutationFn: (id: string) => {
       if (!person) throw new Error('No active user');
@@ -205,21 +184,6 @@ export default function TrackerPage() {
     onSuccess: () => {
       setEditingEntry(null);
       invalidateLogData();
-    },
-  });
-
-  const suggestMutation = useMutation({
-    mutationFn: async () => {
-      if (!person) throw new Error('No active user');
-      const meals = await storage.getDailyMeals(person.id, selectedDate);
-      return gemini.suggestMeals({
-        entries: meals.entries,
-        remaining: remainingNutrients(
-          meals.targets,
-          meals.totals,
-          meals.nutrientStates,
-        ),
-      });
     },
   });
 
@@ -260,7 +224,6 @@ export default function TrackerPage() {
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
     markEatenMutation.error?.message ??
-    addSuggestionToPlanMutation.error?.message ??
     deleteMutation.error?.message;
   return (
     <NutrientVisibilityProvider states={person.nutrientStates}>
@@ -270,7 +233,6 @@ export default function TrackerPage() {
             <DateNavigatorHeader
               selectedDate={selectedDate}
               onChangeDate={(nextDate) => {
-                suggestMutation.reset();
                 setSelectedDateOverride(nextDate);
               }}
             />
@@ -330,17 +292,6 @@ export default function TrackerPage() {
                 onDelete={(id) => deleteMutation.mutate(id)}
               />
 
-              <MealSuggestionsPanel
-                suggestions={suggestMutation.data?.suggestions ?? []}
-                isPending={suggestMutation.isPending}
-                aiDisabledReason={aiDisabledReason}
-                error={suggestMutation.error?.message}
-                disabled={!selectedDate}
-                onSuggest={() => suggestMutation.mutate()}
-                onAddToPlan={(suggestion) =>
-                  addSuggestionToPlanMutation.mutateAsync(suggestion)
-                }
-              />
               <DailyMealLog
                 entries={mealsQuery.data.entries}
                 deletingId={

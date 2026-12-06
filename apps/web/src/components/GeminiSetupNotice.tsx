@@ -21,8 +21,7 @@ export function GeminiSetupNotice() {
           },
         }}
       >
-        Add your Gemini API key in Account to enable AI logging and suggestions.
-        This is{' '}
+        Add your Gemini API key in Account to enable AI logging. This is{' '}
         <Typography
           component="span"
           sx={{ fontWeight: 'bold', color: 'primary.main' }}

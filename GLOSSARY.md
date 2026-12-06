@@ -22,10 +22,6 @@ A log entry status. Planned entries count only toward planned totals, render abo
 
 Nutrient sums across the eaten entries of a date. **Planned totals** are the same sum across planned entries only.
 
-### Remaining budget
-
-For targeted nutrients only, the larger of zero and the target minus the eaten total. Used by meal suggestions and target displays.
-
 ### Active person
 
 The person the session is signed in as. Every journal, catalog, and settings read is scoped to the active person. UI copy calls this the "user".
@@ -44,7 +40,7 @@ A person's goal amount for a nutrient. A target of `0` renders no progress bar.
 
 A person's classification of each nutrient, in one of three modes:
 
-- **Targeted** — progress against a target is shown; included in the remaining budget and in target suggestions.
+- **Targeted** — progress against a target is shown and included in target suggestions.
 - **Tracked** — the value is shown with no target and no progress bar.
 - **Hidden** — omitted from the UI, but still parsed, stored, and included in AI input.
 
@@ -79,10 +75,6 @@ A catalog item offered beneath the input: favorites first, then the rest by log 
 A catalog item embedded in the input through a **mention** (`@`). The chip name joins the AI prompt while its nutrient values are attached exactly; an input containing only chips is logged without AI.
 
 ## AI
-
-### Meal suggestion
-
-An AI proposal of what else to eat, based on the day's intake and remaining budget.
 
 ### Target suggestion
 

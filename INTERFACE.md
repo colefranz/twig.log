@@ -15,7 +15,6 @@ Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-
 - **Nutrient Summary** ([NutrientSummaryCard.tsx](./apps/web/src/components/NutrientSummaryCard.tsx)): Rows for each visible nutrient. Targeted nutrients show progress bars against their daily target; secondary nutrients show their values without a bar; hidden nutrients are omitted. Eaten progress uses each nutrient color while planned intake stacks behind it in the shared `info` accent, and targeted rows read `eaten (+planned) / target`. The settings gear links to `/account`.
 - **Planned Items** ([PlannedItemsSection.tsx](./apps/web/src/components/PlannedItemsSection.tsx)): Planned entries for the selected date, above the eaten log, each with **Mark as eaten**, edit, and delete. Its empty state offers **Go into planning mode**, which enables the composer toggle, smoothly scrolls to the input, and focuses it.
 - **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
-- **Meal Suggestions** ([MealSuggestionsPanel.tsx](./apps/web/src/components/MealSuggestionsPanel.tsx)): On-demand Gemini meal ideas based on remaining daily nutrients. Disabled when no key is configured or the device is offline.
 
 ### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
 
@@ -71,5 +70,5 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 - `StorageAdapter` ([storage-adapter.ts](./apps/web/src/lib/storage/storage-adapter.ts)): CRUD for people, logs, catalog items, and nutrient settings, plus planned-entry promotion, versioned snapshot export/import, and daily eaten/planned totals.
 - `createIndexedDbStorageAdapter` ([indexed-db-storage-adapter.ts](./apps/web/src/lib/storage/indexed-db/indexed-db-storage-adapter.ts)): Default local-first implementation with UUIDs and `updatedAt` timestamps, composed from per-feature storage modules.
-- Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, suggestions, target recommendations, and nutrient recalculation with four-model failover.
+- Browser Gemini ([gemini.ts](./apps/web/src/lib/ai/gemini.ts)): Meal parsing, photo analysis, target recommendations, and nutrient recalculation with four-model failover.
 - Web manifest and service worker precache the static app shell for installed/offline use.

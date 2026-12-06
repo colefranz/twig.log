@@ -33,8 +33,7 @@ export function GeminiKeyCard() {
           <Box>
             <Typography variant="h6">Gemini API Key</Typography>
             <Typography variant="body2" color="text.secondary">
-              AI logging, photo analysis, and suggestions run directly from this
-              browser.
+              AI logging and photo analysis run directly from this browser.
             </Typography>
           </Box>
 

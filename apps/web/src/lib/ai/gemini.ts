@@ -8,18 +8,15 @@ import {
   NUTRIENT_KEYS,
   recalculatedNutrientsResponseSchema,
   recommendedTargetsResponseSchema,
-  suggestionsResponseSchema,
   type NutrientEntryInput,
   type NutrientKey,
   type NutrientTargetKey,
   type NutrientValues,
   type MealParseRequest,
-  type MealSuggestionRequest,
   type RecalculatedNutrientsResponse,
   type RecalculateNutrientsInput,
   type RecommendedTargetsResponse,
   type RecommendTargetsInput,
-  type SuggestionsResponse,
 } from '@branz/contracts';
 import { z } from 'zod';
 import { nutrientPresentation } from '../nutrient-presentation';
@@ -57,12 +54,6 @@ function delay(ms: number): Promise<void> {
 const parsedMealsOutputSchema = z.object({
   items: z.array(z.looseObject({ name: z.string().min(1) })),
 });
-
-function formatNutrientNames(keys: readonly NutrientKey[]): string {
-  return keys
-    .map((key) => nutrientPresentation(key).label.toLowerCase())
-    .join(', ');
-}
 
 function formatNutrients(
   nutrients: Partial<NutrientValues>,
@@ -230,77 +221,6 @@ async function parseMeals(
   });
 }
 
-async function suggestMeals(
-  input: MealSuggestionRequest,
-): Promise<SuggestionsResponse> {
-  const loggedSummary =
-    input.entries.length === 0
-      ? 'Nothing logged yet today.'
-      : input.entries
-          .map((entry) => `- ${entry.name} (${formatNutrients(entry, true)})`)
-          .join('\n');
-
-  const remainingKeys = NUTRIENT_KEYS.filter(
-    (key) => input.remaining[key] !== undefined,
-  );
-  const remainingBudget = formatNutrients(input.remaining);
-  const budgetProse =
-    remainingKeys.length > 0
-      ? `Tailor suggestions to the remaining ${formatNutrientNames(remainingKeys)} budget.`
-      : "Tailor suggestions to the day's intake.";
-  const payload = nutrientPayload();
-
-  return generate({
-    contents: [
-      `Already logged today:\n${loggedSummary}`,
-      remainingBudget ? `Remaining nutrient budget: ${remainingBudget}.` : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
-    systemInstruction: [
-      'You are a meal planning assistant suggesting 4 practical meals or snacks to finish the day.',
-      `- ${budgetProse}`,
-      '- Ensure adequate variety, and avoid repeating the same ingredients across meals.',
-      '- The goal is ideas within/around budget.',
-      '- Ensure multiple suggestions are practical and easy to prepare (under 10 minutes).',
-    ].join('\n'),
-    config: jsonObjectSchema({
-      type: Type.OBJECT,
-      properties: {
-        suggestions: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              name: { type: Type.STRING },
-              description: { type: Type.STRING },
-              ...payload.properties,
-            },
-            required: ['name', 'description', ...payload.required],
-          },
-        },
-      },
-      required: ['suggestions'],
-    }),
-    parse: (raw) => {
-      const data = raw as {
-        suggestions: Array<
-          { name: string; description: string } & Partial<
-            Record<NutrientKey, number>
-          >
-        >;
-      };
-      return suggestionsResponseSchema.parse({
-        suggestions: data.suggestions.map((suggestion) => ({
-          name: suggestion.name,
-          description: suggestion.description,
-          ...payload.read(suggestion),
-        })),
-      });
-    },
-  });
-}
-
 async function recommendTargets(
   input: RecommendTargetsInput,
 ): Promise<RecommendedTargetsResponse> {
@@ -375,7 +295,6 @@ async function recalculateNutrients(
 
 export const gemini = {
   parseMeals,
-  suggestMeals,
   recommendTargets,
   recalculateNutrients,
 };
