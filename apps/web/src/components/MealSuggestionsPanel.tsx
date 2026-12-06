@@ -3,7 +3,6 @@
 import { pickNutrients, type MealSuggestion } from '@branz/contracts';
 import {
   AddCircleOutlined as AddCircleOutlinedIcon,
-  AutoAwesome as AutoAwesomeIcon,
   Refresh as RefreshIcon,
 } from '@mui/icons-material';
 import {
@@ -15,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { AiIcon } from '@/components/AiIcon';
 import { NutrientValues } from '@/components/NutrientValues';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
@@ -71,7 +71,7 @@ export function MealSuggestionsPanel({
       <Button
         variant="contained"
         color="primary"
-        startIcon={<AutoAwesomeIcon />}
+        startIcon={<AiIcon />}
         disabled={disabled || isPending || !aiEnabled}
         onClick={handleOpen}
       >

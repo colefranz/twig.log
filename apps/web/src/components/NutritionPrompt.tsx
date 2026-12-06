@@ -1,6 +1,5 @@
 'use client';
 
-import { AutoAwesome as AutoAwesomeIcon } from '@mui/icons-material';
 import {
   Alert,
   Button,
@@ -10,6 +9,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { AiIcon } from '@/components/AiIcon';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 
 interface NutritionPromptProps {
@@ -60,9 +60,7 @@ export function NutritionPrompt({
           disabled={
             !prompt.trim() || isSubmitting || !aiEnabled || submitDisabled
           }
-          startIcon={
-            isSubmitting ? <CircularProgress size={16} /> : <AutoAwesomeIcon />
-          }
+          startIcon={isSubmitting ? <CircularProgress size={16} /> : <AiIcon />}
         >
           {submitLabel}
         </Button>

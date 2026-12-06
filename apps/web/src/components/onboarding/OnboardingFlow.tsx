@@ -13,13 +13,15 @@ import {
 } from 'react';
 import { writeOnboardingSession } from '@/lib/onboarding/progress';
 import { OnboardingNavigationProvider } from './navigation';
-import { ONBOARDING_STEPS } from './steps';
+import { ONBOARDING_STEPS, type OnboardingStep } from './steps';
 
 interface OnboardingFlowProps {
   readonly person: PersonSummary | null;
   readonly hasActiveUser: boolean;
   readonly initialStepId: string | null;
   readonly exitHref?: string;
+  readonly stepRegistry?: readonly OnboardingStep[];
+  readonly isReplay?: boolean;
 }
 
 export function OnboardingFlow({
@@ -27,12 +29,13 @@ export function OnboardingFlow({
   hasActiveUser,
   initialStepId,
   exitHref = '/',
+  stepRegistry = ONBOARDING_STEPS,
+  isReplay = false,
 }: OnboardingFlowProps): ReactNode {
   const router = useRouter();
   const steps = useMemo(
-    () =>
-      ONBOARDING_STEPS.filter((step) => step.isApplicable({ hasActiveUser })),
-    [hasActiveUser],
+    () => stepRegistry.filter((step) => step.isApplicable({ hasActiveUser })),
+    [hasActiveUser, stepRegistry],
   );
   const [stepIndex, setStepIndex] = useState(() => {
     const storedIndex = steps.findIndex((step) => step.id === initialStepId);
@@ -73,7 +76,7 @@ export function OnboardingFlow({
   }, [exit, stepIndex, steps.length]);
 
   useEffect(() => {
-    if (!currentStep || finished.current) {
+    if (isReplay || !currentStep || finished.current) {
       return;
     }
 
@@ -81,7 +84,7 @@ export function OnboardingFlow({
       stepId: currentStep.id,
       personId: person?.id ?? null,
     });
-  }, [currentStep, person?.id]);
+  }, [currentStep, isReplay, person?.id]);
 
   const navigation = useMemo(
     () => ({
@@ -133,7 +136,7 @@ export function OnboardingFlow({
           />
         </Stack>
 
-        <Step />
+        <Step person={person} isReplay={isReplay} />
       </Container>
     </OnboardingNavigationProvider>
   );

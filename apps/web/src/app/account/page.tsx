@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BackupCard } from '@/components/BackupCard';
@@ -61,6 +62,23 @@ export default function AccountPage() {
           <CloudBackupSection />
           <DataBackupSection />
         </BackupCard>
+
+        <Card variant="outlined">
+          <CardContent>
+            <Stack spacing={1.5}>
+              <Typography variant="subtitle1">How twig.log works</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Your log and targets live on this device. AI actions use your
+                own Gemini key, and Drive backup is optional.
+              </Typography>
+              <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+                <Button component={Link} href="/onboarding/replay" size="small">
+                  Replay the intro
+                </Button>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
 
         {error && <Alert severity="error">{error.message}</Alert>}
 

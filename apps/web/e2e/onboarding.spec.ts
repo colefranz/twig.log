@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './seed';
 import { nutrientProgress, TEST_TARGETS } from './support';
 
 test.describe('onboarding', () => {
@@ -52,5 +53,21 @@ test.describe('onboarding', () => {
       }),
     ).toBeVisible();
     await expect(page.getByText('Step 2 of 2')).toBeVisible();
+  });
+
+  test('replays the welcome step from Account', async ({ page }) => {
+    await seed(page);
+
+    await page.goto('/account');
+    await page.getByRole('link', { name: 'Replay the intro' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 1 of 1')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
   });
 });
