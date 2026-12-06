@@ -58,6 +58,8 @@ export async function seed(page: Page, options: SeedOptions = {}) {
       const now = new Date().toISOString();
       const personId = createId();
 
+      localStorage.setItem(`branz_onboarding_done_${personId}`, now);
+
       const put = (storeName: string, value: unknown) =>
         new Promise<void>((resolve, reject) => {
           const transaction = database.transaction(storeName, 'readwrite');

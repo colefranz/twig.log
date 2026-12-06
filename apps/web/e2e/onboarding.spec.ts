@@ -104,6 +104,32 @@ test.describe('onboarding', () => {
     ).toBeVisible();
   });
 
+  test('runs the flow with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+
+    await expect(
+      page.getByRole('heading', {
+        name: 'Keep twig.log one tap away',
+        level: 1,
+      }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(
+      page.getByRole('heading', {
+        name: 'What should we call you?',
+        level: 1,
+      }),
+    ).toBeVisible();
+  });
+
   test('resumes the current step after a refresh', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
