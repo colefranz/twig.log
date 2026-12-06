@@ -28,13 +28,13 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 1 of 5')).toBeVisible();
+    await expect(page.getByText('Step 1 of 6')).toBeVisible();
     await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 5')).toBeVisible();
+    await expect(page.getByText('Step 2 of 6')).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
@@ -43,14 +43,14 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 5')).toBeVisible();
+    await expect(page.getByText('Step 3 of 6')).toBeVisible();
     await page.getByLabel('Name').fill('New User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 4 of 5')).toBeVisible();
+    await expect(page.getByText('Step 4 of 6')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Continue', exact: true }),
     ).toBeDisabled();
@@ -63,8 +63,14 @@ test.describe('onboarding', () => {
     await expect(
       page.getByRole('heading', { name: 'Set your daily targets', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 5 of 5')).toBeVisible();
+    await expect(page.getByText('Step 5 of 6')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    await expect(
+      page.getByRole('heading', { name: /all set/, level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 6 of 6')).toBeVisible();
+    await page.getByRole('button', { name: 'Start logging' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Today', level: 1 }),
@@ -73,6 +79,11 @@ test.describe('onboarding', () => {
       page.getByRole('progressbar', {
         name: nutrientProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
       }),
+    ).toBeVisible();
+
+    await page.goto('/onboarding');
+    await expect(
+      page.getByRole('heading', { name: 'Today', level: 1 }),
     ).toBeVisible();
   });
 
@@ -83,6 +94,8 @@ test.describe('onboarding', () => {
       .getByRole('textbox', { name: 'Calories target', exact: true })
       .fill('3000');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Start logging' }).click();
 
     await expect(
       page.getByRole('progressbar', {
@@ -103,7 +116,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 5')).toBeVisible();
+    await expect(page.getByText('Step 3 of 6')).toBeVisible();
 
     await page.reload();
 
@@ -113,7 +126,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 5')).toBeVisible();
+    await expect(page.getByText('Step 3 of 6')).toBeVisible();
   });
 
   test('replays the welcome step from Account', async ({ page }) => {

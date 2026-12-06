@@ -2,6 +2,7 @@
 
 import { Container, LinearProgress, Stack, Typography } from '@mui/material';
 import type { PersonSummary } from '@branz/contracts';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useRouter } from 'next/navigation';
 import {
   useCallback,
@@ -38,6 +39,7 @@ export function OnboardingFlow({
   isReplay = false,
 }: OnboardingFlowProps): ReactNode {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const isStandalone = useIsStandalone();
   const [stepContext] = useState<OnboardingStepContext>(() => ({
     hasActiveUser,
@@ -146,7 +148,21 @@ export function OnboardingFlow({
           />
         </Stack>
 
-        <Step person={person} isReplay={isReplay} />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={currentStep.id}
+            initial={reduceMotion ? false : { opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: reduceMotion ? 0 : -12 }}
+            transition={{
+              duration: reduceMotion ? 0 : 0.2,
+              ease: 'easeOut',
+            }}
+            style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
+          >
+            <Step person={person} isReplay={isReplay} />
+          </motion.div>
+        </AnimatePresence>
       </Container>
     </OnboardingNavigationProvider>
   );
