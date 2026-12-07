@@ -52,8 +52,18 @@ function delay(ms: number): Promise<void> {
 }
 
 const parsedMealsOutputSchema = z.object({
-  items: z.array(z.looseObject({ name: z.string().min(1) })),
+  items: z.array(
+    z.looseObject({
+      name: z.string().min(1),
+      qualifier: z.string().optional(),
+    }),
+  ),
 });
+
+function composeItemName(name: string, qualifier: string | undefined): string {
+  const label = qualifier?.trim().toLowerCase();
+  return label ? `${name.trim()} (${label})` : name.trim();
+}
 
 function formatNutrients(
   nutrients: Partial<NutrientValues>,
@@ -181,21 +191,33 @@ async function parseMeals(
       input.images,
       input.attachedFoods,
     ),
-    systemInstruction: [
-      'You are a nutrition tracking assistant.',
-      input.isPlanned
-        ? 'The user is planning or preparing this food for later, not eating it now. Parse it into the meals they intend to eat, using planned portion sizes.'
-        : 'The user is logging food they have already eaten.',
-      'Parse the user food log—which may include plain text, food photos, or both—into discrete meal items with estimated ' +
-        `${payload.nutrients} as integers.`,
-      'When both images and text are provided, treat them as a single combined log: extract all distinct food items shown in the images AND mentioned in the text.',
-      'Foods selected from the catalog are already-known entries with exact nutrients: include every one of them as an item, keeping the stated nutrients unless the user notes change the portion or composition (e.g. "had half of this" halves the nutrients; "no mayo" removes it). Do not drop a selected food.',
-      'The user notes may also name a selected food—exactly, in the plural or singular, abbreviated, or with a typo. Any mention that plainly refers to a selected food is that same entry: output it once with the selected nutrients and never as a separate item. Only output an additional item when it is genuinely different food.',
-      'Attachment notes may refer to one, some, or all of the selected foods; apply them to the foods they plainly describe.',
-      'If the text clarifies ingredients, portion sizes, or preparation methods for an attached photo (e.g., "fried in butter", "2 scoops", "sugar-free"), apply those details to the visual estimate rather than double-counting.',
-      'Combine identical repeated items into a single item with quantity in the name when natural (e.g. "Coffee with cream (x2)").',
-      'Sequential items that appear to be part of the same meal should be grouped together into one meal output.',
-    ].join('\n\n'),
+    systemInstruction: `
+You are a nutrition tracking assistant.
+
+The user is counting nutrients for their meals.
+Parse it into the meals they intend to eat, using planned portion sizes.
+Parse the user food log—which may include plain text, food photos, or both—into cohesive dishes and standalone food items with an estimated qualifier and estimated ${payload.nutrients} as integers.
+When both images and text are provided, treat them as a single combined log: extract all distinct foods shown in the images AND mentioned in the text, applying text details (e.g., "fried in butter", "2 scoops", "sugar-free") to the visual estimate rather than double-counting.
+
+Catalog Foods:
+- Foods selected from the catalog are already-known entries with exact nutrients: include every one of them, keeping stated nutrients unless user notes change the portion or composition (e.g. "had half of this" halves the nutrients; "no mayo" removes it). Never drop a selected food.
+- User or attachment notes may refer to a selected food (exactly, singular/plural, abbreviated, or with a typo). Apply those notes to the catalog entry and output it once—never duplicate it as a separate item.
+- Selected catalog foods keep their name exactly as given and omit qualifier.
+
+Grouping & Dish Assembly:
+- Group non-catalog ingredients that form a single cohesive dish or assembled meal—regardless of punctuation (commas, periods, line breaks) or list order—into one combined item with summed nutrients (e.g., "3 slices of lunch meat, a slice of cheese, 1 tbsp of mayo. a calabrese bun (200kcal)" → name "Deli Sandwich", qualifier "1").
+- Combine identical repeated items into a single item, expressing the total quantity in the qualifier.
+- Only keep items separate if they are genuinely distinct foods eaten alongside each other (e.g., a sandwich and an apple), or if an item is a locked catalog entry.
+
+Naming:
+- Name every item with two fields: name is the food or dish alone, qualifier describes the estimated portion.
+- Keep name to stable plain words: the same dish always uses the same words, title case, and never size, portion, quantity, marketing, or preparation words.
+- Qualifier is one of these forms, lower case and without parentheses:
+  - Dishes: "half bowl", "1 bowl", "1.5 bowls", or "2 bowls", whichever is closest and can be estimated.
+  - Assembled items (sandwiches, burgers), vegetables, eggs, and fruits: the count as a number (e.g. "2", "1", "5").
+  - Everything else: "small", "medium", "large", or estimated weight/volume.
+- Never put multipliers or fractions in name (no "1/2", "x2", "double"): a different portion changes the nutrient values and the qualifier, never the name.
+  `,
     config: jsonObjectSchema({
       type: Type.OBJECT,
       properties: {
@@ -205,6 +227,7 @@ async function parseMeals(
             type: Type.OBJECT,
             properties: {
               name: { type: Type.STRING },
+              qualifier: { type: Type.STRING },
               ...payload.properties,
             },
             required: ['name', ...payload.required],
@@ -215,7 +238,7 @@ async function parseMeals(
     }),
     parse: (raw) =>
       parsedMealsOutputSchema.parse(raw).items.map((item) => ({
-        name: item.name,
+        name: composeItemName(item.name, item.qualifier),
         ...payload.read(item),
       })),
   });

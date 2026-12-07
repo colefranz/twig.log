@@ -80,6 +80,29 @@ describe('gemini', () => {
     });
   });
 
+  it('stitches the estimated qualifier onto the item name', async () => {
+    generateContentMock.mockResolvedValueOnce(
+      reply({
+        items: [
+          { name: 'Egg rice bowl', qualifier: '1 Bowl', calories: 520 },
+          { name: 'Apple (2)', calories: 190 },
+        ],
+      }),
+    );
+
+    const { gemini } = await import('./gemini');
+    const items = await gemini.parseMeals({
+      rawText: 'egg, rice, avocado and 2 apples',
+      images: [],
+      attachedFoods: [],
+    });
+
+    expect(items.map((item) => item.name)).toEqual([
+      'Egg rice bowl (1 bowl)',
+      'Apple (2)',
+    ]);
+  });
+
   it('retries the full model list once when every model fails', async () => {
     generateContentMock.mockRejectedValue(new Error('down'));
 

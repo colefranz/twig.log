@@ -81,7 +81,7 @@ describe('createIndexedDbStorageAdapter', () => {
     ).rejects.toThrow('User "sam" already exists');
   });
 
-  it('creates parsed log entries and increments matching catalog items', async () => {
+  it('creates parsed log entries and keeps the newest values for matching catalog items', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),
     });
@@ -102,7 +102,7 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(catalog).toHaveLength(1);
     expect(catalog[0]).toMatchObject({
       name: 'Banana',
-      calories: 105,
+      calories: 110,
       logCount: 2,
     });
 

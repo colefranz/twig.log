@@ -171,7 +171,7 @@ export function createJournal(database: IndexedDbDatabase): JournalStorage {
           };
 
           await requestToPromise(store.put(updated));
-          if (becomingEaten) {
+          if (updated.status === 'eaten') {
             await projectEatenFood(
               database,
               transaction,
@@ -495,6 +495,7 @@ async function projectEatenFood(
   if (!record) {
     const created = bumpCatalogRecord(
       createCatalogRecord(database, personId, item, timestamp),
+      item,
       timestamp,
     );
     await requestToPromise(store.add(created));
@@ -504,9 +505,10 @@ async function projectEatenFood(
   const existing = storedCatalogItemSchema.parse(record);
   const next =
     existing.deletedAt === null
-      ? bumpCatalogRecord(existing, timestamp)
+      ? bumpCatalogRecord(existing, item, timestamp)
       : bumpCatalogRecord(
           reviveCatalogRecord(existing, item, timestamp),
+          item,
           timestamp,
         );
   await requestToPromise(store.put(next));
@@ -554,10 +556,12 @@ function reviveCatalogRecord(
 
 function bumpCatalogRecord(
   existing: StoredCatalogItem,
+  item: NutrientEntryInput,
   timestamp: string,
 ): StoredCatalogItem {
   return {
     ...existing,
+    ...pickNutrients(item),
     logCount: existing.logCount + 1,
     lastLoggedAt: timestamp,
     updatedAt: timestamp,

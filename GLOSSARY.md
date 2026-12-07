@@ -60,7 +60,7 @@ A person's reusable food: name, nutrient values, favorite flag, log count, and l
 
 ### Catalog projection
 
-The catalog item a person gets from logging a food: `logCount` and `lastLoggedAt` are derived from journal history, while name and nutrient values stay editable by the person.
+The catalog item a person gets from logging a food: `logCount` and `lastLoggedAt` are derived from journal history, and the newest log for that name supplies the nutrient values. The name stays as first written and remains editable by the person.
 
 ### Favorite
 
