@@ -1,14 +1,13 @@
 'use client';
 
 import { Code as CodeIcon, Storage as StorageIcon } from '@mui/icons-material';
-import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
-import { useState, type ReactNode } from 'react';
+import { Card, CardContent, Stack, Typography } from '@mui/material';
+import type { ReactNode } from 'react';
 import { AiIcon } from '@/components/AiIcon';
+import { DemoCarousel } from './DemoCarousel';
 import { OnboardingActions } from './OnboardingActions';
 import { useOnboardingNavigation } from './navigation';
 import type { OnboardingStepProps } from './steps';
-
-const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '');
 
 export function WelcomeStep({ isReplay }: OnboardingStepProps) {
   const { next } = useOnboardingNavigation();
@@ -26,7 +25,7 @@ export function WelcomeStep({ isReplay }: OnboardingStepProps) {
         </Typography>
       </Stack>
 
-      <DemoMedia />
+      <DemoCarousel />
 
       <InfoCard
         icon={<AiIcon color="secondary" />}
@@ -72,50 +71,6 @@ export function WelcomeStep({ isReplay }: OnboardingStepProps) {
         onPrimary={next}
       />
     </Stack>
-  );
-}
-
-function DemoMedia() {
-  const [isMissing, setIsMissing] = useState(false);
-
-  return (
-    <Box
-      sx={{
-        aspectRatio: '16 / 10',
-        borderRadius: 3,
-        overflow: 'hidden',
-        border: 1,
-        borderColor: 'divider',
-        backgroundColor: 'action.hover',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {isMissing ? (
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ textAlign: 'center', px: 3 }}
-        >
-          A quick demo of twig.log in action will appear here.
-        </Typography>
-      ) : (
-        <Box
-          component="img"
-          src={`${basePath}/onboarding/demo.gif`}
-          alt="Screen recording of logging a meal in twig.log"
-          decoding="async"
-          onError={() => setIsMissing(true)}
-          sx={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-          }}
-        />
-      )}
-    </Box>
   );
 }
 

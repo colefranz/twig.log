@@ -41,7 +41,7 @@ Local profile picker and new-profile creation. The active profile name is stored
 Full-screen first-run stepper entered from the `+` action on `/sign-in`, rendered without app chrome. The ordered registry in [steps.ts](./apps/web/src/components/onboarding/steps.ts) owns each step's id, title, applicability, and component, so adding or removing a step is one registry entry plus one component.
 
 - **Install** ([InstallStep.tsx](./apps/web/src/components/onboarding/InstallStep.tsx)): Recommends adding twig.log to the home screen, with platform instructions and a **Continue in browser** fallback. Hidden when already installed.
-- **Welcome** ([WelcomeStep.tsx](./apps/web/src/components/onboarding/WelcomeStep.tsx)): Explains the app, the AI sparkle, on-device data with optional own-Drive backup, and open source. Also served alone by `/onboarding/replay`.
+- **Welcome** ([WelcomeStep.tsx](./apps/web/src/components/onboarding/WelcomeStep.tsx)): Explains the app, the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/onboarding/DemoCarousel.tsx)). Also served alone by `/onboarding/replay`.
 - **Profile** ([ProfileStep.tsx](./apps/web/src/components/onboarding/ProfileStep.tsx)): Creates the local person and active user; hidden when a profile is already active.
 - **Gemini key** ([GeminiKeyStep.tsx](./apps/web/src/components/onboarding/GeminiKeyStep.tsx)): Shares the Account key form and requires a saved key before continuing.
 - **Targets** ([NutrientTargetsStep.tsx](./apps/web/src/components/onboarding/NutrientTargetsStep.tsx)): Prefilled nutrient states and targets with the AI target assistant; **Continue** saves edits first.
