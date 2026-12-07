@@ -12,6 +12,7 @@ import { NutritionItemRow } from '@/components/NutritionItemRow';
 
 interface DailyMealLogProps {
   entries: LogEntry[];
+  selectedDate: string;
   deletingId?: string;
   onEdit: (entry: LogEntry) => void;
   onDelete: (id: string) => void;
@@ -38,15 +39,27 @@ function groupByHour(entries: LogEntry[]): HourGroup[] {
   return groups;
 }
 
+function formatLogTitle(date: string): string {
+  const today = dayjs().startOf('day');
+  const target = dayjs(date).startOf('day');
+
+  if (target.isSame(today, 'day')) return 'Eaten Today';
+  if (target.isSame(today, 'year')) return `Eaten ${target.format('MMM D')}`;
+  return `Eaten ${target.format('YYYY/MM/DD')}`;
+}
+
 export function DailyMealLog({
   entries,
+  selectedDate,
   deletingId,
   onEdit,
   onDelete,
 }: DailyMealLogProps) {
   return (
     <Stack spacing={1.5}>
-      <Typography variant="subtitle1">Eaten Today</Typography>
+      <Typography variant="subtitle1">
+        {formatLogTitle(selectedDate)}
+      </Typography>
       {entries.length === 0 ? (
         <Paper sx={{ p: 3, textAlign: 'center' }}>
           <Typography variant="body2" color="text.secondary">

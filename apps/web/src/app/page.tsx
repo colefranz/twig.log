@@ -294,6 +294,7 @@ export default function TrackerPage() {
 
               <DailyMealLog
                 entries={mealsQuery.data.entries}
+                selectedDate={selectedDate}
                 deletingId={
                   deleteMutation.isPending
                     ? deleteMutation.variables

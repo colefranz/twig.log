@@ -14,7 +14,7 @@ Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-
 - **Manual Logging**: The **Log food manually** action opens the shared food editor and creates a log entry without AI. It remains available offline.
 - **Nutrient Summary** ([NutrientSummaryCard.tsx](./apps/web/src/components/NutrientSummaryCard.tsx)): Rows for each visible nutrient. Targeted nutrients show progress bars against their daily target; secondary nutrients show their values without a bar; hidden nutrients are omitted. Eaten progress uses each nutrient color while planned intake stacks behind it in the shared `info` accent, and targeted rows read `eaten (+planned) / target`. The settings gear links to `/account`.
 - **Planned Items** ([PlannedItemsSection.tsx](./apps/web/src/components/PlannedItemsSection.tsx)): Planned entries for the selected date, above the eaten log, each with **Mark as eaten**, edit, and delete. Its empty state offers **Go into planning mode**, which enables the composer toggle, smoothly scrolls to the input, and focuses it.
-- **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
+- **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour, titled with the selected date (`MMM DD` within the current year, `YYYY/MM/DD` otherwise) when browsing another day with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
 
 ### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
 
