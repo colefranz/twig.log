@@ -18,17 +18,17 @@ interface DemoSlide {
 
 const SLIDES: readonly DemoSlide[] = [
   {
-    src: '/onboarding/meal-input.png',
+    src: '/screenshots/meal-input.webp',
     alt: 'Logging a meal by describing it in plain language',
     caption: 'Describe a meal in plain language',
   },
   {
-    src: '/onboarding/meal-log.png',
+    src: '/screenshots/meal-log.webp',
     alt: 'A day of logged meals grouped by hour',
     caption: 'Review and edit what was logged',
   },
   {
-    src: '/onboarding/ai-targets.jpg',
+    src: '/screenshots/ai-targets.webp',
     alt: 'AI suggesting daily nutrient targets',
     caption: 'Let AI suggest targets, then fine-tune them',
   },
