@@ -48,10 +48,14 @@ export default function OnboardingPage() {
     return null;
   }
 
+  if (typeof user === 'string' && personQuery.isPending) {
+    return null;
+  }
+
   return (
     <OnboardingFlow
       person={personQuery.data ?? null}
-      hasActiveUser={!startedSignedOut && initialSession === null}
+      hasActiveUser={Boolean(personQuery.data)}
       isNewProfile={startedSignedOut}
       initialStepId={initialSession?.stepId ?? null}
     />

@@ -34,7 +34,7 @@ List of local `CatalogItem`s elevated from logged meals, showing locked-in nutri
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-Local profile picker and new-profile creation. The active profile name is stored in local storage; profile records live in IndexedDB.
+Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from.
 
 ### `/onboarding` — Guided Setup ([page.tsx](./apps/web/src/app/onboarding/page.tsx))
 

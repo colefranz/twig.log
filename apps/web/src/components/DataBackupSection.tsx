@@ -21,7 +21,15 @@ import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
 
-export function DataBackupSection({ onRestored }: { onRestored?: () => void }) {
+interface DataBackupSectionProps {
+  readonly onRestored?: () => void;
+  readonly showExport?: boolean;
+}
+
+export function DataBackupSection({
+  onRestored,
+  showExport = true,
+}: DataBackupSectionProps) {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,14 +129,16 @@ export function DataBackupSection({ onRestored }: { onRestored?: () => void }) {
         {notice && <Alert severity="success">{notice}</Alert>}
 
         <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
-          <Button
-            variant="outlined"
-            startIcon={<DownloadIcon />}
-            disabled={isExporting}
-            onClick={() => void handleExport()}
-          >
-            {isExporting ? 'Exporting...' : 'Export Data'}
-          </Button>
+          {showExport && (
+            <Button
+              variant="outlined"
+              startIcon={<DownloadIcon />}
+              disabled={isExporting}
+              onClick={() => void handleExport()}
+            >
+              {isExporting ? 'Exporting...' : 'Export Data'}
+            </Button>
+          )}
           <Button
             variant="outlined"
             startIcon={<UploadIcon />}

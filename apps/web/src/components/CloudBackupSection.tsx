@@ -69,7 +69,11 @@ function StatusIcon({
   }
 }
 
-export function CloudBackupSection() {
+interface CloudBackupSectionProps {
+  readonly onRestored?: () => void;
+}
+
+export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
   const {
     status,
     hasLocalChanges,
@@ -164,7 +168,12 @@ export function CloudBackupSection() {
                 size="small"
                 startIcon={<SyncIcon />}
                 disabled={busy || status === 'syncing'}
-                onClick={() => void run(syncNow)}
+                onClick={() =>
+                  void run(async () => {
+                    await syncNow();
+                    onRestored?.();
+                  })
+                }
               >
                 Sync now
               </Button>
@@ -185,7 +194,12 @@ export function CloudBackupSection() {
               size="small"
               startIcon={<CloudQueueIcon />}
               disabled={!configured || busy}
-              onClick={() => void run(connect)}
+              onClick={() =>
+                void run(async () => {
+                  await connect();
+                  onRestored?.();
+                })
+              }
             >
               {busy ? 'Connecting…' : `Connect ${name}`}
             </Button>

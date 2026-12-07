@@ -11,7 +11,7 @@ test('recreating a deleted profile name starts clean', async ({ page }) => {
   await page.getByRole('button', { name: 'Delete user' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Who is logging?', level: 1 }),
+    page.getByRole('heading', { name: 'Get started here', level: 1 }),
   ).toBeVisible();
 
   await page.getByLabel('Create a new profile').click();

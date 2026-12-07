@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test';
+import { TEST_TARGETS } from './support';
+
+const PERSON_ID = '11111111-1111-4111-8111-111111111111';
+const LOG_ENTRY_ID = '22222222-2222-4222-8222-222222222222';
+const RESTORED_USER = 'Restored User';
+
+function createBackup() {
+  const now = new Date().toISOString();
+  const today = new Date().toLocaleDateString('en-CA');
+
+  return {
+    version: 1,
+    exportedAt: now,
+    people: [
+      {
+        id: PERSON_ID,
+        name: RESTORED_USER,
+        nameKey: RESTORED_USER.toLowerCase(),
+        targetCalories: TEST_TARGETS.calories,
+        targetProtein: TEST_TARGETS.protein,
+        targetCarbs: TEST_TARGETS.carbs,
+        targetFat: TEST_TARGETS.fat,
+        targetFibre: TEST_TARGETS.fibre,
+        targetSalt: 0,
+        targetSugar: 0,
+        nutrientStates: {
+          calories: { targeted: true, hidden: false },
+          protein: { targeted: true, hidden: false },
+          carbs: { targeted: true, hidden: false },
+          fat: { targeted: false, hidden: false },
+          fibre: { targeted: false, hidden: false },
+          salt: { targeted: false, hidden: true },
+          sugar: { targeted: false, hidden: true },
+        },
+        nutrientOrder: [
+          'calories',
+          'protein',
+          'carbs',
+          'fat',
+          'fibre',
+          'salt',
+          'sugar',
+        ],
+        nutritionProfile: null,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      },
+    ],
+    logEntries: [
+      {
+        id: LOG_ENTRY_ID,
+        personId: PERSON_ID,
+        loggedDate: today,
+        loggedAt: now,
+        name: 'Oats',
+        calories: 300,
+        protein: 10,
+        carbs: 50,
+        fat: 5,
+        fibre: 8,
+        salt: 0,
+        sugar: 1,
+        status: 'eaten',
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      },
+    ],
+    catalogItems: [],
+  };
+}
+
+test('restores a backup and signs in without onboarding', async ({ page }) => {
+  await page.goto('/sign-in');
+
+  await expect(page.getByText('Switching devices?')).toBeVisible();
+  const restoreToggle = page.getByRole('button', { name: /Switching devices/ });
+  await expect(restoreToggle).toHaveAttribute('aria-expanded', 'false');
+  await restoreToggle.click();
+
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'twiglog-backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(createBackup())),
+  });
+
+  await expect(
+    page.getByRole('heading', { name: 'Replace local data?' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Replace data' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Today', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('Oats')).toBeVisible();
+
+  await page.goto('/onboarding');
+  await expect(
+    page.getByRole('heading', { name: 'Today', level: 1 }),
+  ).toBeVisible();
+});
+
+test('restores a cloud backup and signs in without onboarding', async ({
+  page,
+}) => {
+  await page.addInitScript(
+    ({ key, snapshot }) => {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          id: '33333333-3333-4333-8333-333333333333',
+          modifiedTime: new Date().toISOString(),
+          snapshot,
+        }),
+      );
+    },
+    { key: 'branz_mock_drive_snapshot', snapshot: createBackup() },
+  );
+
+  await page.goto('/sign-in');
+  await page.getByRole('button', { name: /Switching devices/ }).click();
+  await page.getByRole('button', { name: 'Connect Mock Drive' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Today', level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText('Oats')).toBeVisible();
+});

@@ -126,7 +126,7 @@ test.describe('onboarding', () => {
 
     await page.goto('/sign-in');
     await expect(
-      page.getByRole('heading', { name: 'Who is logging?', level: 1 }),
+      page.getByRole('heading', { name: 'Get started here', level: 1 }),
     ).toBeVisible();
     await expect(page.getByText('Temp User')).toHaveCount(0);
   });
@@ -139,7 +139,7 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Exit onboarding' }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Who is logging?', level: 1 }),
+      page.getByRole('heading', { name: 'Get started here', level: 1 }),
     ).toBeVisible();
   });
 
@@ -209,6 +209,25 @@ test.describe('onboarding', () => {
       }),
     ).toBeVisible();
     await expect(page.getByText('Step 3 of 6')).toBeVisible();
+  });
+
+  test('skips Profile when a person is already active', async ({ page }) => {
+    await seed(page);
+    await page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith('branz_onboarding_done_')) {
+          localStorage.removeItem(key);
+        }
+      }
+    });
+
+    await page.goto('/onboarding');
+    await page.getByRole('button', { name: 'Continue in browser' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
+    ).toBeVisible();
   });
 
   test('replays the welcome step from Account', async ({ page }) => {
