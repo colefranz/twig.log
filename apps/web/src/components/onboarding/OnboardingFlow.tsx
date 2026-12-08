@@ -24,6 +24,7 @@ import {
   writeOnboardingSession,
 } from '@/lib/onboarding/progress';
 import { useIsStandalone } from '@/lib/pwa/standalone';
+import { SAFE_AREA_BOTTOM, SAFE_AREA_TOP } from '@/lib/safe-area';
 import { OnboardingNavigationProvider } from './navigation';
 import {
   ONBOARDING_STEPS,
@@ -135,7 +136,8 @@ export function OnboardingFlow({
           minHeight: '100dvh',
           display: 'flex',
           flexDirection: 'column',
-          py: 3,
+          pt: `calc(${SAFE_AREA_TOP} + 24px)`,
+          pb: `calc(${SAFE_AREA_BOTTOM} + 24px)`,
         }}
       >
         <Stack spacing={1.5} sx={{ mb: 4 }}>

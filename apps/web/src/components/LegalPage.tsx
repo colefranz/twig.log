@@ -3,6 +3,7 @@
 import { Container, Stack, Typography } from '@mui/material';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SAFE_AREA_BOTTOM, SAFE_AREA_TOP } from '@/lib/safe-area';
 
 type LegalPageProps = {
   title: string;
@@ -12,7 +13,13 @@ type LegalPageProps = {
 
 export function LegalPage({ title, updated, children }: LegalPageProps) {
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
+    <Container
+      maxWidth="sm"
+      sx={{
+        pt: `calc(${SAFE_AREA_TOP} + 48px)`,
+        pb: `calc(${SAFE_AREA_BOTTOM} + 48px)`,
+      }}
+    >
       <Stack spacing={3}>
         <Stack spacing={0.5}>
           <Typography variant="h4" component="h1">

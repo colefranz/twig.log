@@ -31,6 +31,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
+import {
+  SAFE_AREA_BOTTOM,
+  SAFE_AREA_LEFT,
+  SAFE_AREA_RIGHT,
+  SAFE_AREA_TOP,
+} from '@/lib/safe-area';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Today', icon: <HomeIcon /> },
@@ -86,6 +92,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           position: 'sticky',
           top: 0,
           zIndex: 'appBar',
+          pt: SAFE_AREA_TOP,
+          pl: SAFE_AREA_LEFT,
+          pr: SAFE_AREA_RIGHT,
           backgroundColor: 'background.default',
           borderBottom: 1,
           borderColor: 'divider',
@@ -182,7 +191,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Box
         component="main"
-        sx={{ flexGrow: 1, pb: { xs: user ? 9 : 0, md: 0 } }}
+        sx={{
+          flexGrow: 1,
+          pl: SAFE_AREA_LEFT,
+          pr: SAFE_AREA_RIGHT,
+          pb: {
+            xs: user ? `calc(72px + ${SAFE_AREA_BOTTOM})` : 0,
+            md: 0,
+          },
+        }}
       >
         {children}
       </Box>
@@ -197,6 +214,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             right: 0,
             zIndex: 'appBar',
             display: { xs: 'block', md: 'none' },
+            pb: SAFE_AREA_BOTTOM,
+            pl: SAFE_AREA_LEFT,
+            pr: SAFE_AREA_RIGHT,
             borderTop: 1,
             borderRight: 0,
             borderBottom: 0,

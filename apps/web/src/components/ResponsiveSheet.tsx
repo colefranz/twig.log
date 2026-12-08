@@ -13,6 +13,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { useId, type ReactNode, type SubmitEventHandler } from 'react';
+import { SAFE_AREA_BOTTOM } from '@/lib/safe-area';
 
 const noop = () => {};
 
@@ -160,7 +161,7 @@ export function ResponsiveSheet({
               ...sheetPaperSx,
               borderTopLeftRadius: 16,
               borderTopRightRadius: 16,
-              pb: 'env(safe-area-inset-bottom)',
+              pb: SAFE_AREA_BOTTOM,
             },
           },
         }}
