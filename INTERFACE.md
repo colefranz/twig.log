@@ -6,7 +6,7 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 
 ### `/` — Daily Tracker ([page.tsx](./apps/web/src/app/page.tsx))
 
-Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-in` when no profile is active). Shared navigation and active-user identity live in the app shell.
+Primary daily logging view, guarded by `useActivePerson()`. Signed-out visitors see a public introduction to twig.log with **Get started** and plain **Privacy Policy** and **Terms of Service** links instead of being redirected. Shared navigation and active-user identity live in the app shell.
 
 - **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
 - **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips, photo attachments, and a top-right **Planning** toggle. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact nutrient values. With an online Gemini key, text and photos are parsed into structured entries. In planning mode the border and placeholder change, and every submission path saves to planned items.
@@ -59,7 +59,7 @@ Public standalone page covering the free as-is service, the absence of medical o
 Full-screen first-run stepper entered from the `+` action on `/sign-in`, rendered without app chrome. The ordered registry in [steps.ts](./apps/web/src/components/onboarding/steps.ts) owns each step's id, title, applicability, and component, so adding or removing a step is one registry entry plus one component.
 
 - **Install** ([InstallStep.tsx](./apps/web/src/components/onboarding/InstallStep.tsx)): Recommends adding twig.log to the home screen, with platform instructions and a **Continue in browser** fallback. Hidden when already installed.
-- **Welcome** ([WelcomeStep.tsx](./apps/web/src/components/onboarding/WelcomeStep.tsx)): Explains the app, the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/onboarding/DemoCarousel.tsx)). Also served alone by `/onboarding/replay`.
+- **Welcome** ([WelcomeStep.tsx](./apps/web/src/components/onboarding/WelcomeStep.tsx)): Shares the public introduction ([AppIntro.tsx](./apps/web/src/components/AppIntro.tsx)) and explains the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/onboarding/DemoCarousel.tsx)). Also served alone by `/onboarding/replay`.
 - **Profile** ([ProfileStep.tsx](./apps/web/src/components/onboarding/ProfileStep.tsx)): Creates the local person and active user; hidden when a profile is already active.
 - **Gemini key** ([GeminiKeyStep.tsx](./apps/web/src/components/onboarding/GeminiKeyStep.tsx)): Shares the Account key form and requires a saved key before continuing.
 - **Targets** ([NutrientTargetsStep.tsx](./apps/web/src/components/onboarding/NutrientTargetsStep.tsx)): Prefilled nutrient states and targets with the AI target assistant; **Continue** saves edits first.

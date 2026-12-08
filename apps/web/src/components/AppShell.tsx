@@ -107,21 +107,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                   twig.log
                 </Typography>
               </Tooltip>
-              <Tabs
-                value={activeHref}
-                sx={{ display: { xs: 'none', md: 'flex' }, minHeight: 48 }}
-              >
-                {NAV_ITEMS.map((item) => (
-                  <Tab
-                    key={item.href}
-                    component={Link}
-                    href={item.href}
-                    value={item.href}
-                    label={item.label}
-                    sx={{ minHeight: 48 }}
-                  />
-                ))}
-              </Tabs>
+              {user && (
+                <Tabs
+                  value={activeHref}
+                  sx={{ display: { xs: 'none', md: 'flex' }, minHeight: 48 }}
+                >
+                  {NAV_ITEMS.map((item) => (
+                    <Tab
+                      key={item.href}
+                      component={Link}
+                      href={item.href}
+                      value={item.href}
+                      label={item.label}
+                      sx={{ minHeight: 48 }}
+                    />
+                  ))}
+                </Tabs>
+              )}
             </Stack>
             {user && (
               <>
@@ -178,40 +180,45 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <OfflineBanner />
 
-      <Box component="main" sx={{ flexGrow: 1, pb: { xs: 9, md: 0 } }}>
+      <Box
+        component="main"
+        sx={{ flexGrow: 1, pb: { xs: user ? 9 : 0, md: 0 } }}
+      >
         {children}
       </Box>
 
-      <Paper
-        elevation={0}
-        sx={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 'appBar',
-          display: { xs: 'block', md: 'none' },
-          borderTop: 1,
-          borderRight: 0,
-          borderBottom: 0,
-          borderLeft: 0,
-          borderColor: 'divider',
-          borderRadius: 0,
-        }}
-      >
-        <BottomNavigation value={activeHref} showLabels>
-          {NAV_ITEMS.map((item) => (
-            <BottomNavigationAction
-              key={item.href}
-              component={Link}
-              href={item.href}
-              value={item.href}
-              label={item.label}
-              icon={item.icon}
-            />
-          ))}
-        </BottomNavigation>
-      </Paper>
+      {user && (
+        <Paper
+          elevation={0}
+          sx={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 'appBar',
+            display: { xs: 'block', md: 'none' },
+            borderTop: 1,
+            borderRight: 0,
+            borderBottom: 0,
+            borderLeft: 0,
+            borderColor: 'divider',
+            borderRadius: 0,
+          }}
+        >
+          <BottomNavigation value={activeHref} showLabels>
+            {NAV_ITEMS.map((item) => (
+              <BottomNavigationAction
+                key={item.href}
+                component={Link}
+                href={item.href}
+                value={item.href}
+                label={item.label}
+                icon={item.icon}
+              />
+            ))}
+          </BottomNavigation>
+        </Paper>
+      )}
     </Box>
   );
 }

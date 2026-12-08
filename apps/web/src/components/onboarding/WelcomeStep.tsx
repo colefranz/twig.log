@@ -4,6 +4,7 @@ import { Code as CodeIcon, Storage as StorageIcon } from '@mui/icons-material';
 import { Card, CardContent, Stack, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { AiIcon } from '@/components/AiIcon';
+import { AppIntro } from '@/components/AppIntro';
 import { DemoCarousel } from './DemoCarousel';
 import { OnboardingActions } from './OnboardingActions';
 import { useOnboardingNavigation } from './navigation';
@@ -14,16 +15,7 @@ export function WelcomeStep({ isReplay }: OnboardingStepProps) {
 
   return (
     <Stack sx={{ flex: 1 }} spacing={3}>
-      <Stack spacing={1.5}>
-        <Typography variant="h4" component="h1">
-          Welcome to twig.log
-        </Typography>
-        <Typography color="text.secondary">
-          A local-first nutrient tracker. Log a meal by typing it, snapping a
-          photo, or entering it yourself. Plan ahead, and see how the day is
-          going against your targets.
-        </Typography>
-      </Stack>
+      <AppIntro title="Welcome to twig.log" />
 
       <DemoCarousel />
 

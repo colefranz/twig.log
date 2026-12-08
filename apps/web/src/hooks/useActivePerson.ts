@@ -7,7 +7,11 @@ import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
-export function useActivePerson() {
+export function useActivePerson({
+  redirectToSignIn = true,
+}: {
+  redirectToSignIn?: boolean;
+} = {}) {
   const router = useRouter();
   const user = useActiveUser();
   const storage = useStorageAdapter();
@@ -20,15 +24,19 @@ export function useActivePerson() {
 
   useEffect(() => {
     if (user === null) {
-      router.replace('/sign-in');
+      if (redirectToSignIn) {
+        router.replace('/sign-in');
+      }
       return;
     }
 
     if (query.isSuccess && query.data === null) {
       clearStoredUser();
-      router.replace('/sign-in');
+      if (redirectToSignIn) {
+        router.replace('/sign-in');
+      }
     }
-  }, [user, query.isSuccess, query.data, router]);
+  }, [user, query.isSuccess, query.data, router, redirectToSignIn]);
 
   return {
     person: query.data ?? null,

@@ -4,6 +4,7 @@ import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useRef, useState, useSyncExternalStore } from 'react';
+import { AppLoadingOverlay } from '@/components/AppLoadingOverlay';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import {
@@ -14,6 +15,7 @@ import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { NutrientCard } from '@/components/NutrientCard';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
+import { PublicLanding } from '@/components/PublicLanding';
 import {
   QuickLogInput,
   type QuickLogInputHandle,
@@ -22,6 +24,7 @@ import {
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
+import { useActiveUser } from '@/lib/auth';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import {
@@ -36,7 +39,8 @@ const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
 const getServerSnapshot = () => '';
 
 export default function TrackerPage() {
-  const { person } = useActivePerson();
+  const { person, isLoading } = useActivePerson({ redirectToSignIn: false });
+  const user = useActiveUser();
   const storage = useStorageAdapter();
   const { reason: aiDisabledReason } = useAiAvailability();
   const today = useSyncExternalStore(
@@ -188,7 +192,12 @@ export default function TrackerPage() {
   });
 
   if (!person) {
-    return null;
+    return (
+      <>
+        <PublicLanding />
+        {(user === undefined || isLoading) && <AppLoadingOverlay />}
+      </>
+    );
   }
 
   const handleSubmit = async ({
