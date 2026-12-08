@@ -12,26 +12,26 @@ import {
 } from '@branz/contracts';
 import dayjs from 'dayjs';
 
-export const INSIGHT_RANGES = ['7D', '1M', '3M', '1Y'] as const;
+export const TREND_RANGES = ['7D', '1M', '3M', '1Y'] as const;
 
-export type InsightsRange = (typeof INSIGHT_RANGES)[number];
+export type TrendsRange = (typeof TREND_RANGES)[number];
 
-export const INSIGHTS_RANGE_LABELS: Record<InsightsRange, string> = {
+export const TRENDS_RANGE_LABELS: Record<TrendsRange, string> = {
   '7D': 'Last 7 days',
   '1M': 'Last month',
   '3M': 'Last 3 months',
   '1Y': 'Last 12 months',
 };
 
-export const DEFAULT_INSIGHTS_RANGE: InsightsRange = '7D';
+export const DEFAULT_TRENDS_RANGE: TrendsRange = '7D';
 
-type InsightsBucket = 'day' | 'week' | 'month';
+type TrendsBucket = 'day' | 'week' | 'month';
 
-export interface InsightsWindow {
+export interface TrendsWindow {
   readonly from: string;
   readonly to: string;
   readonly days: number;
-  readonly bucket: InsightsBucket;
+  readonly bucket: TrendsBucket;
 }
 
 interface DailyRollup {
@@ -49,7 +49,7 @@ export interface NutrientTrend {
 
 interface TrendInput {
   readonly entries: readonly LogEntry[];
-  readonly window: InsightsWindow;
+  readonly window: TrendsWindow;
   readonly targets: NutrientTargets;
   readonly states: NutrientStates;
   readonly order: readonly NutrientKey[];
@@ -57,7 +57,7 @@ interface TrendInput {
 
 interface CsvInput {
   readonly entries: readonly LogEntry[];
-  readonly window: InsightsWindow;
+  readonly window: TrendsWindow;
   readonly targets: NutrientTargets;
   readonly states: NutrientStates;
 }
@@ -78,10 +78,7 @@ const CSV_NUTRIENTS: readonly CsvNutrientColumn[] = [
   { key: 'salt', value: 'salt_g', target: null },
 ];
 
-export function insightsWindow(
-  range: InsightsRange,
-  today: string,
-): InsightsWindow {
+export function trendsWindow(range: TrendsRange, today: string): TrendsWindow {
   switch (range) {
     case '7D':
       return windowOf(today, 7, 'day');
@@ -124,7 +121,7 @@ export function buildNutrientTrends({
   });
 }
 
-export function toInsightCsv({
+export function toTrendCsv({
   entries,
   window,
   targets,
@@ -162,7 +159,7 @@ export function toInsightCsv({
   return [header.join(','), ...rows].join('\n');
 }
 
-export function insightCsvFilename(personName: string, today: string): string {
+export function trendCsvFilename(personName: string, today: string): string {
   const slug =
     personName
       .trim()
@@ -176,8 +173,8 @@ export function insightCsvFilename(personName: string, today: string): string {
 function windowOf(
   today: string,
   days: number,
-  bucket: InsightsBucket,
-): InsightsWindow {
+  bucket: TrendsBucket,
+): TrendsWindow {
   return {
     from: dayjs(today)
       .subtract(days - 1, 'day')
@@ -188,7 +185,7 @@ function windowOf(
   };
 }
 
-function monthWindow(today: string): InsightsWindow {
+function monthWindow(today: string): TrendsWindow {
   const from = dayjs(today).subtract(1, 'month').add(1, 'day');
   const days = dayjs(today).diff(from, 'day') + 1;
 
@@ -197,7 +194,7 @@ function monthWindow(today: string): InsightsWindow {
 
 function dailyNutrientTotals(
   entries: readonly LogEntry[],
-  window: InsightsWindow,
+  window: TrendsWindow,
 ): DailyRollup {
   const totals = Array.from({ length: window.days }, emptyNutrientValues);
   const tracked: boolean[] = Array.from({ length: window.days }, () => false);
@@ -230,7 +227,7 @@ function dailyNutrientTotals(
 function bucketAverages(
   values: readonly number[],
   tracked: readonly boolean[],
-  window: InsightsWindow,
+  window: TrendsWindow,
 ): number[] {
   if (window.bucket === 'day') {
     return [...values];
@@ -244,7 +241,7 @@ function bucketAverages(
   });
 }
 
-function bucketIndices(window: InsightsWindow): number[][] {
+function bucketIndices(window: TrendsWindow): number[][] {
   const buckets: number[][] = [];
   let current: string | null = null;
 
@@ -267,7 +264,7 @@ function bucketIndices(window: InsightsWindow): number[][] {
 
 function mealNamesByDate(
   entries: readonly LogEntry[],
-  window: InsightsWindow,
+  window: TrendsWindow,
 ): Map<string, string[]> {
   const meals = new Map<string, string[]>();
 

@@ -28,8 +28,8 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
     ],
   });
 
-  await page.getByRole('tab', { name: 'Insights' }).click();
-  await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Trends' }).click();
+  await expect(page.getByRole('heading', { name: 'Trends' })).toBeVisible();
   await expect(page.getByText('Last 7 days')).toBeVisible();
 
   const caloriesCard = page

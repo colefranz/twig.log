@@ -9,11 +9,11 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   buildNutrientTrends,
-  insightCsvFilename,
-  INSIGHTS_RANGE_LABELS,
-  insightsWindow,
-  toInsightCsv,
-} from './insights';
+  trendCsvFilename,
+  TRENDS_RANGE_LABELS,
+  trendsWindow,
+  toTrendCsv,
+} from './trends';
 
 interface EntryOptions {
   readonly date: string;
@@ -44,9 +44,9 @@ function logEntry({
   };
 }
 
-describe('insightsWindow', () => {
+describe('trendsWindow', () => {
   it('spans calendar days ending today', () => {
-    expect(insightsWindow('7D', '2026-12-07')).toEqual({
+    expect(trendsWindow('7D', '2026-12-07')).toEqual({
       from: '2026-12-01',
       to: '2026-12-07',
       days: 7,
@@ -55,13 +55,13 @@ describe('insightsWindow', () => {
   });
 
   it('spans one calendar month ending today', () => {
-    expect(insightsWindow('1M', '2026-12-07')).toEqual({
+    expect(trendsWindow('1M', '2026-12-07')).toEqual({
       from: '2026-11-08',
       to: '2026-12-07',
       days: 30,
       bucket: 'day',
     });
-    expect(insightsWindow('1M', '2026-03-31')).toEqual({
+    expect(trendsWindow('1M', '2026-03-31')).toEqual({
       from: '2026-03-01',
       to: '2026-03-31',
       days: 31,
@@ -70,7 +70,7 @@ describe('insightsWindow', () => {
   });
 
   it('buckets three months into 13 full weeks', () => {
-    expect(insightsWindow('3M', '2026-12-07')).toEqual({
+    expect(trendsWindow('3M', '2026-12-07')).toEqual({
       from: '2026-09-08',
       to: '2026-12-07',
       days: 91,
@@ -79,7 +79,7 @@ describe('insightsWindow', () => {
   });
 
   it('names each range for the subtitle', () => {
-    expect(INSIGHTS_RANGE_LABELS).toEqual({
+    expect(TRENDS_RANGE_LABELS).toEqual({
       '7D': 'Last 7 days',
       '1M': 'Last month',
       '3M': 'Last 3 months',
@@ -88,7 +88,7 @@ describe('insightsWindow', () => {
   });
 
   it('buckets a year into calendar months', () => {
-    expect(insightsWindow('1Y', '2026-12-07')).toEqual({
+    expect(trendsWindow('1Y', '2026-12-07')).toEqual({
       from: '2025-12-09',
       to: '2026-12-07',
       days: 364,
@@ -108,7 +108,7 @@ describe('buildNutrientTrends', () => {
         logEntry({ date: '2026-12-06', calories: 999, status: 'planned' }),
         logEntry({ date: '2026-11-01', calories: 500 }),
       ],
-      window: insightsWindow('7D', '2026-12-07'),
+      window: trendsWindow('7D', '2026-12-07'),
       targets,
       states,
       order: NUTRIENT_KEYS,
@@ -129,7 +129,7 @@ describe('buildNutrientTrends', () => {
         logEntry({ date: '2026-12-07', calories: 700 }),
         logEntry({ date: '2026-06-10', calories: 1300 }),
       ],
-      window: insightsWindow('1Y', '2026-12-07'),
+      window: trendsWindow('1Y', '2026-12-07'),
       targets,
       states,
       order: NUTRIENT_KEYS,
@@ -152,7 +152,7 @@ describe('buildNutrientTrends', () => {
         logEntry({ date: '2026-12-01', calories: 200 }),
         logEntry({ date: '2026-12-02', calories: 200 }),
       ],
-      window: insightsWindow('3M', '2026-12-07'),
+      window: trendsWindow('3M', '2026-12-07'),
       targets,
       states,
       order: NUTRIENT_KEYS,
@@ -165,12 +165,12 @@ describe('buildNutrientTrends', () => {
   });
 });
 
-describe('toInsightCsv', () => {
+describe('toTrendCsv', () => {
   const states = defaultNutrientStates();
   const targets = defaultNutrientTargets();
 
   it('writes daily rows with blank untargeted cells and escaped meals', () => {
-    const csv = toInsightCsv({
+    const csv = toTrendCsv({
       entries: [
         logEntry({
           date: '2026-12-07',
@@ -186,7 +186,7 @@ describe('toInsightCsv', () => {
           status: 'planned',
         }),
       ],
-      window: insightsWindow('7D', '2026-12-07'),
+      window: trendsWindow('7D', '2026-12-07'),
       targets,
       states,
     });
@@ -203,9 +203,9 @@ describe('toInsightCsv', () => {
   });
 
   it('keeps one daily row per day across a year', () => {
-    const csv = toInsightCsv({
+    const csv = toTrendCsv({
       entries: [],
-      window: insightsWindow('1Y', '2026-12-07'),
+      window: trendsWindow('1Y', '2026-12-07'),
       targets,
       states,
     });
@@ -214,9 +214,9 @@ describe('toInsightCsv', () => {
   });
 });
 
-describe('insightCsvFilename', () => {
+describe('trendCsvFilename', () => {
   it('slugs the person name', () => {
-    expect(insightCsvFilename(' Cole Smith ', '2026-12-07')).toBe(
+    expect(trendCsvFilename(' Cole Smith ', '2026-12-07')).toBe(
       'twig-log-cole-smith-2026-12-07.csv',
     );
   });

@@ -2,14 +2,14 @@
 
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import { TrendChart } from '@/components/TrendChart';
-import type { NutrientTrend } from '@/lib/insights';
+import type { NutrientTrend } from '@/lib/trends';
 import { nutrientPresentation } from '@/lib/nutrient-presentation';
 
-interface InsightsTrendCardProps {
+interface TrendCardProps {
   trend: NutrientTrend;
 }
 
-export function InsightsTrendCard({ trend }: InsightsTrendCardProps) {
+export function TrendCard({ trend }: TrendCardProps) {
   const nutrient = nutrientPresentation(trend.key);
 
   return (

@@ -32,12 +32,12 @@ Active-user identity page with **Logout** and **Delete user**.
 
 List of local `CatalogItem`s elevated from logged meals, showing locked-in nutrient values and log counts, with search. Users can star/unstar items to pin them to the top of the list, or edit name and nutrient values in the **Food Editor Sheet** with **Save as duplicate**.
 
-### `/insights` — Insights ([page.tsx](./apps/web/src/app/insights/page.tsx))
+### `/trends` — Trends ([page.tsx](./apps/web/src/app/trends/page.tsx))
 
 Historical nutrient trends for the selected window, guarded by `useActivePerson()`.
 
 - **Timeframes**: `7D`, `1M`, `3M`, and `1Y`, defaulting to `7D`, with the active option filled in the primary color and a subtitle such as **Last 7 days**. `7D` and `1M` plot daily totals; `3M` plots 13 weekly buckets and `1Y` plots one bucket per calendar month. Bucket values and the card average divide by the days that logged food, so untracked days do not drag the numbers down.
-- **Trend Cards** ([InsightsTrendCard.tsx](./apps/web/src/components/InsightsTrendCard.tsx)): One per visible nutrient, in the person's nutrient order, showing **Average** followed by `actual / target` for targeted nutrients with the actual emphasized and the target muted, and a color-matched line chart ([TrendChart.tsx](./apps/web/src/components/TrendChart.tsx)) with one bordered dot per point, a y-axis spanning the data and target plus 10% of the target with ticks rounded to a nutrient-aware step, and a dashed target reference line. Days without entries count as zero.
+- **Trend Cards** ([TrendCard.tsx](./apps/web/src/components/TrendCard.tsx)): One per visible nutrient, in the person's nutrient order, showing **Average** followed by `actual / target` for targeted nutrients with the actual emphasized and the target muted, and a color-matched line chart ([TrendChart.tsx](./apps/web/src/components/TrendChart.tsx)) with one bordered dot per point, a y-axis spanning the data and target plus 10% of the target with ticks rounded to a nutrient-aware step, and a dashed target reference line. Days without entries count as zero.
 - **Export CSV**: Downloads `twig-log-<person>-<YYYY-MM-DD>.csv` for the selected window, one chronological row per day with the fixed dietician and LLM column set. Target cells stay blank for tracked or hidden nutrients, and that day's eaten meal names are semicolon-joined.
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
@@ -67,7 +67,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 ## Shared Components
 
-- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Insights** (`/insights`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
+- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Trends** (`/trends`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
 - **AI Icon** ([AiIcon.tsx](./apps/web/src/components/AiIcon.tsx)): Shared `AutoAwesome` sparkle with an accessible "AI-powered" label, used for every AI action and explanation.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
 - **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.
