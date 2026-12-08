@@ -62,6 +62,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (
     normalizedPathname === '/sign-in' ||
+    normalizedPathname === '/privacy' ||
+    normalizedPathname === '/terms' ||
     normalizedPathname.startsWith('/onboarding')
   ) {
     return children;

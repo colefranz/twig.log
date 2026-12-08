@@ -20,6 +20,8 @@ Primary daily logging view, guarded by `useActivePerson()` (redirects to `/sign-
 
 Active-user identity page with **Logout** and **Delete user**.
 
+- **Legal**: Bottom card linking to **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`).
+
 - **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
 - **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen.
 - **How twig.log works**: Restates where data lives and links to **Replay the intro** (`/onboarding/replay`).
@@ -42,7 +44,15 @@ Historical nutrient trends for the selected window, guarded by `useActivePerson(
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from.
+Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from. Footer links point to **Privacy Policy** and **Terms of Service**.
+
+### `/privacy` — Privacy Policy ([page.tsx](./apps/web/src/app/privacy/page.tsx))
+
+Public standalone page describing on-device storage, optional Google Drive `appDataFolder` backup, the Google API Services User Data Policy (including Limited Use), bring-your-own-key Gemini requests, and GitHub Pages hosting metadata.
+
+### `/terms` — Terms of Service ([page.tsx](./apps/web/src/app/terms/page.tsx))
+
+Public standalone page covering the free as-is service, the absence of medical or dietary advice, user data ownership and backups, and third-party Google services.
 
 ### `/onboarding` — Guided Setup ([page.tsx](./apps/web/src/app/onboarding/page.tsx))
 

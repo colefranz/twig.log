@@ -20,6 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
@@ -185,6 +186,29 @@ export default function SignInPage() {
             </AccordionDetails>
           </Accordion>
         )}
+      </Stack>
+
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{ justifyContent: 'center', pt: 3 }}
+      >
+        <Typography
+          component={Link}
+          href="/privacy"
+          variant="body2"
+          sx={{ '&:hover': { color: 'primary.main' } }}
+        >
+          Privacy Policy
+        </Typography>
+        <Typography
+          component={Link}
+          href="/terms"
+          variant="body2"
+          sx={{ '&:hover': { color: 'primary.main' } }}
+        >
+          Terms of Service
+        </Typography>
       </Stack>
     </Container>
   );

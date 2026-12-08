@@ -198,6 +198,37 @@ export default function AccountPage() {
             </Stack>
           </CardContent>
         </Card>
+
+        <Card variant="outlined">
+          <CardContent>
+            <Stack spacing={1.5}>
+              <Typography variant="subtitle1">Legal</Typography>
+              <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{ flexWrap: 'wrap' }}
+              >
+                <Button
+                  component={Link}
+                  href="/privacy"
+                  variant="outlined"
+                  size="small"
+                >
+                  Privacy Policy
+                </Button>
+                <Button
+                  component={Link}
+                  href="/terms"
+                  variant="outlined"
+                  size="small"
+                >
+                  Terms of Service
+                </Button>
+              </Stack>
+            </Stack>
+          </CardContent>
+        </Card>
       </Stack>
 
       <Dialog
