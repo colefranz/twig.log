@@ -25,11 +25,18 @@ export const INSIGHTS_RANGE_LABELS: Record<InsightsRange, string> = {
 
 export const DEFAULT_INSIGHTS_RANGE: InsightsRange = '7D';
 
+type InsightsBucket = 'day' | 'week' | 'month';
+
 export interface InsightsWindow {
   readonly from: string;
   readonly to: string;
   readonly days: number;
-  readonly bucketDays: number;
+  readonly bucket: InsightsBucket;
+}
+
+interface DailyRollup {
+  readonly totals: NutrientValues[];
+  readonly tracked: readonly boolean[];
 }
 
 export interface NutrientTrend {
@@ -38,7 +45,6 @@ export interface NutrientTrend {
   readonly average: number;
   readonly target: number;
   readonly hasTarget: boolean;
-  readonly intervalLabel: 'Daily avg' | 'Weekly avg';
 }
 
 interface TrendInput {
@@ -78,13 +84,13 @@ export function insightsWindow(
 ): InsightsWindow {
   switch (range) {
     case '7D':
-      return windowOf(today, 7, 1);
+      return windowOf(today, 7, 'day');
     case '1M':
       return monthWindow(today);
     case '3M':
-      return windowOf(today, 13 * 7, 7);
+      return windowOf(today, 13 * 7, 'week');
     case '1Y':
-      return windowOf(today, 52 * 7, 7);
+      return windowOf(today, 52 * 7, 'month');
   }
 }
 
@@ -95,25 +101,25 @@ export function buildNutrientTrends({
   states,
   order,
 }: TrendInput): NutrientTrend[] {
-  const dailies = dailyNutrientTotals(entries, window);
+  const { totals, tracked } = dailyNutrientTotals(entries, window);
+  const trackedDays = tracked.filter(Boolean).length;
 
   return orderedNutrientKeys(order, states).map((key) => {
-    const totals = dailies.map((day) => day[key]);
+    const values = totals.map((day) => day[key]);
     const hasTarget = nutrientMode(states[key]) === 'target';
     const target = hasTarget ? targets[key] : 0;
 
     return {
       key,
-      points:
-        window.bucketDays === 1
-          ? totals
-          : bucketAverages(totals, window.bucketDays),
-      average: Math.round(
-        totals.reduce((sum, total) => sum + total, 0) / window.days,
-      ),
+      points: bucketAverages(values, tracked, window),
+      average:
+        trackedDays === 0
+          ? 0
+          : Math.round(
+              values.reduce((sum, value) => sum + value, 0) / trackedDays,
+            ),
       target,
       hasTarget: hasTarget && target > 0,
-      intervalLabel: window.bucketDays === 1 ? 'Daily avg' : 'Weekly avg',
     };
   });
 }
@@ -124,7 +130,7 @@ export function toInsightCsv({
   targets,
   states,
 }: CsvInput): string {
-  const dailies = dailyNutrientTotals(entries, window);
+  const { totals: dailies } = dailyNutrientTotals(entries, window);
   const meals = mealNamesByDate(entries, window);
   const header = [
     'date',
@@ -170,7 +176,7 @@ export function insightCsvFilename(personName: string, today: string): string {
 function windowOf(
   today: string,
   days: number,
-  bucketDays: number,
+  bucket: InsightsBucket,
 ): InsightsWindow {
   return {
     from: dayjs(today)
@@ -178,7 +184,7 @@ function windowOf(
       .format('YYYY-MM-DD'),
     to: today,
     days,
-    bucketDays,
+    bucket,
   };
 }
 
@@ -186,14 +192,15 @@ function monthWindow(today: string): InsightsWindow {
   const from = dayjs(today).subtract(1, 'month').add(1, 'day');
   const days = dayjs(today).diff(from, 'day') + 1;
 
-  return { from: from.format('YYYY-MM-DD'), to: today, days, bucketDays: 1 };
+  return { from: from.format('YYYY-MM-DD'), to: today, days, bucket: 'day' };
 }
 
 function dailyNutrientTotals(
   entries: readonly LogEntry[],
   window: InsightsWindow,
-): NutrientValues[] {
-  const dailies = Array.from({ length: window.days }, emptyNutrientValues);
+): DailyRollup {
+  const totals = Array.from({ length: window.days }, emptyNutrientValues);
+  const tracked: boolean[] = Array.from({ length: window.days }, () => false);
   const slots = new Map<string, number>();
 
   for (let index = 0; index < window.days; index += 1) {
@@ -210,27 +217,52 @@ function dailyNutrientTotals(
       continue;
     }
 
+    tracked[slot] = true;
     const values = pickNutrients(entry);
     for (const key of NUTRIENT_KEYS) {
-      dailies[slot][key] += values[key];
+      totals[slot][key] += values[key];
     }
   }
 
-  return dailies;
+  return { totals, tracked };
 }
 
 function bucketAverages(
   values: readonly number[],
-  bucketDays: number,
+  tracked: readonly boolean[],
+  window: InsightsWindow,
 ): number[] {
-  const points: number[] = [];
-
-  for (let start = 0; start < values.length; start += bucketDays) {
-    const bucket = values.slice(start, start + bucketDays);
-    points.push(bucket.reduce((sum, value) => sum + value, 0) / bucketDays);
+  if (window.bucket === 'day') {
+    return [...values];
   }
 
-  return points;
+  return bucketIndices(window).map((indices) => {
+    const total = indices.reduce((sum, index) => sum + values[index], 0);
+    const days = indices.filter((index) => tracked[index]).length;
+
+    return days === 0 ? 0 : total / days;
+  });
+}
+
+function bucketIndices(window: InsightsWindow): number[][] {
+  const buckets: number[][] = [];
+  let current: string | null = null;
+
+  for (let index = 0; index < window.days; index += 1) {
+    const key =
+      window.bucket === 'week'
+        ? String(Math.floor(index / 7))
+        : dayjs(window.from).add(index, 'day').format('YYYY-MM');
+
+    if (key !== current) {
+      buckets.push([]);
+      current = key;
+    }
+
+    buckets[buckets.length - 1].push(index);
+  }
+
+  return buckets;
 }
 
 function mealNamesByDate(

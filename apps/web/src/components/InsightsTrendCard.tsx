@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import { TrendChart } from '@/components/TrendChart';
 import type { NutrientTrend } from '@/lib/insights';
 import { nutrientPresentation } from '@/lib/nutrient-presentation';
@@ -11,13 +11,10 @@ interface InsightsTrendCardProps {
 
 export function InsightsTrendCard({ trend }: InsightsTrendCardProps) {
   const nutrient = nutrientPresentation(trend.key);
-  const percentOfTarget = trend.hasTarget
-    ? Math.round((trend.average / trend.target) * 100)
-    : null;
 
   return (
     <Card variant="outlined">
-      <CardContent>
+      <CardContent sx={{ '&:last-child': { pb: 2 } }}>
         <Stack spacing={1.5}>
           <Stack
             direction="row"
@@ -38,25 +35,20 @@ export function InsightsTrendCard({ trend }: InsightsTrendCardProps) {
               />
               <Typography variant="subtitle1">{nutrient.label}</Typography>
             </Stack>
-            <Stack sx={{ alignItems: 'flex-end', gap: 0.5 }}>
-              <Typography variant="body2" color="text.secondary">
-                {trend.intervalLabel}{' '}
-                <Box
-                  component="span"
-                  sx={{ fontWeight: 700, color: 'text.primary' }}
-                >
-                  {trend.average} {nutrient.unit}
-                </Box>
-              </Typography>
-              {percentOfTarget !== null && (
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  label={`${percentOfTarget}% of target`}
-                  color={percentOfTarget > 100 ? 'warning' : 'default'}
-                />
-              )}
-            </Stack>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              Average{' '}
+              <Box
+                component="span"
+                sx={{ fontWeight: 700, color: 'text.primary' }}
+              >
+                {trend.average} {nutrient.unit}
+              </Box>
+              {trend.hasTarget && ` / ${trend.target}`}
+            </Typography>
           </Stack>
           <TrendChart
             points={trend.points}

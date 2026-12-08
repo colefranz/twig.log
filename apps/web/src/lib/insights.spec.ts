@@ -50,7 +50,7 @@ describe('insightsWindow', () => {
       from: '2026-12-01',
       to: '2026-12-07',
       days: 7,
-      bucketDays: 1,
+      bucket: 'day',
     });
   });
 
@@ -59,13 +59,13 @@ describe('insightsWindow', () => {
       from: '2026-11-08',
       to: '2026-12-07',
       days: 30,
-      bucketDays: 1,
+      bucket: 'day',
     });
     expect(insightsWindow('1M', '2026-03-31')).toEqual({
       from: '2026-03-01',
       to: '2026-03-31',
       days: 31,
-      bucketDays: 1,
+      bucket: 'day',
     });
   });
 
@@ -74,7 +74,7 @@ describe('insightsWindow', () => {
       from: '2026-09-08',
       to: '2026-12-07',
       days: 91,
-      bucketDays: 7,
+      bucket: 'week',
     });
   });
 
@@ -87,12 +87,12 @@ describe('insightsWindow', () => {
     });
   });
 
-  it('uses 52 full weeks for a year', () => {
+  it('buckets a year into calendar months', () => {
     expect(insightsWindow('1Y', '2026-12-07')).toEqual({
       from: '2025-12-09',
       to: '2026-12-07',
       days: 364,
-      bucketDays: 7,
+      bucket: 'month',
     });
   });
 });
@@ -117,16 +117,18 @@ describe('buildNutrientTrends', () => {
     expect(calories).toMatchObject({
       key: 'calories',
       points: [0, 0, 0, 0, 0, 0, 700],
-      average: 100,
+      average: 700,
       target: 2200,
       hasTarget: true,
-      intervalLabel: 'Daily avg',
     });
   });
 
-  it('averages weekly buckets and omits hidden nutrients', () => {
+  it('averages calendar months and omits hidden nutrients', () => {
     const trends = buildNutrientTrends({
-      entries: [logEntry({ date: '2026-12-07', calories: 700 })],
+      entries: [
+        logEntry({ date: '2026-12-07', calories: 700 }),
+        logEntry({ date: '2026-06-10', calories: 1300 }),
+      ],
       window: insightsWindow('1Y', '2026-12-07'),
       targets,
       states,
@@ -134,13 +136,32 @@ describe('buildNutrientTrends', () => {
     });
     const calories = trends.find((trend) => trend.key === 'calories');
 
-    expect(calories?.points).toHaveLength(52);
-    expect(calories?.points.at(-1)).toBe(100);
+    expect(calories?.points).toHaveLength(13);
     expect(calories?.points[0]).toBe(0);
-    expect(calories?.average).toBe(2);
-    expect(calories?.intervalLabel).toBe('Weekly avg');
+    expect(calories?.points[6]).toBe(1300);
+    expect(calories?.points.at(-1)).toBe(700);
+    expect(calories?.average).toBe(1000);
     expect(trends.map((trend) => trend.key)).not.toContain('salt');
     expect(trends.map((trend) => trend.key)).not.toContain('sugar');
+  });
+
+  it('averages only tracked days within a bucket', () => {
+    const trends = buildNutrientTrends({
+      entries: [
+        logEntry({ date: '2026-09-08', calories: 800 }),
+        logEntry({ date: '2026-12-01', calories: 200 }),
+        logEntry({ date: '2026-12-02', calories: 200 }),
+      ],
+      window: insightsWindow('3M', '2026-12-07'),
+      targets,
+      states,
+      order: NUTRIENT_KEYS,
+    });
+    const calories = trends.find((trend) => trend.key === 'calories');
+
+    expect(calories?.points[0]).toBe(800);
+    expect(calories?.points.at(-1)).toBe(200);
+    expect(calories?.average).toBe(400);
   });
 });
 

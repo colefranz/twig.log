@@ -26,11 +26,11 @@ function niceStep(span: number, base: number): number {
 }
 
 const WIDTH = 100;
-const HEIGHT = 96;
+const HEIGHT = 120;
 const VERTICAL_PADDING = 8;
 const DOT_SIZE = 10;
 const TICK_INTERVALS = 4;
-const AXIS_WIDTH = 36;
+const AXIS_WIDTH = 24;
 
 export function TrendChart({
   points,

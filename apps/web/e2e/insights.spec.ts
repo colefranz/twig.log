@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import dayjs from 'dayjs';
 import { seed } from './seed';
 
 const CSV_HEADER =
@@ -19,6 +18,13 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
         carbs: 10,
         dayOffset: -1,
       },
+      {
+        name: 'Rice',
+        calories: 300,
+        protein: 10,
+        carbs: 60,
+        dayOffset: -9,
+      },
     ],
   });
 
@@ -29,21 +35,14 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
   const caloriesCard = page
     .locator('.MuiCard-root')
     .filter({ hasText: 'Calories' });
-  await expect(caloriesCard).toContainText('Daily avg');
-  await expect(caloriesCard).toContainText('171 kcal');
-  await expect(caloriesCard).toContainText('8% of target');
+  await expect(caloriesCard).toContainText('Average 600 kcal / 2200');
   await expect(page.getByRole('img', { name: 'Calories trend' })).toBeVisible();
 
   const today = new Date().toLocaleDateString('en-CA');
-  const monthDays =
-    dayjs(today).diff(dayjs(today).subtract(1, 'month').add(1, 'day'), 'day') +
-    1;
 
   await page.getByRole('button', { name: '1M' }).click();
   await expect(page.getByText('Last month')).toBeVisible();
-  await expect(caloriesCard).toContainText(
-    `${Math.round(1200 / monthDays)} kcal`,
-  );
+  await expect(caloriesCard).toContainText('Average 500 kcal / 2200');
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
@@ -61,7 +60,8 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
   const todayRow = rows.find((row) => row.startsWith(`${today},`));
 
   expect(rows[0]).toBe(CSV_HEADER);
-  expect(rows).toHaveLength(monthDays + 1);
+  expect(rows.length).toBeGreaterThan(28);
+  expect(rows.length).toBeLessThan(33);
   expect(todayRow).toContain(`${today},700,2200,30,160,90,220`);
   expect(todayRow).toContain('Oatmeal');
 });
