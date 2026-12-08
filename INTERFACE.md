@@ -32,6 +32,14 @@ Active-user identity page with **Logout** and **Delete user**.
 
 List of local `CatalogItem`s elevated from logged meals, showing locked-in nutrient values and log counts, with search. Users can star/unstar items to pin them to the top of the list, or edit name and nutrient values in the **Food Editor Sheet** with **Save as duplicate**.
 
+### `/insights` — Insights ([page.tsx](./apps/web/src/app/insights/page.tsx))
+
+Historical nutrient trends for the selected window, guarded by `useActivePerson()`.
+
+- **Timeframes**: `7D`, `1M`, `3M`, and `1Y`, defaulting to `7D`, with the active option filled in the primary color and a subtitle such as **Last 7 days**. `7D` and `1M` plot daily totals; `3M` and `1Y` plot 13 and 52 weekly buckets of daily averages.
+- **Trend Cards** ([InsightsTrendCard.tsx](./apps/web/src/components/InsightsTrendCard.tsx)): One per visible nutrient, in the person's nutrient order, showing the average for the period, a target-status chip for targeted nutrients, and a color-matched line chart ([TrendChart.tsx](./apps/web/src/components/TrendChart.tsx)) with one bordered dot per point, a y-axis spanning the data and target plus 10% of the target with ticks rounded to a nutrient-aware step, and a dashed target reference line. Days without entries count as zero.
+- **Export CSV**: Downloads `twig-log-<person>-<YYYY-MM-DD>.csv` for the selected window, one chronological row per day with the fixed dietician and LLM column set. Target cells stay blank for tracked or hidden nutrients, and that day's eaten meal names are semicolon-joined.
+
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
 Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from.
@@ -59,7 +67,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 ## Shared Components
 
-- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
+- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Insights** (`/insights`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
 - **AI Icon** ([AiIcon.tsx](./apps/web/src/components/AiIcon.tsx)): Shared `AutoAwesome` sparkle with an accessible "AI-powered" label, used for every AI action and explanation.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
 - **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.

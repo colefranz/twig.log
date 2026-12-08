@@ -165,6 +165,35 @@ describe('createIndexedDbStorageAdapter', () => {
     ]);
   });
 
+  it('lists log entries within an inclusive date range', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    await adapter.createLogEntries(person.id, '2026-11-28', [
+      { name: 'Friday', ...nutrients({ calories: 100 }) },
+    ]);
+    await adapter.createLogEntries(person.id, '2026-11-29', [
+      { name: 'Saturday', ...nutrients({ calories: 200 }) },
+      { name: 'Saturday snack', ...nutrients({ calories: 50 }) },
+    ]);
+    await adapter.createLogEntries(person.id, '2026-11-30', [
+      { name: 'Sunday', ...nutrients({ calories: 300 }) },
+    ]);
+
+    const entries = await adapter.listLogEntries(
+      person.id,
+      '2026-11-29',
+      '2026-11-30',
+    );
+
+    expect(entries.map((entry) => entry.name)).toEqual([
+      'Saturday',
+      'Saturday snack',
+      'Sunday',
+    ]);
+  });
+
   it('quick-logs catalog items as planned without promoting them', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

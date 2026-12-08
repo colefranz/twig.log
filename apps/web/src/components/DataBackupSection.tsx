@@ -18,6 +18,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
+import { downloadTextFile } from '@/lib/download';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
 
@@ -63,17 +64,11 @@ export function DataBackupSection({
     setIsExporting(true);
     try {
       const snapshot = await storage.exportSnapshot();
-      const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
-        type: 'application/json',
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `twiglog-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      downloadTextFile(
+        `twiglog-${new Date().toISOString().slice(0, 10)}.json`,
+        'application/json',
+        JSON.stringify(snapshot, null, 2),
+      );
       setNotice('Backup exported.');
     } catch (exportError) {
       setError(

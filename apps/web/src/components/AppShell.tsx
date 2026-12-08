@@ -3,6 +3,7 @@
 import {
   AccountCircleOutlined as AccountIcon,
   HomeOutlined as HomeIcon,
+  InsightsOutlined as InsightsIcon,
   LogoutOutlined as LogoutIcon,
   RestaurantMenuOutlined as CatalogIcon,
   SettingsOutlined as SettingsIcon,
@@ -33,6 +34,7 @@ import { clearStoredUser, useActiveUser } from '@/lib/auth';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Today', icon: <HomeIcon /> },
+  { href: '/insights', label: 'Insights', icon: <InsightsIcon /> },
   { href: '/catalog', label: 'Catalog', icon: <CatalogIcon /> },
   { href: '/account', label: 'Account', icon: <AccountIcon /> },
 ] as const;

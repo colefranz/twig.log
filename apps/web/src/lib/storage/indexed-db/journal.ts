@@ -80,6 +80,35 @@ export function createJournal(database: IndexedDbDatabase): JournalStorage {
       );
     },
 
+    listLogEntries(personId, from, to) {
+      const range = IDBKeyRange.bound(
+        [personId, parseDate(from)],
+        [personId, parseDate(to)],
+      );
+
+      return database.read([LOG_ENTRIES_STORE], async (transaction) => {
+        const logRecords = await requestToPromise<unknown[]>(
+          transaction
+            .objectStore(LOG_ENTRIES_STORE)
+            .index(LOG_ENTRIES_BY_PERSON_DATE_INDEX)
+            .getAll(range),
+        );
+
+        return logRecords
+          .map((record) => storedLogEntrySchema.parse(record))
+          .filter((entry) => entry.deletedAt === null)
+          .sort(
+            (left, right) =>
+              left.loggedDate.localeCompare(right.loggedDate) ||
+              (left.loggedAt ?? left.createdAt).localeCompare(
+                right.loggedAt ?? right.createdAt,
+              ) ||
+              left.createdAt.localeCompare(right.createdAt),
+          )
+          .map(toLogEntry);
+      });
+    },
+
     createLogEntry(personId, input) {
       const date = parseDate(input.date);
       const loggedAt =

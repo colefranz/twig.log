@@ -32,6 +32,7 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 ```
 
 - **Data:** People, daily logs, catalog items, and targets live in IndexedDB. JSON export/import in Account moves the store between devices.
+- **Insights:** The **Insights** tab charts each nutrient over 7 days, 1 month, 3 months, and 1 year, and **Export CSV** produces a daily, dietician- and LLM-ready history for the selected window.
 - **AI:** Requests run in the browser with the key saved in Account. There is no server-side AI proxy.
 - **Deployment:** GitHub Pages serves the static export from `apps/web/out`.
 

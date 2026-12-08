@@ -37,6 +37,11 @@ export interface PeopleStorage {
 
 export interface LogEntriesStorage {
   getDailyMeals(personId: string, date: string): Promise<DailyMealsResponse>;
+  listLogEntries(
+    personId: string,
+    from: string,
+    to: string,
+  ): Promise<LogEntry[]>;
   createLogEntry(
     personId: string,
     input: CreateLogEntryInput,
