@@ -271,6 +271,24 @@ export const theme = createTheme({
         },
       },
     },
+
+    // Segmented controls: moss fill for the active option
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          borderColor: paletteTokens.border,
+          color: paletteTokens.inkMuted,
+          '&.Mui-selected': {
+            backgroundColor: paletteTokens.moss,
+            color: paletteTokens.canvas,
+            borderColor: paletteTokens.moss,
+            '&:hover': {
+              backgroundColor: paletteTokens.mossDark,
+            },
+          },
+        },
+      },
+    },
   },
 });
 

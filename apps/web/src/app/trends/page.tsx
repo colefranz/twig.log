@@ -128,12 +128,6 @@ export default function TrendsPage() {
               sx={{
                 height: 36,
                 '& .MuiToggleButton-root': { height: 36, px: 2 },
-                '& .MuiToggleButton-root.Mui-selected': {
-                  backgroundColor: 'primary.main',
-                  color: 'primary.contrastText',
-                  borderColor: 'primary.main',
-                  '&:hover': { backgroundColor: 'primary.dark' },
-                },
               }}
               onChange={(_event, next: TrendsRange | null) => {
                 if (next) {
