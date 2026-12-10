@@ -6,7 +6,6 @@ async function openTargetsStep(page: Page) {
   await page.goto('/sign-in');
   await page.getByLabel('Create a new profile').click();
   await page.getByRole('button', { name: 'Continue in browser' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Name').fill('New User');
   await page.getByRole('button', { name: 'Create profile' }).click();
   await page.getByRole('textbox', { name: 'API key' }).fill('test-gemini-key');
@@ -28,14 +27,8 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 1 of 6')).toBeVisible();
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Continue in browser' }).click();
-
-    await expect(
-      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
-    ).toBeVisible();
-    await expect(page.getByText('Step 2 of 6')).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
       page.getByRole('heading', {
@@ -43,14 +36,14 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 6')).toBeVisible();
+    await expect(page.getByText('Step 2 of 5')).toBeVisible();
     await page.getByLabel('Name').fill('New User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 4 of 6')).toBeVisible();
+    await expect(page.getByText('Step 3 of 5')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Continue', exact: true }),
     ).toBeDisabled();
@@ -63,13 +56,13 @@ test.describe('onboarding', () => {
     await expect(
       page.getByRole('heading', { name: 'Set your daily targets', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 5 of 6')).toBeVisible();
+    await expect(page.getByText('Step 4 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
     await expect(
       page.getByRole('heading', { name: /all set/, level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 6 of 6')).toBeVisible();
+    await expect(page.getByText('Step 5 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Start logging' }).click();
 
     await expect(
@@ -92,13 +85,16 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+      page.getByRole('heading', {
+        name: 'What should we call you?',
+        level: 1,
+      }),
     ).toBeVisible();
 
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
 
-    await expect(page.getByText('Step 1 of 6')).toBeVisible();
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
   });
 
   test('discards the new profile when going back from the AI key step', async ({
@@ -107,7 +103,6 @@ test.describe('onboarding', () => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
     await page.getByRole('button', { name: 'Continue in browser' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
     await page.getByLabel('Name').fill('Temp User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
@@ -135,11 +130,11 @@ test.describe('onboarding', () => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
 
-    await expect(page.getByText('Step 1 of 6')).toBeVisible();
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
     await page.getByRole('button', { name: 'Exit onboarding' }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Get started here', level: 1 }),
+      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
     ).toBeVisible();
   });
 
@@ -174,11 +169,6 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-
-    await expect(
       page.getByRole('heading', {
         name: 'What should we call you?',
         level: 1,
@@ -190,7 +180,6 @@ test.describe('onboarding', () => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
     await page.getByRole('button', { name: 'Continue in browser' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
       page.getByRole('heading', {
@@ -198,7 +187,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 6')).toBeVisible();
+    await expect(page.getByText('Step 2 of 5')).toBeVisible();
 
     await page.reload();
 
@@ -208,7 +197,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 6')).toBeVisible();
+    await expect(page.getByText('Step 2 of 5')).toBeVisible();
   });
 
   test('skips Profile when a person is already active', async ({ page }) => {
@@ -223,26 +212,9 @@ test.describe('onboarding', () => {
 
     await page.goto('/onboarding');
     await page.getByRole('button', { name: 'Continue in browser' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
     ).toBeVisible();
-  });
-
-  test('replays the welcome step from Account', async ({ page }) => {
-    await seed(page);
-
-    await page.goto('/account');
-    await page.getByRole('link', { name: 'Replay the intro' }).click();
-
-    await expect(
-      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
-    ).toBeVisible();
-    await expect(page.getByText('Step 1 of 1')).toBeVisible();
-
-    await page.getByRole('button', { name: 'Done' }).click();
-
-    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible();
   });
 });

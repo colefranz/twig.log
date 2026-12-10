@@ -38,7 +38,6 @@ interface OnboardingFlowProps {
   readonly initialStepId: string | null;
   readonly exitHref?: string;
   readonly stepRegistry?: readonly OnboardingStep[];
-  readonly isReplay?: boolean;
   readonly isNewProfile?: boolean;
 }
 
@@ -48,7 +47,6 @@ export function OnboardingFlow({
   initialStepId,
   exitHref = '/',
   stepRegistry = ONBOARDING_STEPS,
-  isReplay = false,
   isNewProfile = false,
 }: OnboardingFlowProps): ReactNode {
   const router = useRouter();
@@ -100,7 +98,7 @@ export function OnboardingFlow({
   }, [exit, stepIndex, steps.length]);
 
   useEffect(() => {
-    if (isReplay || !currentStep || finished.current) {
+    if (!currentStep || finished.current) {
       return;
     }
 
@@ -108,7 +106,7 @@ export function OnboardingFlow({
       stepId: currentStep.id,
       personId: person?.id ?? null,
     });
-  }, [currentStep, isReplay, person?.id]);
+  }, [currentStep, person?.id]);
 
   const navigation = useMemo(
     () => ({
@@ -184,11 +182,7 @@ export function OnboardingFlow({
             }}
             style={{ display: 'flex', flexDirection: 'column', flex: 1 }}
           >
-            <Step
-              person={person}
-              isReplay={isReplay}
-              isNewProfile={isNewProfile}
-            />
+            <Step person={person} isNewProfile={isNewProfile} />
           </motion.div>
         </AnimatePresence>
       </Container>

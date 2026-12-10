@@ -101,10 +101,10 @@ describe('onboarding progress', () => {
 });
 
 describe('resolveStepIndex', () => {
-  const steps = [{ id: 'install' }, { id: 'welcome' }, { id: 'profile' }];
+  const steps = [{ id: 'install' }, { id: 'profile' }, { id: 'gemini-key' }];
 
   it('finds the stored step', () => {
-    expect(resolveStepIndex(steps, 'welcome')).toBe(1);
+    expect(resolveStepIndex(steps, 'profile')).toBe(1);
   });
 
   it('falls back to the first step for a missing or unknown id', () => {

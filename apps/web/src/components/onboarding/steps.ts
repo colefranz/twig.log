@@ -7,7 +7,6 @@ import { GeminiKeyStep } from './GeminiKeyStep';
 import { InstallStep } from './InstallStep';
 import { NutrientTargetsStep } from './NutrientTargetsStep';
 import { ProfileStep } from './ProfileStep';
-import { WelcomeStep } from './WelcomeStep';
 
 export interface OnboardingStepContext {
   readonly hasActiveUser: boolean;
@@ -16,7 +15,6 @@ export interface OnboardingStepContext {
 
 export interface OnboardingStepProps {
   readonly person: PersonSummary | null;
-  readonly isReplay: boolean;
   readonly isNewProfile: boolean;
 }
 
@@ -32,13 +30,6 @@ export const INSTALL_STEP: OnboardingStep = {
   title: 'Install',
   isApplicable: ({ isStandalone }) => !isStandalone,
   Component: InstallStep,
-};
-
-export const WELCOME_STEP: OnboardingStep = {
-  id: 'welcome',
-  title: 'Welcome',
-  isApplicable: () => true,
-  Component: WelcomeStep,
 };
 
 export const PROFILE_STEP: OnboardingStep = {
@@ -71,7 +62,6 @@ export const FINISH_STEP: OnboardingStep = {
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   INSTALL_STEP,
-  WELCOME_STEP,
   PROFILE_STEP,
   GEMINI_KEY_STEP,
   TARGETS_STEP,
