@@ -6,7 +6,7 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 
 ### `/` — Public Landing ([page.tsx](./apps/web/src/app/page.tsx))
 
-Public welcome landing shown to signed-out visitors instead of a redirect, with its static legal footer of **Privacy Policy** and **Terms of Service** links. The page waits for the active user/person to resolve (loading overlay meanwhile) and redirects signed-in visitors to `/home`.
+Public welcome landing shown to signed-out visitors instead of a redirect, with its static legal footer of **Privacy Policy** and **Terms of Service** links. The page waits for the active user/person to resolve (loading overlay meanwhile) and redirects signed-in visitors to `/home`. The same landing without the redirect gate is served at `/info` (linked from the app-shell **twig.log** brand), so signed-in visitors can revisit it.
 
 - **Welcome** ([PublicLanding.tsx](./apps/web/src/components/PublicLanding.tsx)): Shares the public introduction ([AppIntro.tsx](./apps/web/src/components/AppIntro.tsx)) and explains the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/DemoCarousel.tsx)). A large **Get started** button (`/sign-in`) sits under the introduction and repeats at the bottom; the legal links close the page in a footer.
 

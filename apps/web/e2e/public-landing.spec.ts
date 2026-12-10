@@ -58,6 +58,10 @@ test('shows the landing at /info to a signed-in visitor via the header brand', a
   await expect(
     page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
   ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Home' })).toHaveAttribute(
+    'aria-selected',
+    'false',
+  );
 });
 
 test('redirects a signed-out visitor from /home to sign-in', async ({

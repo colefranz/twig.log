@@ -22,7 +22,6 @@ import {
   Stack,
   Tab,
   Tabs,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import { useQueryClient } from '@tanstack/react-query';
@@ -49,12 +48,9 @@ function normalizePathname(pathname: string): string {
   return pathname.replace(/\/+$/, '') || '/';
 }
 
-function getActiveHref(pathname: string): string {
+function getActiveHref(pathname: string) {
   const normalized = normalizePathname(pathname);
-  return (
-    NAV_ITEMS.find((item) => item.href === normalized)?.href ??
-    NAV_ITEMS[0].href
-  );
+  return NAV_ITEMS.find((item) => item.href === normalized)?.href ?? false;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -111,11 +107,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             }}
           >
             <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
-              <Tooltip title="My first girlfriend called me Twig, and a log is a big twig. Also it's a logging app.">
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                  twig.log
-                </Typography>
-              </Tooltip>
+              <Typography
+                component={Link}
+                href="/info"
+                variant="h6"
+                sx={{ fontWeight: 700, '&:hover': { color: 'primary.main' } }}
+              >
+                twig.log
+              </Typography>
               {user && (
                 <Tabs
                   value={activeHref}
