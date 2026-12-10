@@ -39,7 +39,7 @@ import {
 } from '@/lib/safe-area';
 
 const NAV_ITEMS = [
-  { href: '/', label: 'Today', icon: <HomeIcon /> },
+  { href: '/home', label: 'Home', icon: <HomeIcon /> },
   { href: '/trends', label: 'Trends', icon: <TrendsIcon /> },
   { href: '/catalog', label: 'Catalog', icon: <CatalogIcon /> },
   { href: '/account', label: 'Account', icon: <AccountIcon /> },

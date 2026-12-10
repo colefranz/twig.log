@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { seed } from './seed';
 
 test('shows the welcome landing with get-started CTAs and a legal footer', async ({
   page,
@@ -30,6 +31,41 @@ test('shows the welcome landing with get-started CTAs and a legal footer', async
 
   await getStarted.first().click();
 
+  await expect(
+    page.getByRole('heading', { name: 'Get started here', level: 1 }),
+  ).toBeVisible();
+});
+
+test('redirects a signed-in visitor from / to /home', async ({ page }) => {
+  await seed(page);
+
+  await page.goto('/');
+
+  await expect(page).toHaveURL(/\/home\/?$/);
+  await expect(
+    page.getByRole('heading', { name: 'Today', level: 1 }),
+  ).toBeVisible();
+});
+
+test('shows the landing at /info to a signed-in visitor via the header brand', async ({
+  page,
+}) => {
+  await seed(page);
+
+  await page.getByRole('link', { name: 'twig.log' }).click();
+
+  await expect(page).toHaveURL(/\/info\/?$/);
+  await expect(
+    page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+  ).toBeVisible();
+});
+
+test('redirects a signed-out visitor from /home to sign-in', async ({
+  page,
+}) => {
+  await page.goto('/home');
+
+  await expect(page).toHaveURL(/\/sign-in\/?$/);
   await expect(
     page.getByRole('heading', { name: 'Get started here', level: 1 }),
   ).toBeVisible();

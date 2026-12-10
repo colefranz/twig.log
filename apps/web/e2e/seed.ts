@@ -139,6 +139,6 @@ export async function seed(page: Page, options: SeedOptions = {}) {
     localStorage.setItem('calorie_tracker_user', user);
   }, TEST_USER);
 
-  await page.goto('/');
+  await page.goto('/home');
   await page.getByText('Daily Nutrients').waitFor();
 }

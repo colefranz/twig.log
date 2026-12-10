@@ -41,7 +41,7 @@ export default function SignInPage() {
 
   useEffect(() => {
     if (user) {
-      router.replace('/');
+      router.replace('/home');
     }
   }, [user, router]);
 
@@ -62,7 +62,7 @@ export default function SignInPage() {
 
     if (people.length === 1) {
       setStoredUser(people[0].name);
-      router.replace('/');
+      router.replace('/home');
     }
   }, [restored, usersQuery.isSuccess, people, router]);
 
@@ -72,7 +72,7 @@ export default function SignInPage() {
 
   const handleSelect = (name: string) => {
     setStoredUser(name);
-    router.replace('/');
+    router.replace('/home');
   };
 
   const handleCreateProfile = () => {

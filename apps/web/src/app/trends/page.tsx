@@ -167,7 +167,7 @@ export default function TrendsPage() {
                 action={
                   <Button
                     component={Link}
-                    href="/"
+                    href="/home"
                     color="inherit"
                     size="small"
                   >

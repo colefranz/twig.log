@@ -37,9 +37,6 @@ export function FinishStep({ person }: OnboardingStepProps) {
               Nice work{person ? `, ${person.name}` : ''}. Your log is ready —
               add your first meal whenever you like.
             </Typography>
-            <Typography variant="caption" color="text.secondary">
-              You can revisit the intro any time from Account.
-            </Typography>
           </Stack>
         </motion.div>
       </Stack>

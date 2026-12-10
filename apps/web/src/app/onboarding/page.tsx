@@ -40,7 +40,7 @@ export default function OnboardingPage() {
     }
 
     if (isOnboardingComplete(personQuery.data.id)) {
-      router.replace('/');
+      router.replace('/home');
     }
   }, [user, personQuery.isSuccess, personQuery.data, router]);
 

@@ -11,8 +11,8 @@ export default function NotFound() {
         <Typography variant="body2" color="text.secondary">
           That page does not exist in this copy of the app.
         </Typography>
-        <Button component={Link} href="/" variant="contained">
-          Go to Today
+        <Button component={Link} href="/home" variant="contained">
+          Go to Home
         </Button>
       </Stack>
     </Container>

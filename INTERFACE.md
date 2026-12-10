@@ -4,11 +4,15 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 
 ## Routes
 
-### `/` — Daily Tracker ([page.tsx](./apps/web/src/app/page.tsx))
+### `/` — Public Landing ([page.tsx](./apps/web/src/app/page.tsx))
 
-Primary daily logging view, guarded by `useActivePerson()`. Signed-out visitors see the public welcome landing ([PublicLanding.tsx](./apps/web/src/components/PublicLanding.tsx)) instead of being redirected, with its static legal footer of **Privacy Policy** and **Terms of Service** links. Shared navigation and active-user identity live in the app shell.
+Public welcome landing shown to signed-out visitors instead of a redirect, with its static legal footer of **Privacy Policy** and **Terms of Service** links. The page waits for the active user/person to resolve (loading overlay meanwhile) and redirects signed-in visitors to `/home`.
 
 - **Welcome** ([PublicLanding.tsx](./apps/web/src/components/PublicLanding.tsx)): Shares the public introduction ([AppIntro.tsx](./apps/web/src/components/AppIntro.tsx)) and explains the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/DemoCarousel.tsx)). A large **Get started** button (`/sign-in`) sits under the introduction and repeats at the bottom; the legal links close the page in a footer.
+
+### `/home` — Daily Tracker ([page.tsx](./apps/web/src/app/home/page.tsx))
+
+Primary daily logging view, guarded by `useActivePerson()` (signed-out visitors are redirected to `/sign-in`). Shared navigation and active-user identity live in the app shell.
 
 - **Date Navigator** ([DateNavigatorHeader.tsx](./apps/web/src/components/DateNavigatorHeader.tsx)): Step between dates (`YYYY-MM-DD`, defaults to today).
 - **Quick Log Input** ([QuickLogInput.tsx](./apps/web/src/components/QuickLogInput.tsx)): Rich text input with removable inline catalog chips, photo attachments, and a top-right **Planning** toggle. Typing `@` (or pressing **Mention**) opens matching catalog items; selecting one replaces the mention with a chip carrying the item name, calories, and exact nutrient values. With an online Gemini key, text and photos are parsed into structured entries. In planning mode the border and placeholder change, and every submission path saves to planned items.
@@ -63,9 +67,9 @@ Full-screen first-run stepper entered from the `+` action on `/sign-in`, rendere
 - **Profile** ([ProfileStep.tsx](./apps/web/src/components/onboarding/ProfileStep.tsx)): Creates the local person and active user; hidden when a profile is already active.
 - **Gemini key** ([GeminiKeyStep.tsx](./apps/web/src/components/onboarding/GeminiKeyStep.tsx)): Shares the Account key form and requires a saved key before continuing.
 - **Targets** ([NutrientTargetsStep.tsx](./apps/web/src/components/onboarding/NutrientTargetsStep.tsx)): Prefilled nutrient states and targets with the AI target assistant; **Continue** saves edits first.
-- **Finish** ([FinishStep.tsx](./apps/web/src/components/onboarding/FinishStep.tsx)): Completion animation and **Start logging**, which records completion and exits to `/`.
+- **Finish** ([FinishStep.tsx](./apps/web/src/components/onboarding/FinishStep.tsx)): Completion animation and **Start logging**, which records completion and exits to `/home`.
 
-Progress lives per device in local storage, keyed by step id, so a refresh resumes where the user left off and a completed profile is redirected to `/`.
+Progress lives per device in local storage, keyed by step id, so a refresh resumes where the user left off and a completed profile is redirected to `/home`.
 
 ### `404` — Static Fallback ([not-found.tsx](./apps/web/src/app/not-found.tsx))
 
@@ -73,7 +77,7 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 ## Shared Components
 
-- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Today** (`/`), **Trends** (`/trends`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
+- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Home** (`/home`), **Trends** (`/trends`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
 - **AI Icon** ([AiIcon.tsx](./apps/web/src/components/AiIcon.tsx)): Shared `AutoAwesome` sparkle with an accessible "AI-powered" label, used for every AI action and explanation.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
 - **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.

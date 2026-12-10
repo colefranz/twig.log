@@ -45,7 +45,7 @@ export function OnboardingFlow({
   person,
   hasActiveUser,
   initialStepId,
-  exitHref = '/',
+  exitHref = '/home',
   stepRegistry = ONBOARDING_STEPS,
   isNewProfile = false,
 }: OnboardingFlowProps): ReactNode {

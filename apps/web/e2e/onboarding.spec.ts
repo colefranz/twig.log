@@ -134,7 +134,7 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Exit onboarding' }).click();
 
     await expect(
-      page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
+      page.getByRole('heading', { name: 'Get started here', level: 1 }),
     ).toBeVisible();
   });
 
