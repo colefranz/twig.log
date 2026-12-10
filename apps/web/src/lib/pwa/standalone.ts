@@ -8,10 +8,19 @@ const DISPLAY_MODE_QUERIES = [
   '(display-mode: minimal-ui)',
 ] as const;
 
-function isIosStandalone(): boolean {
+const IOS_USER_AGENT = /iPad|iPhone|iPod/;
+
+export function isIosStandalone(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+
+  const navigator = window.navigator;
   return (
-    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-    true
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (window.matchMedia('(display-mode: standalone)').matches &&
+      (IOS_USER_AGENT.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)))
   );
 }
 

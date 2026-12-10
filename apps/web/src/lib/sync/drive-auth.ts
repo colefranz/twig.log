@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isIosStandalone } from '../pwa/standalone';
 import {
   loadGoogleIdentityServices,
   type GoogleTokenClient,
@@ -13,6 +14,8 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 3600;
 const SILENT_REQUEST_TIMEOUT_MS = 10_000;
 const TOKEN_STORAGE_KEY = 'branz_drive_token';
+const OAUTH_STATE_STORAGE_KEY = 'gdrive_oauth_state';
+const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 
 const storedTokenSchema = z.object({
   value: z.string().min(1),
@@ -60,6 +63,50 @@ function readStoredToken(): StoredToken | null {
   }
 }
 
+function consumeRedirectToken(): StoredToken | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const params = new URLSearchParams(window.location.hash.substring(1));
+  const accessToken = params.get('access_token');
+  const error = params.get('error');
+  if (!accessToken && !error) {
+    return null;
+  }
+
+  let storedState: string | null = null;
+  try {
+    storedState = window.sessionStorage.getItem(OAUTH_STATE_STORAGE_KEY);
+    window.sessionStorage.removeItem(OAUTH_STATE_STORAGE_KEY);
+  } catch {
+    storedState = null;
+  }
+
+  window.history.replaceState(
+    null,
+    '',
+    window.location.pathname + window.location.search,
+  );
+
+  const state = params.get('state');
+  if (!accessToken || !state || !storedState || state !== storedState) {
+    return null;
+  }
+
+  const lifetime = Number(
+    params.get('expires_in') ?? DEFAULT_TOKEN_LIFETIME_SECONDS,
+  );
+  const expiresIn = Number.isFinite(lifetime)
+    ? lifetime
+    : DEFAULT_TOKEN_LIFETIME_SECONDS;
+
+  return {
+    value: accessToken,
+    expiresAt: Date.now() + expiresIn * 1000,
+  };
+}
+
 interface PendingTokenRequest {
   interactive: boolean;
   resolve: (token: string) => void;
@@ -73,6 +120,15 @@ export class DriveAuth implements DriveTokenSource {
   private clientPromise: Promise<GoogleTokenClient> | null = null;
   private pending: PendingTokenRequest | null = null;
   private requestQueue: Promise<unknown> = Promise.resolve();
+
+  constructor() {
+    const redirected = consumeRedirectToken();
+    if (redirected) {
+      this.token = redirected;
+      this.hydrated = true;
+      this.writeStoredToken(redirected);
+    }
+  }
 
   ensureToken(options: { interactive?: boolean } = {}): Promise<string> {
     const cached = this.readValidToken();
@@ -133,6 +189,10 @@ export class DriveAuth implements DriveTokenSource {
   }
 
   private performRequest(interactive: boolean): Promise<string> {
+    if (isIosStandalone()) {
+      return this.redirectForToken();
+    }
+
     return this.getClient().then(
       (client) =>
         new Promise<string>((resolve, reject) => {
@@ -174,6 +234,38 @@ export class DriveAuth implements DriveTokenSource {
           }
         }),
     );
+  }
+
+  private redirectForToken(): Promise<string> {
+    const clientId = getGoogleClientId();
+    if (!clientId) {
+      return Promise.reject(
+        new DriveAuthError(
+          'Google Drive backup is not configured for this deployment.',
+        ),
+      );
+    }
+
+    const state = globalThis.crypto.randomUUID();
+    try {
+      window.sessionStorage.setItem(OAUTH_STATE_STORAGE_KEY, state);
+    } catch {
+      return Promise.reject(new DriveAuthError('Google sign-in failed.'));
+    }
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: `${window.location.origin}${window.location.pathname}`,
+      response_type: 'token',
+      scope: DRIVE_APPDATA_SCOPE,
+      state,
+      include_granted_scopes: 'true',
+    });
+
+    window.location.assign(
+      new URL(`${GOOGLE_AUTH_ENDPOINT}?${params.toString()}`).toString(),
+    );
+    return new Promise<string>(() => undefined);
   }
 
   private getClient(): Promise<GoogleTokenClient> {
