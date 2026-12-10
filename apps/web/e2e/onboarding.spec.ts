@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seed } from './seed';
-import { nutrientProgress, TEST_TARGETS } from './support';
+import { IOS_USER_AGENT, nutrientProgress, TEST_TARGETS } from './support';
 
 async function openTargetsStep(page: Page) {
   await page.goto('/sign-in');
   await page.getByLabel('Create a new profile').click();
-  await page.getByRole('button', { name: 'Continue in browser' }).click();
   await page.getByLabel('Name').fill('New User');
   await page.getByRole('button', { name: 'Create profile' }).click();
   await page.getByRole('textbox', { name: 'API key' }).fill('test-gemini-key');
@@ -23,27 +22,21 @@ test.describe('onboarding', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: 'Keep twig.log one tap away',
-        level: 1,
-      }),
-    ).toBeVisible();
-    await expect(page.getByText('Step 1 of 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
-
-    await expect(
-      page.getByRole('heading', {
         name: 'What should we call you?',
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 5')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Keep twig.log one tap away' }),
+    ).toHaveCount(0);
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
     await page.getByLabel('Name').fill('New User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 3 of 5')).toBeVisible();
+    await expect(page.getByText('Step 2 of 4')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Continue', exact: true }),
     ).toBeDisabled();
@@ -56,13 +49,13 @@ test.describe('onboarding', () => {
     await expect(
       page.getByRole('heading', { name: 'Set your daily targets', level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 4 of 5')).toBeVisible();
+    await expect(page.getByText('Step 3 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
 
     await expect(
       page.getByRole('heading', { name: /all set/, level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText('Step 5 of 5')).toBeVisible();
+    await expect(page.getByText('Step 4 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Start logging' }).click();
 
     await expect(
@@ -82,7 +75,6 @@ test.describe('onboarding', () => {
 
   test('starts fresh from the create-profile action', async ({ page }) => {
     await page.goto('/onboarding');
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
       page.getByRole('heading', {
@@ -94,7 +86,7 @@ test.describe('onboarding', () => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
 
-    await expect(page.getByText('Step 1 of 5')).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
   });
 
   test('discards the new profile when going back from the AI key step', async ({
@@ -102,7 +94,6 @@ test.describe('onboarding', () => {
   }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
     await page.getByLabel('Name').fill('Temp User');
     await page.getByRole('button', { name: 'Create profile' }).click();
 
@@ -130,7 +121,7 @@ test.describe('onboarding', () => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
 
-    await expect(page.getByText('Step 1 of 5')).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
     await page.getByRole('button', { name: 'Exit onboarding' }).click();
 
     await expect(
@@ -162,14 +153,6 @@ test.describe('onboarding', () => {
 
     await expect(
       page.getByRole('heading', {
-        name: 'Keep twig.log one tap away',
-        level: 1,
-      }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
-
-    await expect(
-      page.getByRole('heading', {
         name: 'What should we call you?',
         level: 1,
       }),
@@ -179,7 +162,6 @@ test.describe('onboarding', () => {
   test('resumes the current step after a refresh', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Create a new profile').click();
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
       page.getByRole('heading', {
@@ -187,7 +169,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 5')).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
 
     await page.reload();
 
@@ -197,7 +179,7 @@ test.describe('onboarding', () => {
         level: 1,
       }),
     ).toBeVisible();
-    await expect(page.getByText('Step 2 of 5')).toBeVisible();
+    await expect(page.getByText('Step 1 of 4')).toBeVisible();
   });
 
   test('skips Profile when a person is already active', async ({ page }) => {
@@ -211,10 +193,46 @@ test.describe('onboarding', () => {
     });
 
     await page.goto('/onboarding');
-    await page.getByRole('button', { name: 'Continue in browser' }).click();
 
     await expect(
       page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
     ).toBeVisible();
+  });
+
+  test('frames installation around data continuity on iOS', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ userAgent: IOS_USER_AGENT });
+    const page = await context.newPage();
+
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+
+    await expect(
+      page.getByRole('heading', {
+        name: 'Keep twig.log one tap away',
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(page.getByText('Step 1 of 5')).toBeVisible();
+    await expect(
+      page.getByText(/one tap to open, full screen, and available offline/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/Apple keeps Safari data separate/),
+    ).toBeVisible();
+    await expect(page.getByText(/Share → Add to Home Screen/)).toBeVisible();
+    await expect(page.getByText(/no App Store download/)).toBeVisible();
+    await expect(page.getByText(/transfer or import your data/)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Try in browser first' }).click();
+    await expect(
+      page.getByRole('heading', {
+        name: 'What should we call you?',
+        level: 1,
+      }),
+    ).toBeVisible();
+
+    await context.close();
   });
 });

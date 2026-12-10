@@ -1,6 +1,9 @@
 'use client';
 
-import { AddToHomeScreen as AddToHomeScreenIcon } from '@mui/icons-material';
+import {
+  AddToHomeScreen as AddToHomeScreenIcon,
+  IosShare as IosShareIcon,
+} from '@mui/icons-material';
 import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { usePlatform, type Platform } from '@/hooks/usePlatform';
@@ -10,12 +13,9 @@ import {
   type InstallOutcome,
 } from '@/lib/pwa/install';
 
-const INSTRUCTIONS: Record<Platform, readonly string[]> = {
-  ios: [
-    'Open this page in Safari.',
-    'Tap the Share button.',
-    'Choose Add to Home Screen, then Add.',
-  ],
+type InstructionPlatform = Exclude<Platform, 'ios'>;
+
+const INSTRUCTIONS: Record<InstructionPlatform, readonly string[]> = {
   android: [
     'Open the browser menu.',
     'Choose Install app (or Add to Home screen).',
@@ -62,6 +62,8 @@ export function InstallGuidance() {
                 Add to home screen
               </Button>
             </Box>
+          ) : platform === 'ios' ? (
+            <IosInstallCue />
           ) : (
             <InstructionList platform={platform} />
           )}
@@ -77,7 +79,23 @@ export function InstallGuidance() {
   );
 }
 
-function InstructionList({ platform }: { platform: Platform }) {
+function IosInstallCue() {
+  return (
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{ alignItems: 'center', color: 'text.secondary' }}
+    >
+      <IosShareIcon fontSize="small" />
+      <Typography variant="body2" color="text.secondary">
+        Share &rarr; Add to Home Screen. Takes a few seconds — no App Store
+        download.
+      </Typography>
+    </Stack>
+  );
+}
+
+function InstructionList({ platform }: { platform: InstructionPlatform }) {
   return (
     <Box component="ol" sx={{ m: 0, pl: 2.5, display: 'grid', rowGap: 0.75 }}>
       {INSTRUCTIONS[platform].map((item) => (

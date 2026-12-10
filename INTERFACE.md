@@ -29,7 +29,9 @@ Active-user identity page with **Logout** and **Delete user**.
 - **Legal**: Bottom card linking to **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`).
 
 - **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
-- **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen.
+- **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen — a Share → Add to Home Screen cue on iOS, numbered steps elsewhere. In onboarding it renders inside an emphasized outlined box so it draws the eye now that the browser fallback is a plain text action.
+- **Move data to Home Screen app** ([MoveToHomeScreenSection.tsx](./apps/web/src/components/MoveToHomeScreenSection.tsx)): iOS Safari only (non-standalone). Creates a compressed transfer code for the full snapshot, with **Copy code** and **Copy link** (`/sign-in#import=…`) actions for restoring inside the Home Screen app.
+- **From Safari on this device** ([RestoreBrowserSessionSection.tsx](./apps/web/src/components/RestoreBrowserSessionSection.tsx)): iOS standalone only. Detects an `#import=` transfer link on load or reads a pasted/clipboard code via **Restore browser session**, then imports it after an overwrite confirmation.
 - **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — Google Drive and a portable file.
   - **Google Drive** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup into the `appDataFolder`. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
   - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
@@ -49,7 +51,7 @@ Historical nutrient trends for the selected window, guarded by `useActivePerson(
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from. Footer links point to **Privacy Policy** and **Terms of Service**.
+Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from. In the iOS Home Screen app it also shows the Safari transfer restore above, so a profile created in Safari can be brought over without Drive. Footer links point to **Privacy Policy** and **Terms of Service**.
 
 ### `/privacy` — Privacy Policy ([page.tsx](./apps/web/src/app/privacy/page.tsx))
 
@@ -63,7 +65,7 @@ Public standalone page covering the free as-is service, the absence of medical o
 
 Full-screen first-run stepper entered from the `+` action on `/sign-in`, rendered without app chrome. The ordered registry in [steps.ts](./apps/web/src/components/onboarding/steps.ts) owns each step's id, title, applicability, and component, so adding or removing a step is one registry entry plus one component.
 
-- **Install** ([InstallStep.tsx](./apps/web/src/components/onboarding/InstallStep.tsx)): Recommends adding twig.log to the home screen, with platform instructions and a **Continue in browser** fallback. Hidden when already installed.
+- **Install** ([InstallStep.tsx](./apps/web/src/components/onboarding/InstallStep.tsx)): Keeps the one-tap/full-screen/offline framing on every platform, adding on iOS a data-continuity paragraph (Safari vs Home Screen storage are separate, so installing first keeps targets, catalog, and logs together) and a muted text **Try in browser first** with a transfer sub-note (elsewhere **Continue in browser**). Hidden on desktop and when already installed.
 - **Profile** ([ProfileStep.tsx](./apps/web/src/components/onboarding/ProfileStep.tsx)): Creates the local person and active user; hidden when a profile is already active.
 - **Gemini key** ([GeminiKeyStep.tsx](./apps/web/src/components/onboarding/GeminiKeyStep.tsx)): Shares the Account key form and requires a saved key before continuing.
 - **Targets** ([NutrientTargetsStep.tsx](./apps/web/src/components/onboarding/NutrientTargetsStep.tsx)): Prefilled nutrient states and targets with the AI target assistant; **Continue** saves edits first.

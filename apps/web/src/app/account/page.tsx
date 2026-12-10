@@ -24,7 +24,9 @@ import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
+import { MoveToHomeScreenSection } from '@/components/MoveToHomeScreenSection';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
+import { RestoreBrowserSessionSection } from '@/components/RestoreBrowserSessionSection';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser, setStoredUser } from '@/lib/auth';
 import { forgetOnboardingPerson } from '@/lib/onboarding/progress';
@@ -138,6 +140,10 @@ export default function AccountPage() {
           <CloudBackupSection />
           <DataBackupSection />
         </BackupCard>
+
+        <MoveToHomeScreenSection />
+
+        <RestoreBrowserSessionSection />
 
         {!isStandalone && (
           <Card variant="outlined">

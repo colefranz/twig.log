@@ -1,7 +1,14 @@
 'use client';
 
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
-import { Button, CircularProgress, Stack } from '@mui/material';
+import {
+  Button,
+  CircularProgress,
+  Stack,
+  Typography,
+  type SxProps,
+  type Theme,
+} from '@mui/material';
 import { useOnboardingNavigation } from './navigation';
 
 interface OnboardingActionsProps {
@@ -9,6 +16,8 @@ interface OnboardingActionsProps {
   readonly onPrimary?: () => void;
   readonly primaryType?: 'button' | 'submit';
   readonly primaryVariant?: 'contained' | 'outlined' | 'text';
+  readonly primarySx?: SxProps<Theme>;
+  readonly primaryHint?: string;
   readonly primaryDisabled?: boolean;
   readonly primaryPending?: boolean;
   readonly hideBack?: boolean;
@@ -21,6 +30,8 @@ export function OnboardingActions({
   onPrimary,
   primaryType = 'button',
   primaryVariant = 'contained',
+  primarySx,
+  primaryHint,
   primaryDisabled = false,
   primaryPending = false,
   hideBack = false,
@@ -53,17 +64,31 @@ export function OnboardingActions({
         <span />
       )}
 
-      <Button
-        type={primaryType}
-        variant={primaryVariant}
-        startIcon={
-          primaryPending ? <CircularProgress size={16} color="inherit" /> : null
-        }
-        disabled={primaryDisabled || primaryPending}
-        onClick={onPrimary}
-      >
-        {primaryLabel}
-      </Button>
+      <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
+        <Button
+          type={primaryType}
+          variant={primaryVariant}
+          sx={primarySx}
+          startIcon={
+            primaryPending ? (
+              <CircularProgress size={16} color="inherit" />
+            ) : null
+          }
+          disabled={primaryDisabled || primaryPending}
+          onClick={onPrimary}
+        >
+          {primaryLabel}
+        </Button>
+        {primaryHint && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ maxWidth: 240, textAlign: 'right' }}
+          >
+            {primaryHint}
+          </Typography>
+        )}
+      </Stack>
     </Stack>
   );
 }

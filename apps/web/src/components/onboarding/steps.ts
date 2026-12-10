@@ -2,6 +2,7 @@
 
 import type { PersonSummary } from '@branz/contracts';
 import type { ComponentType } from 'react';
+import type { Platform } from '@/hooks/usePlatform';
 import { FinishStep } from './FinishStep';
 import { GeminiKeyStep } from './GeminiKeyStep';
 import { InstallStep } from './InstallStep';
@@ -11,6 +12,7 @@ import { ProfileStep } from './ProfileStep';
 export interface OnboardingStepContext {
   readonly hasActiveUser: boolean;
   readonly isStandalone: boolean;
+  readonly platform: Platform;
 }
 
 export interface OnboardingStepProps {
@@ -28,7 +30,8 @@ export interface OnboardingStep {
 export const INSTALL_STEP: OnboardingStep = {
   id: 'install',
   title: 'Install',
-  isApplicable: ({ isStandalone }) => !isStandalone,
+  isApplicable: ({ isStandalone, platform }) =>
+    !isStandalone && platform !== 'desktop',
   Component: InstallStep,
 };
 

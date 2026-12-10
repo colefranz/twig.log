@@ -1,12 +1,15 @@
 'use client';
 
-import { Stack, Typography } from '@mui/material';
+import { alpha, Box, Stack, Typography } from '@mui/material';
+import { usePlatform } from '@/hooks/usePlatform';
 import { InstallGuidance } from './InstallGuidance';
 import { OnboardingActions } from './OnboardingActions';
 import { useOnboardingNavigation } from './navigation';
 
 export function InstallStep() {
   const { next } = useOnboardingNavigation();
+  const platform = usePlatform();
+  const isIos = platform === 'ios';
 
   return (
     <Stack sx={{ flex: 1 }} spacing={3}>
@@ -19,13 +22,35 @@ export function InstallStep() {
           one tap to open, full screen, and available offline. You can also
           install later from Account.
         </Typography>
+        {isIos && (
+          <Typography color="text.secondary">
+            Apple keeps Safari data separate from Home Screen apps, so
+            installing now keeps your targets, catalog, and meal logs together
+            in the app — no manual transfer later.
+          </Typography>
+        )}
       </Stack>
 
-      <InstallGuidance />
+      <Box
+        sx={(theme) => ({
+          border: `1px solid ${alpha(theme.palette.primary.main, 0.5)}`,
+          borderRadius: 2,
+          backgroundColor: alpha(theme.palette.primary.main, 0.08),
+          p: 2,
+        })}
+      >
+        <InstallGuidance />
+      </Box>
 
       <OnboardingActions
-        primaryLabel="Continue in browser"
-        primaryVariant="outlined"
+        primaryLabel={isIos ? 'Try in browser first' : 'Continue in browser'}
+        primaryVariant="text"
+        primarySx={{ color: 'text.secondary' }}
+        primaryHint={
+          isIos
+            ? 'Installing later is fine — you’ll just need to transfer or import your data then.'
+            : undefined
+        }
         onPrimary={next}
       />
     </Stack>

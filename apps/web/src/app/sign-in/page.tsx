@@ -25,6 +25,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
+import { RestoreBrowserSessionSection } from '@/components/RestoreBrowserSessionSection';
 import { setStoredUser, useActiveUser } from '@/lib/auth';
 import {
   clearOnboardingSession,
@@ -186,6 +187,8 @@ export default function SignInPage() {
             </AccordionDetails>
           </Accordion>
         )}
+
+        <RestoreBrowserSessionSection onRestored={() => setRestored(true)} />
       </Stack>
 
       <Stack

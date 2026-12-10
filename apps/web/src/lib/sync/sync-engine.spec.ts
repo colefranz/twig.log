@@ -156,6 +156,49 @@ describe('SyncEngine', () => {
     });
   });
 
+  it('pulls the cloud snapshot into an empty store when connecting', async () => {
+    const storage = createStorage();
+    const remote = new MemoryDrive();
+    remote.file = {
+      id: 'drive-file',
+      modifiedTime: '2026-11-29T12:00:00.000Z',
+      snapshot: remoteSnapshot('Remote'),
+    };
+    const settings = new MemorySettings({
+      enabled: false,
+      fileId: null,
+      lastSyncedAt: null,
+      pendingChanges: false,
+    });
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+    });
+
+    await engine.connect();
+
+    expect((await storage.listPeople()).map((person) => person.name)).toEqual([
+      'Remote',
+    ]);
+    expect(remote.uploads).toBe(0);
+    expect(remote.file?.snapshot.people.map((person) => person.name)).toEqual([
+      'Remote',
+    ]);
+    expect(settings.settings).toMatchObject({
+      enabled: true,
+      fileId: 'drive-file',
+      lastSyncedAt: '2026-11-29T12:00:00.000Z',
+      pendingChanges: false,
+    });
+    expect(engine.getState()).toMatchObject({
+      status: 'idle',
+      hasLocalChanges: false,
+    });
+  });
+
   it('restores a newer remote snapshot when there are no local changes', async () => {
     const storage = createStorage();
     const remote = new MemoryDrive();

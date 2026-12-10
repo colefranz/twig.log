@@ -23,6 +23,7 @@ import {
   resolveStepIndex,
   writeOnboardingSession,
 } from '@/lib/onboarding/progress';
+import { usePlatform } from '@/hooks/usePlatform';
 import { useIsStandalone } from '@/lib/pwa/standalone';
 import { SAFE_AREA_BOTTOM, SAFE_AREA_TOP } from '@/lib/safe-area';
 import { OnboardingNavigationProvider } from './navigation';
@@ -52,9 +53,11 @@ export function OnboardingFlow({
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const isStandalone = useIsStandalone();
+  const platform = usePlatform();
   const [stepContext] = useState<OnboardingStepContext>(() => ({
     hasActiveUser,
     isStandalone,
+    platform,
   }));
   const steps = useMemo(
     () => stepRegistry.filter((step) => step.isApplicable(stepContext)),

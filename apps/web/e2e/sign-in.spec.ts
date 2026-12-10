@@ -10,6 +10,6 @@ test('opens onboarding from the create-profile action', async ({ page }) => {
   await page.getByLabel('Create a new profile').click();
 
   await expect(
-    page.getByRole('heading', { name: 'Keep twig.log one tap away', level: 1 }),
+    page.getByRole('heading', { name: 'What should we call you?', level: 1 }),
   ).toBeVisible();
 });

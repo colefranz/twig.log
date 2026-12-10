@@ -2,6 +2,9 @@ import { expect, type Page } from '@playwright/test';
 
 export const TEST_USER = 'E2E User';
 
+export const IOS_USER_AGENT =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
 export const TEST_TARGETS = {
   calories: 2200,
   protein: 160,
