@@ -35,8 +35,8 @@ export function TdeeSummary({ profile }: TdeeSummaryProps) {
         {targets.fat} g · Fibre {targets.fibre} g
       </Typography>
       <Typography variant="caption" color="text.secondary">
-        An estimate from your age, size, sex, and activity. Everyone varies, so
-        adjust it if your weight drifts.
+        An estimate from your age, size, sex assigned at birth, and activity.
+        Everyone varies, so adjust it if your weight drifts.
       </Typography>
     </Stack>
   );

@@ -58,7 +58,7 @@ interface EnergyEquation {
 
 /**
  * Estimated energy requirement coefficients for adults 19 years and older,
- * by sex and physical activity level.
+ * by sex assigned at birth and physical activity level.
  */
 const ENERGY_EQUATIONS: Record<
   TdeeSex,

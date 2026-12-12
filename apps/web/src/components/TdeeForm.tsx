@@ -22,6 +22,7 @@ import { useState } from 'react';
 import {
   ACTIVITY_LEVEL_OPTIONS,
   ActivityLevelGuide,
+  formatSteps,
 } from '@/components/ActivityLevelGuide';
 import {
   readHeightCm,
@@ -131,7 +132,7 @@ export function TdeeForm({
           <TextField
             fullWidth
             select
-            label="Sex"
+            label="Sex assigned at birth"
             value={draft.sex}
             disabled={disabled}
             helperText="Used by the energy equations."
@@ -242,13 +243,29 @@ export function TdeeForm({
           label="Activity level"
           value={draft.activityLevel}
           disabled={disabled}
+          slotProps={{
+            select: {
+              renderValue: (value) =>
+                ACTIVITY_LEVEL_OPTIONS.find((option) => option.value === value)
+                  ?.label ?? '',
+              MenuProps: {
+                slotProps: {
+                  paper: { sx: { maxWidth: 'calc(100vw - 32px)' } },
+                },
+              },
+            },
+          }}
           onChange={(event) =>
             update({ activityLevel: event.target.value as ActivityLevel })
           }
         >
           {ACTIVITY_LEVEL_OPTIONS.map((option) => (
-            <MenuItem key={option.value} value={option.value}>
-              {option.label}
+            <MenuItem
+              key={option.value}
+              value={option.value}
+              sx={{ whiteSpace: 'normal' }}
+            >
+              {option.label} (~{formatSteps(option.steps)} steps)
             </MenuItem>
           ))}
         </TextField>

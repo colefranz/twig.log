@@ -50,7 +50,7 @@ A person's display order for nutrients, grouped Targeted, then Tracked, then Hid
 
 ### TDEE profile
 
-A person's age, sex, height, weight, activity level, and preferred units. Maintenance calories and starting target values derive from it.
+A person's age, sex assigned at birth, height, weight, activity level, and preferred units. Maintenance calories and starting target values derive from it.
 
 ## Catalog and input
 

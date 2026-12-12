@@ -6,7 +6,7 @@ async function fillProfile(page: Page, name = 'New User') {
   await page.getByLabel('Name').fill(name);
   await page.getByRole('button', { name: 'Metric' }).click();
   await page.getByLabel('Age', { exact: true }).fill('22');
-  await page.getByRole('combobox', { name: 'Sex' }).click();
+  await page.getByRole('combobox', { name: 'Sex assigned at birth' }).click();
   await page.getByRole('option', { name: 'Female' }).click();
   await page.getByLabel('Height', { exact: true }).fill('165');
   await page.getByLabel('Weight', { exact: true }).fill('63');
@@ -85,7 +85,9 @@ test.describe('onboarding', () => {
       await expect(page.getByRole('heading', { name: label })).toBeVisible();
     }
     await expect(
-      page.getByText('Competitive athlete training several hours a day.'),
+      page.getByText(
+        'Construction, farming, or warehouse work with heavy lifting all day.',
+      ),
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Got it' }).click();

@@ -3,6 +3,8 @@
 import type { ActivityLevel } from '@branz/contracts';
 import {
   Button,
+  Card,
+  CardContent,
   Chip,
   List,
   ListItem,
@@ -15,6 +17,7 @@ import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 export interface ActivityLevelOption {
   readonly value: ActivityLevel;
   readonly label: string;
+  readonly steps: number;
   readonly detail: string;
   readonly lifestyles: readonly string[];
 }
@@ -23,45 +26,49 @@ export const ACTIVITY_LEVEL_OPTIONS: readonly ActivityLevelOption[] = [
   {
     value: 'inactive',
     label: 'Mostly sitting',
+    steps: 3000,
     detail:
-      'Daily life only: mostly sitting, with everyday errands and little planned exercise.',
+      'Typical daily living only: mostly seated, with the walking that errands and getting around require.',
     lifestyles: [
-      'Desk job, commuting by car, and evenings on the sofa.',
-      'Works from home with few errands and no planned workouts.',
-      'Retired or studying, with reading, screens, and light housework most of the day.',
+      'Desk job and a car commute, with quiet evenings at home.',
+      'Works from home: days pass between desk, kitchen, and sofa, with few errands.',
+      'Retired or studying, with mostly seated hobbies and no regular exercise.',
     ],
   },
   {
     value: 'low-active',
     label: 'Some extra movement',
+    steps: 6000,
     detail:
-      'Daily life plus about an hour of walking or light activity on a typical day.',
+      'Typical daily living plus 30–60 minutes of moderate movement, like a brisk walk, most days.',
     lifestyles: [
-      'Office job with a 30-minute walk each way to the train.',
-      'Home with young children: on your feet a lot, but no formal workouts.',
-      'Walks the dog for an hour, otherwise a mostly seated day.',
+      'Office job, but walks or cycles for half an hour each way.',
+      'Home with young children: busy on your feet, with a daily pram walk.',
+      'Walks the dog for an hour, or takes a gentle exercise class most days.',
     ],
   },
   {
     value: 'active',
     label: 'Moving for much of the day',
+    steps: 10000,
     detail:
-      'Daily life plus a couple of hours of walking, cycling, sport, or other exercise on a typical day.',
+      'Typical daily living plus at least an hour of moderate movement most days, or a job that keeps you on your feet.',
     lifestyles: [
       'Nurse, teacher, or server who is on their feet for most of a shift.',
-      'Cycles to work and trains at the gym three or four times a week.',
-      'Busy parent chasing kids, plus a daily run or fitness class.',
+      'Trains or plays sport for an hour or more most days.',
+      'Cycles or walks for around an hour a day, including the commute.',
     ],
   },
   {
     value: 'very-active',
     label: 'Hard physical work or training',
+    steps: 13000,
     detail:
-      'Daily life plus several hours of hard activity, such as strenuous work or serious training most days.',
+      'Typical daily living plus several hours of hard activity: strenuous work, or serious training most days.',
     lifestyles: [
-      'Construction, warehouse, or farm work with heavy lifting all day.',
-      'Competitive athlete training several hours a day.',
-      'Manual job plus hard training most evenings.',
+      'Construction, farming, or warehouse work with heavy lifting all day.',
+      'Trains for competition: several hours of hard training most days.',
+      'Physical job plus a hard workout on most evenings.',
     ],
   },
 ];
@@ -87,38 +94,49 @@ export function ActivityLevelGuide({
     >
       <Stack spacing={3}>
         {ACTIVITY_LEVEL_OPTIONS.map((option) => (
-          <Stack key={option.value} spacing={1}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography component="h3" variant="subtitle1">
-                {option.label}
-              </Typography>
-              {option.value === selected && (
-                <Chip size="small" color="primary" label="Selected" />
-              )}
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              {option.detail}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Sounds like you if…
-            </Typography>
-            <List dense disablePadding>
-              {option.lifestyles.map((lifestyle) => (
-                <ListItem key={lifestyle} disableGutters>
-                  <ListItemText
-                    primary={lifestyle}
-                    slotProps={{ primary: { variant: 'body2' } }}
-                  />
-                </ListItem>
-              ))}
-            </List>
-          </Stack>
+          <Card key={option.value} variant="outlined">
+            <CardContent>
+              <Stack spacing={1}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'center' }}
+                >
+                  <Typography component="h3" variant="subtitle1">
+                    {option.label}
+                  </Typography>
+                  {option.value === selected && (
+                    <Chip size="small" color="primary" label="Selected" />
+                  )}
+                </Stack>
+                <Typography variant="caption" color="text.secondary">
+                  About {formatSteps(option.steps)} steps a day
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {option.detail}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Sounds like you if…
+                </Typography>
+                <List dense disablePadding>
+                  {option.lifestyles.map((lifestyle) => (
+                    <ListItem key={lifestyle} disableGutters>
+                      <ListItemText
+                        primary={lifestyle}
+                        slotProps={{ primary: { variant: 'body2' } }}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              </Stack>
+            </CardContent>
+          </Card>
         ))}
-
-        <Typography variant="body2" color="text.secondary">
-          Pick the closest match — you can change it later.
-        </Typography>
       </Stack>
     </ResponsiveSheet>
   );
+}
+
+export function formatSteps(steps: number): string {
+  return steps.toLocaleString('en-US');
 }

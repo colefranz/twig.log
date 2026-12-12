@@ -147,7 +147,7 @@ test('applies TDEE targets and keeps the profile', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
   await page.getByRole('button', { name: 'Metric' }).click();
   await page.getByLabel('Age', { exact: true }).fill('22');
-  await page.getByRole('combobox', { name: 'Sex' }).click();
+  await page.getByRole('combobox', { name: 'Sex assigned at birth' }).click();
   await page.getByRole('option', { name: 'Female' }).click();
   await page.getByLabel('Height', { exact: true }).fill('165');
   await page.getByLabel('Weight', { exact: true }).fill('63');
