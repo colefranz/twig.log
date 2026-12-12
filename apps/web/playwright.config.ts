@@ -27,7 +27,6 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,
-        env: { NEXT_PUBLIC_DRIVE_SYNC_MODE: 'mock' },
       }
     : undefined,
 });

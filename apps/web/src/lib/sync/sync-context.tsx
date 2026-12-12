@@ -15,14 +15,16 @@ import {
   createCloudBackupBackend,
   type CloudCredential,
 } from './cloud-backup-backend';
-import { createCloudBackupSettingsStore } from './cloud-backup-settings';
+import {
+  createCloudBackupSettingsStore,
+  removeStaleCloudBackupKeys,
+} from './cloud-backup-settings';
 import { SyncEngine, type SyncState } from './sync-engine';
 
 export interface CloudBackupApi extends SyncState {
   name: string;
   summary: string;
   credential: CloudCredential;
-  configured: boolean;
   hasCredential: boolean;
   connect(secret?: string): Promise<void>;
   disconnect(): Promise<void>;
@@ -34,6 +36,7 @@ const SyncContext = createContext<CloudBackupApi | null>(null);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => {
+    removeStaleCloudBackupKeys();
     const backend = createCloudBackupBackend();
     let notifyWrite: () => void = () => undefined;
     const storage = createIndexedDbStorageAdapter({
@@ -66,7 +69,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     name: system.backend.name,
     summary: system.backend.summary,
     credential: system.backend.credential,
-    configured: system.backend.configured,
     hasCredential: system.backend.auth.hasToken(),
     connect: (secret) => system.engine.connect(secret),
     disconnect: () => system.engine.disconnect(),

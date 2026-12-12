@@ -8,7 +8,7 @@ Next.js App Router frontend in `apps/web/src/app` using MUI, TanStack Query, and
 
 Public welcome landing shown to signed-out visitors instead of a redirect, with its static legal footer of **Privacy Policy** and **Terms of Service** links. The page waits for the active user/person to resolve (loading overlay meanwhile) and redirects signed-in visitors to `/home`. The same landing without the redirect gate is served at `/info` (linked from the app-shell **twig.log** brand), so signed-in visitors can revisit it.
 
-- **Welcome** ([PublicLanding.tsx](./apps/web/src/components/PublicLanding.tsx)): Shares the public introduction ([AppIntro.tsx](./apps/web/src/components/AppIntro.tsx)) and explains the AI sparkle, on-device data with optional own-Drive backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/DemoCarousel.tsx)). A large **Get started** button (`/sign-in`) sits under the introduction and repeats at the bottom; the legal links close the page in a footer.
+- **Welcome** ([PublicLanding.tsx](./apps/web/src/components/PublicLanding.tsx)): Shares the public introduction ([AppIntro.tsx](./apps/web/src/components/AppIntro.tsx)) and explains the AI sparkle, on-device data with an optional GitHub Gist backup, and open source, with a swipeable screenshot carousel ([DemoCarousel.tsx](./apps/web/src/components/DemoCarousel.tsx)). A large **Get started** button (`/sign-in`) sits under the introduction and repeats at the bottom; the legal links close the page in a footer.
 
 ### `/home` — Daily Tracker ([page.tsx](./apps/web/src/app/home/page.tsx))
 
@@ -32,8 +32,8 @@ Active-user identity page with **Logout** and **Delete user**.
 - **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the key used for all AI actions. It is stored with the local data and travels with backups and transfers.
 - **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen — a Share → Add to Home Screen cue on iOS, numbered steps elsewhere. In onboarding it renders inside an emphasized outlined box so it draws the eye now that the browser fallback is a plain text action.
 - **Transfer to another device** ([TransferExportSection.tsx](./apps/web/src/components/TransferExportSection.tsx)): One-tap **Copy code** generates the compressed snapshot with the Gemini API key and writes it to the clipboard, showing the code instead when copying is blocked.
-- **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — Google Drive and a portable file.
-  - **Google Drive** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup into the `appDataFolder`. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
+- **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — GitHub Gist and a portable file.
+  - **GitHub Gist** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup to an unlisted gist via a pasted personal access token. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
   - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation; the file includes the Gemini API key.
 - **TDEE Calculator** ([TdeeCalculator.tsx](./apps/web/src/components/TdeeCalculator.tsx)): Metric or imperial inputs for age, sex assigned at birth, height, and weight, plus an activity-level dropdown with approximate daily step counts. Its info button opens a comparison sheet listing the four levels with three everyday lifestyles each. It shows estimated maintenance calories and starting macro and fibre targets; **Apply to targets** writes them into the draft. The same form and summary ([TdeeForm.tsx](./apps/web/src/components/TdeeForm.tsx), [TdeeSummary.tsx](./apps/web/src/components/TdeeSummary.tsx)) appear in onboarding.
 
@@ -51,15 +51,15 @@ Historical nutrient trends for the selected window, guarded by `useActivePerson(
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers **Restore from clipboard** via [TransferImportSection.tsx](./apps/web/src/components/TransferImportSection.tsx), Google Drive, or portable-file recovery; a restored device signs in automatically when the transfer holds one profile, or shows the restored profiles to pick from. Footer links point to **Privacy Policy** and **Terms of Service**.
+Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers **Restore from clipboard** via [TransferImportSection.tsx](./apps/web/src/components/TransferImportSection.tsx), a GitHub Gist, or portable-file recovery; a restored device signs in automatically when the transfer holds one profile, or shows the restored profiles to pick from. Footer links point to **Privacy Policy** and **Terms of Service**.
 
 ### `/privacy` — Privacy Policy ([page.tsx](./apps/web/src/app/privacy/page.tsx))
 
-Public standalone page describing on-device storage, optional Google Drive `appDataFolder` backup, the Google API Services User Data Policy (including Limited Use), bring-your-own-key Gemini requests, and GitHub Pages hosting metadata.
+Public standalone page describing on-device storage, optional GitHub Gist backup, GitHub and Google privacy practices, bring-your-own-key Gemini requests, and GitHub Pages hosting metadata.
 
 ### `/terms` — Terms of Service ([page.tsx](./apps/web/src/app/terms/page.tsx))
 
-Public standalone page covering the free as-is service, the absence of medical or dietary advice, user data ownership and backups, and third-party Google services.
+Public standalone page covering the free as-is service, the absence of medical or dietary advice, user data ownership and backups, and third-party GitHub and Google services.
 
 ### `/onboarding` — Guided Setup ([page.tsx](./apps/web/src/app/onboarding/page.tsx))
 

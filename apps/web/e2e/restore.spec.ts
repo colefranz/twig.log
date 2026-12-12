@@ -102,26 +102,37 @@ test('restores a backup and signs in without onboarding', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('restores a cloud backup and signs in without onboarding', async ({
+test('restores a gist backup and signs in without onboarding', async ({
   page,
 }) => {
-  await page.addInitScript(
-    ({ key, snapshot }) => {
-      localStorage.setItem(
-        key,
-        JSON.stringify({
-          id: '33333333-3333-4333-8333-333333333333',
-          modifiedTime: new Date().toISOString(),
-          snapshot,
-        }),
-      );
+  const gist = {
+    id: '33333333-3333-4333-8333-333333333333',
+    updated_at: new Date().toISOString(),
+    files: {
+      'twig-log-snapshot.json': {
+        filename: 'twig-log-snapshot.json',
+        content: JSON.stringify(createBackup()),
+      },
     },
-    { key: 'branz_mock_drive_snapshot', snapshot: createBackup() },
-  );
+  };
+
+  await page.route('https://api.github.com/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/gists') {
+      await route.fulfill({ json: [gist] });
+      return;
+    }
+    if (url.pathname === `/gists/${gist.id}`) {
+      await route.fulfill({ json: gist });
+      return;
+    }
+    await route.fulfill({ status: 404, json: {} });
+  });
 
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Switching devices/ }).click();
-  await page.getByRole('button', { name: 'Connect Local Backup' }).click();
+  await page.getByLabel('Personal access token').fill('ghp_test_token');
+  await page.getByRole('button', { name: 'Connect GitHub Gist' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Today', level: 1 }),

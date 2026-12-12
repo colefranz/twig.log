@@ -5,12 +5,12 @@ import { LegalPage, LegalSection, LegalText } from '@/components/LegalPage';
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="December 7, 2026">
+    <LegalPage title="Privacy Policy" updated="December 12, 2026">
       <Stack spacing={2.5}>
         <LegalText>
           twig.log is a local-first nutrition tracker. This policy explains what
-          stays on your device and the optional Google services you can choose
-          to use.
+          stays on your device and the optional third-party services you can
+          choose to use.
         </LegalText>
 
         <LegalSection title="Data stored on your device">
@@ -22,27 +22,19 @@ export default function PrivacyPage() {
           </LegalText>
         </LegalSection>
 
-        <LegalSection title="Optional Google Drive backup">
+        <LegalSection title="Optional GitHub Gist backup">
           <LegalText>
-            Cloud backup is opt-in. When enabled, the app signs in through
-            Google Identity Services in your browser with the
-            https://www.googleapis.com/auth/drive.appdata scope. Backup
-            snapshots are written only to the hidden app-specific appDataFolder
-            inside your own Google Drive. twig.log cannot read or modify any
-            other files in your Drive, and backup data is never sent to
-            developer servers or third parties.
+            Cloud backup is opt-in. When enabled, twig.log creates an unlisted
+            gist in your own GitHub account using a personal access token you
+            provide, limited to the gist scope. The token is kept in this
+            browser and can be revoked at any time in your GitHub settings. The
+            backup holds your profiles, logs, and catalog, never your Gemini API
+            key, and it is never sent to developer servers.
           </LegalText>
           <LegalText>
-            You can disconnect backup at any time in Account, or revoke the
-            app&rsquo;s access from your Google Account security settings.
-          </LegalText>
-        </LegalSection>
-
-        <LegalSection title="Google API Services User Data Policy">
-          <LegalText>
-            twig.log&rsquo;s use and transfer of information received from
-            Google APIs adheres to the Google API Services User Data Policy,
-            including the Limited Use requirements.
+            An unlisted gist is not private: anyone with its link can read it.
+            You can stop backup at any time in Account, which makes this browser
+            forget the token.
           </LegalText>
         </LegalSection>
 

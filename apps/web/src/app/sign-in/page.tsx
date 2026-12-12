@@ -171,8 +171,8 @@ export default function SignInPage() {
               <Stack spacing={0.5}>
                 <Typography variant="h6">Switching devices?</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Restore your profiles and log from another device, Google
-                  Drive, or a backup file.
+                  Restore your profiles and log from another device, a GitHub
+                  Gist, or a backup file.
                 </Typography>
               </Stack>
             </AccordionSummary>

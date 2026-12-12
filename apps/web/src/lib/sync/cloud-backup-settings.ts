@@ -18,6 +18,29 @@ export const DISABLED_CLOUD_BACKUP: CloudBackupSettings = Object.freeze({
   pendingChanges: false,
 });
 
+const STALE_STORAGE_KEYS = [
+  'branz_drive_sync',
+  'branz_drive_token',
+  'branz_mock_drive_snapshot',
+  'branz_local_backup',
+  'gdrive_oauth_state',
+];
+
+export function removeStaleCloudBackupKeys(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    for (const key of STALE_STORAGE_KEYS) {
+      window.localStorage.removeItem(key);
+      window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    return;
+  }
+}
+
 export interface CloudBackupSettingsStore {
   read(): CloudBackupSettings;
   write(settings: CloudBackupSettings): void;

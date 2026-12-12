@@ -100,7 +100,7 @@ The user-facing export and import of a snapshot. UI copy says "Backup", "Export 
 
 ### Sync
 
-Opt-in Google Drive `appDataFolder` backup, run only on an explicit "Sync now".
+Opt-in GitHub Gist backup, run only on an explicit "Sync now".
 
 ### Merge
 

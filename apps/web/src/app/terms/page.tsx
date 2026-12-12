@@ -5,7 +5,7 @@ import { LegalPage, LegalSection, LegalText } from '@/components/LegalPage';
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="December 7, 2026">
+    <LegalPage title="Terms of Service" updated="December 12, 2026">
       <Stack spacing={2.5}>
         <LegalSection title="The service">
           <LegalText>
@@ -27,16 +27,17 @@ export default function TermsPage() {
           <LegalText>
             You retain full ownership of your data. You are responsible for
             keeping your own backups through JSON or CSV export, or the optional
-            Google Drive sync, and for safeguarding any personal API keys you
-            enter into your browser, such as your Gemini API key.
+            GitHub Gist sync, and for safeguarding any personal API keys you
+            enter into your browser, such as your Gemini API key and GitHub
+            personal access token.
           </LegalText>
         </LegalSection>
 
         <LegalSection title="Third-party services">
           <LegalText>
-            Optional integrations with Google Drive sync and Google Gemini AI
-            are governed by Google&rsquo;s respective terms of service and usage
-            limits.
+            Optional integrations with GitHub Gist sync and Google Gemini AI are
+            governed by GitHub&rsquo;s and Google&rsquo;s respective terms of
+            service and usage limits.
           </LegalText>
         </LegalSection>
       </Stack>

@@ -75,7 +75,7 @@ class MemoryRemote implements RemoteSnapshotStore {
     const modifiedTime = new Date(
       Date.parse('2026-11-29T12:00:00.000Z') + this.clock,
     ).toISOString();
-    this.file = { id: fileId ?? 'drive-file', modifiedTime, snapshot };
+    this.file = { id: fileId ?? 'remote-file', modifiedTime, snapshot };
     return Promise.resolve({ id: this.file.id, modifiedTime });
   }
 }
@@ -148,7 +148,7 @@ describe('SyncEngine', () => {
     expect(remote.file?.snapshot.people).toHaveLength(1);
     expect(settings.settings).toMatchObject({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       pendingChanges: false,
     });
     expect(engine.getState()).toMatchObject({
@@ -161,7 +161,7 @@ describe('SyncEngine', () => {
     const storage = createStorage();
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
       snapshot: remoteSnapshot('Remote'),
     };
@@ -190,7 +190,7 @@ describe('SyncEngine', () => {
     ]);
     expect(settings.settings).toMatchObject({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-29T12:00:00.000Z',
       pendingChanges: false,
     });
@@ -204,13 +204,13 @@ describe('SyncEngine', () => {
     const storage = createStorage();
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
       snapshot: remoteSnapshot('Remote'),
     };
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-29T10:00:00.000Z',
       pendingChanges: false,
     });
@@ -238,13 +238,13 @@ describe('SyncEngine', () => {
     await storage.createPerson({ name: 'Local' });
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
       snapshot: remoteSnapshot('Remote'),
     };
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-29T10:00:00.000Z',
       pendingChanges: false,
     });
@@ -274,13 +274,13 @@ describe('SyncEngine', () => {
   it('marks local writes dirty but not applied remote snapshots', async () => {
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
       snapshot: remoteSnapshot('Remote'),
     };
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-29T10:00:00.000Z',
       pendingChanges: false,
     });
@@ -312,7 +312,7 @@ describe('SyncEngine', () => {
     const entryId = crypto.randomUUID();
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-30T23:17:35.986Z',
       snapshot: {
         version: 1,
@@ -358,7 +358,7 @@ describe('SyncEngine', () => {
     };
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-30T00:00:00.000Z',
       pendingChanges: false,
     });
@@ -385,13 +385,13 @@ describe('SyncEngine', () => {
     const snapshot = await storage.exportSnapshot();
     const remote = new MemoryRemote();
     remote.file = {
-      id: 'drive-file',
+      id: 'remote-file',
       modifiedTime: '2026-11-30T12:00:00.000Z',
       snapshot,
     };
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: '2026-11-30T10:00:00.000Z',
       pendingChanges: false,
     });
@@ -418,7 +418,7 @@ describe('SyncEngine', () => {
     const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: true,
-      fileId: 'drive-file',
+      fileId: 'remote-file',
       lastSyncedAt: null,
       pendingChanges: true,
     });

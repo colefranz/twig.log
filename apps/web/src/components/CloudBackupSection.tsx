@@ -80,7 +80,6 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
     status,
     hasLocalChanges,
     lastSyncedAt,
-    configured,
     name,
     summary,
     credential,
@@ -111,7 +110,7 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
   };
 
   const isConnected = status !== 'disconnected';
-  const needsCredential = credential.kind === 'secret' && !hasCredential;
+  const needsCredential = !hasCredential;
   const label =
     status === 'idle' && hasLocalChanges
       ? 'Unsynced changes'
@@ -132,12 +131,6 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
             {summary}
           </Typography>
         </div>
-
-        {!configured && (
-          <Alert severity="info">
-            Cloud backup is not configured for this deployment.
-          </Alert>
-        )}
 
         {error && <Alert severity="error">{error}</Alert>}
 
@@ -195,41 +188,31 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
           </>
         ) : (
           <Stack spacing={1.5}>
-            {credential.kind === 'secret' && (
-              <>
-                <TextField
-                  type="password"
-                  size="small"
-                  fullWidth
-                  label={credential.label}
-                  value={secret}
-                  autoComplete="off"
-                  disabled={busy}
-                  onChange={(event) => setSecret(event.target.value)}
-                />
-                <Typography variant="caption" color="text.secondary">
-                  {credential.hint}{' '}
-                  <Link
-                    href={credential.helpUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {credential.helpLabel}
-                  </Link>
-                </Typography>
-              </>
-            )}
+            <TextField
+              type="password"
+              size="small"
+              fullWidth
+              label={credential.label}
+              value={secret}
+              autoComplete="off"
+              disabled={busy}
+              onChange={(event) => setSecret(event.target.value)}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {credential.hint}{' '}
+              <Link href={credential.helpUrl} target="_blank" rel="noreferrer">
+                {credential.helpLabel}
+              </Link>
+            </Typography>
             <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
               <Button
                 variant="contained"
                 size="small"
                 startIcon={<CloudQueueIcon />}
-                disabled={!configured || busy}
+                disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    await connect(
-                      credential.kind === 'secret' ? secret : undefined,
-                    );
+                    await connect(secret);
                     setSecret('');
                     onRestored?.();
                   })
