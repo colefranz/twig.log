@@ -3,34 +3,7 @@ import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
 export const SNAPSHOT_TRANSFER_PREFIX = 'twiglog1.';
 
 const INVALID_TRANSFER_MESSAGE =
-  'This is not a valid twig.log transfer code. Copy the full code or link and try again.';
-
-export function extractSnapshotTransfer(text: string): string | null {
-  const trimmed = text.trim();
-
-  const hashMarker = '#import=';
-  const hashIndex = trimmed.indexOf(hashMarker);
-  if (hashIndex >= 0) {
-    const value = trimmed
-      .slice(hashIndex + hashMarker.length)
-      .split(/[&\s]/)[0];
-    if (value) {
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    }
-    return null;
-  }
-
-  const prefixIndex = trimmed.indexOf(SNAPSHOT_TRANSFER_PREFIX);
-  if (prefixIndex >= 0) {
-    return trimmed.slice(prefixIndex).split(/\s/)[0] ?? null;
-  }
-
-  return null;
-}
+  'This is not a valid twig.log transfer code. Copy the full code and try again.';
 
 export async function encodeSnapshotTransfer(
   snapshot: StorageSnapshot,
@@ -40,10 +13,10 @@ export async function encodeSnapshotTransfer(
 }
 
 export async function decodeSnapshotTransfer(
-  text: string,
+  code: string,
 ): Promise<StorageSnapshot> {
-  const payload = extractSnapshotTransfer(text);
-  if (!payload?.startsWith(SNAPSHOT_TRANSFER_PREFIX)) {
+  const payload = code.trim();
+  if (!payload.startsWith(SNAPSHOT_TRANSFER_PREFIX)) {
     throw new Error(INVALID_TRANSFER_MESSAGE);
   }
 

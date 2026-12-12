@@ -39,6 +39,8 @@ export function GeminiKeyCard() {
 
           <GeminiKeyForm editor={editor} />
 
+          {editor.error && <Alert severity="error">{editor.error}</Alert>}
+
           {editor.isSaved && (
             <Alert severity="success">
               Gemini API key saved on this device.

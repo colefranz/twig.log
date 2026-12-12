@@ -56,6 +56,8 @@ export function GeminiKeyStep({ person, isNewProfile }: OnboardingStepProps) {
 
       <GeminiKeyForm editor={editor} />
 
+      {editor.error && <Alert severity="error">{editor.error}</Alert>}
+
       {discard.error && <Alert severity="error">{discard.error.message}</Alert>}
 
       <OnboardingActions

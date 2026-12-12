@@ -145,6 +145,9 @@ export function mergeSnapshots(
       remote.catalogItems,
       remap,
     ),
+    ...(local.geminiApiKey || remote.geminiApiKey
+      ? { geminiApiKey: local.geminiApiKey ?? remote.geminiApiKey }
+      : {}),
   };
 }
 
@@ -175,6 +178,7 @@ export function snapshotsEqual(
   b: StorageSnapshot,
 ): boolean {
   return (
+    a.geminiApiKey === b.geminiApiKey &&
     recordVersions(a.people) === recordVersions(b.people) &&
     recordVersions(a.logEntries) === recordVersions(b.logEntries) &&
     recordVersions(a.catalogItems) === recordVersions(b.catalogItems)

@@ -28,13 +28,12 @@ Active-user identity page with **Logout** and **Delete user**.
 
 - **Legal**: Bottom card linking to **Privacy Policy** (`/privacy`) and **Terms of Service** (`/terms`).
 
-- **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the browser-local key used for all AI actions.
+- **Gemini API Key** ([GeminiKeyCard.tsx](./apps/web/src/components/GeminiKeyCard.tsx)): Save, reveal, or remove the key used for all AI actions. It is stored with the local data and travels with backups and transfers.
 - **Install app** ([InstallGuidance.tsx](./apps/web/src/components/onboarding/InstallGuidance.tsx)): Shown only while running in a browser tab, with platform-specific instructions for adding twig.log to the home screen — a Share → Add to Home Screen cue on iOS, numbered steps elsewhere. In onboarding it renders inside an emphasized outlined box so it draws the eye now that the browser fallback is a plain text action.
-- **Move data to Home Screen app** ([MoveToHomeScreenSection.tsx](./apps/web/src/components/MoveToHomeScreenSection.tsx)): iOS Safari only (non-standalone). Creates a compressed transfer code for the full snapshot, with **Copy code** and **Copy link** (`/sign-in#import=…`) actions for restoring inside the Home Screen app.
-- **From Safari on this device** ([RestoreBrowserSessionSection.tsx](./apps/web/src/components/RestoreBrowserSessionSection.tsx)): iOS standalone only. Detects an `#import=` transfer link on load or reads a pasted/clipboard code via **Restore browser session**, then imports it after an overwrite confirmation.
+- **Transfer to another device** ([TransferExportSection.tsx](./apps/web/src/components/TransferExportSection.tsx)): One-tap **Copy code** generates the compressed snapshot with the Gemini API key and writes it to the clipboard, showing the code instead when copying is blocked.
 - **Backup & Restore** ([BackupCard.tsx](./apps/web/src/components/BackupCard.tsx)): One card with two independent sections — Google Drive and a portable file.
   - **Google Drive** ([CloudBackupSection.tsx](./apps/web/src/components/CloudBackupSection.tsx)): Opt-in backup into the `appDataFolder`. Sync is manual — **Sync now** merges this browser's records with the cloud copy and never prompts for a choice. Shows status, last sync time, and **Disconnect**.
-  - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation.
+  - **Portable file** ([DataBackupSection.tsx](./apps/web/src/components/DataBackupSection.tsx)): Export the local store as a versioned `.json` file or import one after an overwrite confirmation; the file includes the Gemini API key.
 - **Nutrient Settings** ([NutrientSettingsEditor.tsx](./apps/web/src/components/NutrientSettingsEditor.tsx)): Per-nutrient Targeted / Secondary / Hidden toggle with target fields for targeted nutrients, plus the AI target assistant. The assistant is disabled when no key is configured or the device is offline.
 
 ### `/catalog` — Food Catalog ([page.tsx](./apps/web/src/app/catalog/page.tsx))
@@ -51,7 +50,7 @@ Historical nutrient trends for the selected window, guarded by `useActivePerson(
 
 ### `/sign-in` — User Selection ([page.tsx](./apps/web/src/app/sign-in/page.tsx))
 
-Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers Google Drive or portable-file recovery; a restored device signs in automatically when the backup holds one profile, or shows the restored profiles to pick from. In the iOS Home Screen app it also shows the Safari transfer restore above, so a profile created in Safari can be brought over without Drive. Footer links point to **Privacy Policy** and **Terms of Service**.
+Local profile picker and new-profile creation, led by **Get started here**. The active profile name is stored in local storage; profile records live in IndexedDB. With no local profiles, the collapsed **Switching devices?** section ([page.tsx](./apps/web/src/app/sign-in/page.tsx)) offers **Restore from clipboard** via [TransferImportSection.tsx](./apps/web/src/components/TransferImportSection.tsx), Google Drive, or portable-file recovery; a restored device signs in automatically when the transfer holds one profile, or shows the restored profiles to pick from. Footer links point to **Privacy Policy** and **Terms of Service**.
 
 ### `/privacy` — Privacy Policy ([page.tsx](./apps/web/src/app/privacy/page.tsx))
 

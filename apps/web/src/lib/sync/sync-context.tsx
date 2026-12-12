@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { refreshGeminiApiKey } from '../ai/api-key';
 import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
 import {
@@ -40,6 +41,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       remote: backend.remote,
       auth: backend.auth,
       onRemoteApplied: () => {
+        void refreshGeminiApiKey(storage);
         void queryClient.invalidateQueries();
       },
     });

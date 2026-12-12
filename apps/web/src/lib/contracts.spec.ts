@@ -234,7 +234,12 @@ describe('nutrient registry', () => {
     };
 
     expect(targetedNutrientKeys(states)).toEqual(['calories']);
-    expect(visibleNutrientKeys(states)).toEqual(['calories', 'carbs']);
+    expect(visibleNutrientKeys(states)).toEqual([
+      'calories',
+      'carbs',
+      'salt',
+      'sugar',
+    ]);
     expect(nutrientStatesEqual(states, defaultNutrientStates())).toBe(false);
   });
 
@@ -255,10 +260,10 @@ describe('nutrient registry', () => {
       'salt',
       'sugar',
     ]);
-    expect(nutrientMode(states.fat)).toBe('track');
-    expect(nutrientMode(states.fibre)).toBe('track');
-    expect(nutrientMode(states.salt)).toBe('hide');
-    expect(nutrientMode(states.sugar)).toBe('hide');
+    expect(nutrientMode(states.fat)).toBe('target');
+    expect(nutrientMode(states.fibre)).toBe('target');
+    expect(nutrientMode(states.salt)).toBe('track');
+    expect(nutrientMode(states.sugar)).toBe('track');
     expect(
       orderedNutrientKeys(order, {
         ...states,
@@ -271,25 +276,29 @@ describe('nutrient registry', () => {
     expect(within?.states).toBe(states);
     expect(nutrientOrderEqual(within?.order ?? order, order)).toBe(false);
 
-    const hidden = reorderNutrient(order, states, 'fibre', 1);
-    expect(hidden?.states.fibre).toEqual({ targeted: false, hidden: true });
-    expect(hidden?.order.indexOf('fibre')).toBe(4);
+    const tracked = reorderNutrient(order, states, 'fibre', 1);
+    expect(tracked?.states.fibre).toEqual({ targeted: false, hidden: false });
+    expect(tracked?.order.indexOf('fibre')).toBe(4);
+
+    const hidden = reorderNutrient(order, states, 'sugar', 1);
+    expect(hidden?.states.sugar).toEqual({ targeted: false, hidden: true });
+    expect(hidden?.order.indexOf('sugar')).toBe(6);
 
     const unhidden = reorderNutrient(
       hidden?.order ?? order,
       hidden?.states ?? states,
-      'fibre',
+      'sugar',
       -1,
     );
-    expect(unhidden?.states.fibre).toEqual({
+    expect(unhidden?.states.sugar).toEqual({
       targeted: false,
       hidden: false,
     });
-    expect(unhidden?.order.indexOf('fibre')).toBe(4);
+    expect(unhidden?.order.indexOf('sugar')).toBe(6);
 
     const up = reorderNutrient(order, states, 'salt', -1);
-    expect(up?.states.salt).toEqual({ targeted: false, hidden: false });
-    expect(up?.order.slice(4, 6)).toEqual(['fibre', 'salt']);
+    expect(up?.states.salt).toEqual({ targeted: true, hidden: false });
+    expect(up?.order.slice(3, 6)).toEqual(['fat', 'fibre', 'salt']);
 
     expect(reorderNutrient(order, states, 'calories', -1)).toBeNull();
     expect(

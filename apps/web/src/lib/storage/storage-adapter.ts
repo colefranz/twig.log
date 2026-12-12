@@ -90,7 +90,13 @@ export interface SnapshotStorage {
   importSnapshot(snapshot: StorageSnapshot): Promise<void>;
 }
 
+export interface SettingsStorage {
+  readGeminiApiKey(): Promise<string | null>;
+  writeGeminiApiKey(apiKey: string | null): Promise<void>;
+}
+
 export type StorageAdapter = PeopleStorage &
   LogEntriesStorage &
   CatalogStorage &
-  SnapshotStorage;
+  SnapshotStorage &
+  SettingsStorage;

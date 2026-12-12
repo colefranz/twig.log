@@ -18,6 +18,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
+import { refreshGeminiApiKey } from '@/lib/ai/api-key';
 import { downloadTextFile } from '@/lib/download';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
@@ -47,6 +48,7 @@ export function DataBackupSection({
       setPendingImport(null);
       setError(null);
       setNotice('Backup restored.');
+      void refreshGeminiApiKey(storage);
       void queryClient.invalidateQueries();
       onRestored?.();
     },

@@ -1,9 +1,9 @@
 import { emptyNutrientValues } from '@branz/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { generateContentMock, getGeminiApiKeyMock } = vi.hoisted(() => ({
+const { generateContentMock, awaitGeminiApiKeyMock } = vi.hoisted(() => ({
   generateContentMock: vi.fn(),
-  getGeminiApiKeyMock: vi.fn(() => 'test-key'),
+  awaitGeminiApiKeyMock: vi.fn(async () => 'test-key'),
 }));
 
 vi.mock('@google/genai', () => ({
@@ -19,7 +19,7 @@ vi.mock('@google/genai', () => ({
 }));
 
 vi.mock('./api-key', () => ({
-  getGeminiApiKey: getGeminiApiKeyMock,
+  awaitGeminiApiKey: awaitGeminiApiKeyMock,
 }));
 
 function reply(payload: unknown) {

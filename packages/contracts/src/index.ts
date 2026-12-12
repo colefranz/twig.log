@@ -250,5 +250,6 @@ export const storageSnapshotSchema = z.object({
   people: z.array(storedPersonSchema),
   logEntries: z.array(storedLogEntrySchema),
   catalogItems: z.array(storedCatalogItemSchema),
+  geminiApiKey: z.string().min(1).optional(),
 });
 export type StorageSnapshot = z.infer<typeof storageSnapshotSchema>;

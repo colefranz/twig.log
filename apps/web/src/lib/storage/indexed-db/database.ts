@@ -1,11 +1,12 @@
 import { createUuid } from '../../uuid';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const DEFAULT_DATABASE_NAME = 'branz-calories';
 
 export const PEOPLE_STORE = 'people';
 export const LOG_ENTRIES_STORE = 'logEntries';
 export const CATALOG_ITEMS_STORE = 'catalogItems';
+export const SETTINGS_STORE = 'settings';
 
 export const PEOPLE_BY_NAME_INDEX = 'by_name_key';
 export const LOG_ENTRIES_BY_PERSON_INDEX = 'by_person';
@@ -55,6 +56,10 @@ function openDatabase(databaseName: string): Promise<IDBDatabase> {
           ['personId', 'normalizedName'],
           { unique: true },
         );
+      }
+
+      if (!database.objectStoreNames.contains(SETTINGS_STORE)) {
+        database.createObjectStore(SETTINGS_STORE, { keyPath: 'key' });
       }
     };
 

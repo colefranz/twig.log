@@ -25,7 +25,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
-import { RestoreBrowserSessionSection } from '@/components/RestoreBrowserSessionSection';
+import { TransferImportSection } from '@/components/TransferImportSection';
 import { setStoredUser, useActiveUser } from '@/lib/auth';
 import {
   clearOnboardingSession,
@@ -171,13 +171,14 @@ export default function SignInPage() {
               <Stack spacing={0.5}>
                 <Typography variant="h6">Switching devices?</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Restore your profiles and log from Google Drive or a backup
-                  file.
+                  Restore your profiles and log from another device, Google
+                  Drive, or a backup file.
                 </Typography>
               </Stack>
             </AccordionSummary>
             <AccordionDetails>
               <Stack spacing={2} divider={<Divider />}>
+                <TransferImportSection onRestored={() => setRestored(true)} />
                 <CloudBackupSection onRestored={() => setRestored(true)} />
                 <DataBackupSection
                   showExport={false}
@@ -187,8 +188,6 @@ export default function SignInPage() {
             </AccordionDetails>
           </Accordion>
         )}
-
-        <RestoreBrowserSessionSection onRestored={() => setRestored(true)} />
       </Stack>
 
       <Stack

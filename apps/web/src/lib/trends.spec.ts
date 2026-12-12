@@ -141,8 +141,8 @@ describe('buildNutrientTrends', () => {
     expect(calories?.points[6]).toBe(1300);
     expect(calories?.points.at(-1)).toBe(700);
     expect(calories?.average).toBe(1000);
-    expect(trends.map((trend) => trend.key)).not.toContain('salt');
-    expect(trends.map((trend) => trend.key)).not.toContain('sugar');
+    expect(trends.map((trend) => trend.key)).toContain('salt');
+    expect(trends.map((trend) => trend.key)).toContain('sugar');
   });
 
   it('averages only tracked days within a bucket', () => {
@@ -197,9 +197,9 @@ describe('toTrendCsv', () => {
     );
     expect(rows).toHaveLength(8);
     expect(rows.at(-1)).toBe(
-      '2026-12-07,750,2200,20,160,0,220,0,,0,,0,0,"Eggs, ""fried""; Toast"',
+      '2026-12-07,750,2200,20,160,0,220,0,70,0,30,0,0,"Eggs, ""fried""; Toast"',
     );
-    expect(rows[1]).toBe('2026-12-01,0,2200,0,160,0,220,0,,0,,0,0,');
+    expect(rows[1]).toBe('2026-12-01,0,2200,0,160,0,220,0,70,0,30,0,0,');
   });
 
   it('keeps one daily row per day across a year', () => {

@@ -33,7 +33,7 @@ export function GeminiKeyForm({ editor }: GeminiKeyFormProps) {
         autoComplete="off"
         spellCheck={false}
         onChange={(event) => editor.setValue(event.target.value)}
-        helperText="Stored only in this browser."
+        helperText="Saved in this browser and included in the backups and transfers you export."
         slotProps={{
           input: {
             endAdornment: (

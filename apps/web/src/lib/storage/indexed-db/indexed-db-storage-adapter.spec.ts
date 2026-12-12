@@ -447,4 +447,21 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(meals.entries).toHaveLength(1);
     expect(catalog).toHaveLength(1);
   });
+
+  it('carries the Gemini API key in snapshots', async () => {
+    const source = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    await source.writeGeminiApiKey('  test-gemini-key ');
+
+    const snapshot = await source.exportSnapshot();
+    expect(snapshot.geminiApiKey).toBe('test-gemini-key');
+
+    const target = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    await target.importSnapshot(snapshot);
+
+    expect(await target.readGeminiApiKey()).toBe('test-gemini-key');
+  });
 });

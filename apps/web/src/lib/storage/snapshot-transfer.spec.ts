@@ -10,7 +10,6 @@ import {
   SNAPSHOT_TRANSFER_PREFIX,
   decodeSnapshotTransfer,
   encodeSnapshotTransfer,
-  extractSnapshotTransfer,
 } from './snapshot-transfer';
 
 function snapshot(): StorageSnapshot {
@@ -60,20 +59,7 @@ describe('snapshot transfer', () => {
     await expect(decodeSnapshotTransfer(code)).resolves.toEqual(original);
   });
 
-  it('decodes a transfer link and extracts codes from surrounding text', async () => {
-    const code = await encodeSnapshotTransfer(snapshot());
-    const link = `https://example.com/sign-in#import=${encodeURIComponent(code)}`;
-
-    expect(extractSnapshotTransfer(link)).toBe(code);
-    expect(extractSnapshotTransfer(`Copy this: ${code} please`)).toBe(code);
-    await expect(decodeSnapshotTransfer(link)).resolves.toMatchObject({
-      people: [{ name: 'Cole' }],
-      logEntries: [{ name: 'Banana' }],
-    });
-  });
-
   it('rejects text that is not a valid transfer code', async () => {
-    expect(extractSnapshotTransfer('nothing to see here')).toBeNull();
     await expect(decodeSnapshotTransfer('nothing to see here')).rejects.toThrow(
       'not a valid twig.log transfer code',
     );

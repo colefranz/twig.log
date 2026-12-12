@@ -20,7 +20,7 @@ import {
 } from '@branz/contracts';
 import { z } from 'zod';
 import { nutrientPresentation } from '../nutrient-presentation';
-import { getGeminiApiKey } from './api-key';
+import { awaitGeminiApiKey } from './api-key';
 import { nutrientPayload, nutrientTargetPayload } from './nutrient-payload';
 
 const DEFAULT_MODELS = [
@@ -90,8 +90,8 @@ interface AttachedFood extends NutrientValues {
   name: string;
 }
 
-function requireApiKey(): string {
-  const apiKey = getGeminiApiKey();
+async function requireApiKey(): Promise<string> {
+  const apiKey = await awaitGeminiApiKey();
   if (!apiKey) {
     throw new Error('Add your Gemini API key in Account to use AI.');
   }
@@ -99,7 +99,7 @@ function requireApiKey(): string {
 }
 
 async function generate<T>(request: GenerateRequest<T>): Promise<T> {
-  const client = new GoogleGenAI({ apiKey: requireApiKey() });
+  const client = new GoogleGenAI({ apiKey: await requireApiKey() });
   const models = resolveModels();
   const failures: string[] = [];
 

@@ -95,7 +95,7 @@ export const NUTRIENT_DEFINITIONS = {
     entry: { min: 0, max: 300 },
     target: { min: 0, max: 300 },
     targetKey: 'targetFat',
-    defaultState: { targeted: false },
+    defaultState: { targeted: true },
     defaultTarget: 70,
   },
   fibre: {
@@ -107,7 +107,7 @@ export const NUTRIENT_DEFINITIONS = {
     entry: { min: 0, max: 100 },
     target: { min: 0, max: 100 },
     targetKey: 'targetFibre',
-    defaultState: { targeted: false },
+    defaultState: { targeted: true },
     defaultTarget: 30,
   },
   salt: {
@@ -119,7 +119,7 @@ export const NUTRIENT_DEFINITIONS = {
     entry: { min: 0, max: 30 },
     target: { min: 0, max: 30 },
     targetKey: 'targetSalt',
-    defaultState: { hidden: true },
+    defaultState: {},
     defaultTarget: 0,
   },
   sugar: {
@@ -131,7 +131,7 @@ export const NUTRIENT_DEFINITIONS = {
     entry: { min: 0, max: 500 },
     target: { min: 0, max: 500 },
     targetKey: 'targetSugar',
-    defaultState: { hidden: true },
+    defaultState: {},
     defaultTarget: 0,
   },
 } as const satisfies Record<string, NutrientDefinition>;

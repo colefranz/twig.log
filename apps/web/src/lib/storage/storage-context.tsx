@@ -1,6 +1,13 @@
 'use client';
 
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import { hydrateGeminiApiKey } from '@/lib/ai/api-key';
 import { createIndexedDbStorageAdapter } from './indexed-db/indexed-db-storage-adapter';
 import type { StorageAdapter } from './storage-adapter';
 
@@ -14,6 +21,10 @@ export function StorageProvider({
   adapter?: StorageAdapter;
 }) {
   const [storage] = useState(() => adapter ?? createIndexedDbStorageAdapter());
+
+  useEffect(() => {
+    void hydrateGeminiApiKey(storage);
+  }, [storage]);
 
   return (
     <StorageAdapterContext.Provider value={storage}>
