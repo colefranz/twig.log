@@ -67,7 +67,7 @@ Open the app, create a person, then add your Gemini API key in **Account** to en
 ```bash
 npm test                          # contracts build + Vitest
 npx playwright install chromium   # once per machine
-npm run test:e2e                  # Playwright against the dev server
+npm run test:e2e                  # builds the static export and runs Playwright against it
 ```
 
 ## Static Build
@@ -77,6 +77,8 @@ npm run build      # contracts → web static export in apps/web/out
 ```
 
 `next build` emits static HTML (`output: 'export'`, `trailingSlash`), a `404.html`, the web manifest, and the service worker. A post-build step writes `out/sw-manifest.json` so the service worker can precache the app shell.
+
+`npm run preview -w web` serves `apps/web/out` on http://localhost:3101 (`PREVIEW_PORT` overrides).
 
 To test a GitHub Pages sub-path locally:
 

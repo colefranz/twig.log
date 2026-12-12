@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 3000;
+const port = Number(process.env.PREVIEW_PORT ?? 3101);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${port}`;
 const isLocal = new URL(baseURL).hostname === 'localhost';
 
@@ -21,11 +21,13 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: isLocal
     ? {
-        command: 'npm run build -w @branz/contracts && npm run dev -w web',
+        command:
+          'npm run build -w @branz/contracts && npm run build -w web && npm run preview -w web',
         cwd: '../..',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        timeout: 300_000,
+        env: { NEXT_PUBLIC_DRIVE_SYNC_MODE: 'mock' },
       }
     : undefined,
 });
