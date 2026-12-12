@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -57,6 +58,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
     return { backend, engine, storage };
   });
+
+  useEffect(() => {
+    system.engine.startAutoSync();
+    return () => system.engine.stopAutoSync();
+  }, [system.engine]);
 
   const state = useSyncExternalStore(
     system.engine.subscribe,

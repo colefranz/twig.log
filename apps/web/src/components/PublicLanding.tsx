@@ -57,9 +57,9 @@ export function PublicLanding() {
               Gemini API with your key; twig.log keeps no copy.
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Backups are optional. If you turn on gist backup, a copy goes to
-              an unlisted gist in your own GitHub account, and you can export a
-              file at any time.
+              Backups are optional. Enter a GitHub token once and a copy syncs
+              automatically to an unlisted gist in your own account. You can
+              also export a file at any time.
             </Typography>
           </InfoCard>
 

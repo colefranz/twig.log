@@ -24,12 +24,13 @@ export default function PrivacyPage() {
 
         <LegalSection title="Optional GitHub Gist backup">
           <LegalText>
-            Cloud backup is opt-in. When enabled, twig.log creates an unlisted
-            gist in your own GitHub account using a personal access token you
-            provide, limited to the gist scope. The token is kept in this
-            browser and can be revoked at any time in your GitHub settings. The
-            backup holds your profiles, logs, and catalog, never your Gemini API
-            key, and it is never sent to developer servers.
+            Cloud backup is opt-in. Paste a personal access token limited to the
+            gist scope once and twig.log keeps an unlisted gist in your own
+            GitHub account up to date automatically: a merge runs when the app
+            opens and after each change. The token is kept in this browser and
+            can be revoked at any time in your GitHub settings. The backup holds
+            your profiles, logs, and catalog, never your Gemini API key, and it
+            is never sent to developer servers.
           </LegalText>
           <LegalText>
             An unlisted gist is not private: anyone with its link can read it.

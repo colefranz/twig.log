@@ -30,10 +30,10 @@ export function createCloudBackupBackend(): CloudBackupBackend {
     settingsKey: 'branz_gist_backup',
     name: 'GitHub Gist',
     summary:
-      'Keeps an unlisted gist in your GitHub account. It never holds your Gemini key. This browser syncs only when you press Sync now.',
+      'Add a personal access token once and every change is backed up automatically to an unlisted gist in your GitHub account. It never holds your Gemini key.',
     credential: {
       label: 'Personal access token',
-      hint: 'A classic token with only the gist scope.',
+      hint: 'A classic token with only the gist scope. Backup starts as soon as you connect.',
       helpLabel: 'Create a token',
       helpUrl: GIST_TOKEN_HELP_URL,
     },

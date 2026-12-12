@@ -29,7 +29,10 @@ export interface SyncEngineOptions {
   settings: CloudBackupSettingsStore;
   onRemoteApplied?: () => void;
   isOnline?: () => boolean;
+  autoSyncDelayMs?: number;
 }
+
+const DEFAULT_AUTO_SYNC_DELAY_MS = 2_000;
 
 const DISCONNECTED_STATE: SyncState = Object.freeze({
   status: 'disconnected',
@@ -44,6 +47,7 @@ export class SyncEngine {
   private readonly settingsStore: CloudBackupSettingsStore;
   private readonly isOnline: () => boolean;
   private readonly onRemoteApplied?: () => void;
+  private readonly autoSyncDelayMs: number;
   private readonly listeners = new Set<() => void>();
 
   private settings: CloudBackupSettings;
@@ -51,12 +55,16 @@ export class SyncEngine {
   private syncing = false;
   private applyingRemote = false;
   private dirtyGeneration = 0;
+  private autoSyncStarted = false;
+  private autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: SyncEngineOptions) {
     this.storage = options.storage;
     this.remote = options.remote;
     this.auth = options.auth;
     this.onRemoteApplied = options.onRemoteApplied;
+    this.autoSyncDelayMs =
+      options.autoSyncDelayMs ?? DEFAULT_AUTO_SYNC_DELAY_MS;
     this.settingsStore = options.settings;
     this.isOnline =
       options.isOnline ??
@@ -94,9 +102,13 @@ export class SyncEngine {
       hasLocalChanges: true,
       status: this.isOnline() ? this.state.status : 'offline',
     });
+    this.scheduleAutoSync();
   }
 
   async connect(secret?: string): Promise<void> {
+    const generation = this.dirtyGeneration;
+    this.clearAutoSyncTimer();
+    this.syncing = true;
     try {
       await this.auth.ensureToken({ interactive: true, secret });
       const file = await this.remote.findFile(this.settings.fileId);
@@ -127,10 +139,16 @@ export class SyncEngine {
         this.setState(DISCONNECTED_STATE);
       }
       throw error;
+    } finally {
+      this.syncing = false;
+      if (generation !== this.dirtyGeneration) {
+        this.scheduleAutoSync();
+      }
     }
   }
 
   async disconnect(): Promise<void> {
+    this.clearAutoSyncTimer();
     await this.auth.signOut();
     this.settingsStore.clear();
     this.settings = DISABLED_CLOUD_BACKUP;
@@ -150,7 +168,74 @@ export class SyncEngine {
     await this.runSync(true);
   }
 
+  startAutoSync(): void {
+    if (this.autoSyncStarted) {
+      return;
+    }
+
+    this.autoSyncStarted = true;
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.handleOnline);
+    }
+    void this.autoSync();
+  }
+
+  stopAutoSync(): void {
+    this.autoSyncStarted = false;
+    this.clearAutoSyncTimer();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.handleOnline);
+    }
+  }
+
+  private readonly handleOnline = (): void => {
+    void this.autoSync();
+  };
+
+  private async autoSync(): Promise<void> {
+    if (
+      !this.autoSyncStarted ||
+      !this.settings.enabled ||
+      !this.auth.hasToken()
+    ) {
+      return;
+    }
+
+    if (!this.isOnline()) {
+      this.setState({ status: 'offline' });
+      return;
+    }
+
+    await this.runSync(false).catch(() => undefined);
+  }
+
+  private scheduleAutoSync(): void {
+    if (!this.autoSyncStarted || this.autoSyncTimer !== null) {
+      return;
+    }
+
+    this.autoSyncTimer = setTimeout(() => {
+      this.autoSyncTimer = null;
+      void this.autoSync();
+    }, this.autoSyncDelayMs);
+  }
+
+  private clearAutoSyncTimer(): void {
+    if (this.autoSyncTimer === null) {
+      return;
+    }
+
+    clearTimeout(this.autoSyncTimer);
+    this.autoSyncTimer = null;
+  }
+
   private async runSync(interactive: boolean): Promise<void> {
+    if (this.syncing) {
+      return;
+    }
+
+    const generation = this.dirtyGeneration;
+    this.clearAutoSyncTimer();
     this.syncing = true;
     this.setState({ status: 'syncing' });
     try {
@@ -170,6 +255,9 @@ export class SyncEngine {
       throw error;
     } finally {
       this.syncing = false;
+      if (generation !== this.dirtyGeneration) {
+        this.scheduleAutoSync();
+      }
     }
   }
 

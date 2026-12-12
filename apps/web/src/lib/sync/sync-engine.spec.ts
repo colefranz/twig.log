@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   defaultNutrientOrder,
   defaultNutrientStates,
@@ -20,6 +20,10 @@ import type {
   RemoteSnapshotStore,
 } from './remote-snapshot-store';
 import { SyncEngine } from './sync-engine';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 class MemorySettings implements CloudBackupSettingsStore {
   settings: CloudBackupSettings;
@@ -435,5 +439,134 @@ describe('SyncEngine', () => {
 
     expect(remote.uploads).toBe(1);
     expect(settings.settings.pendingChanges).toBe(false);
+  });
+
+  it('syncs automatically when the app opens', async () => {
+    const storage = createStorage();
+    const remote = new MemoryRemote();
+    remote.file = {
+      id: 'remote-file',
+      modifiedTime: '2026-11-29T12:00:00.000Z',
+      snapshot: remoteSnapshot('Remote'),
+    };
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: 'remote-file',
+      lastSyncedAt: '2026-11-29T10:00:00.000Z',
+      pendingChanges: false,
+    });
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+      autoSyncDelayMs: 0,
+    });
+
+    engine.startAutoSync();
+    try {
+      await vi.waitFor(async () => {
+        const people = await storage.listPeople();
+        expect(people.map((person) => person.name)).toEqual(['Remote']);
+      });
+      expect(engine.getState().status).toBe('idle');
+    } finally {
+      engine.stopAutoSync();
+    }
+  });
+
+  it('pushes a change after the debounce without pressing Sync now', async () => {
+    const storage = createStorage();
+    const snapshot = await storage.exportSnapshot();
+    const remote = new MemoryRemote();
+    remote.file = {
+      id: 'remote-file',
+      modifiedTime: '2026-11-29T12:00:00.000Z',
+      snapshot,
+    };
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: 'remote-file',
+      lastSyncedAt: '2026-11-29T12:00:00.000Z',
+      pendingChanges: false,
+    });
+    let notifyWrite: () => void = () => undefined;
+    const writable = createIndexedDbStorageAdapter({
+      databaseName: `branz-sync-test-${crypto.randomUUID()}`,
+      onWrite: () => notifyWrite(),
+    });
+    const engine = new SyncEngine({
+      storage: writable,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+      autoSyncDelayMs: 0,
+    });
+    notifyWrite = () => engine.markDirty();
+
+    engine.startAutoSync();
+    try {
+      await vi.waitFor(() => expect(engine.getState().status).toBe('idle'));
+      expect(remote.uploads).toBe(0);
+
+      await writable.createPerson({ name: 'Local' });
+
+      await vi.waitFor(() => expect(remote.uploads).toBe(1));
+      expect(remote.file?.snapshot.people.map((person) => person.name)).toEqual(
+        ['Local'],
+      );
+      expect(engine.getState()).toMatchObject({
+        status: 'idle',
+        hasLocalChanges: false,
+      });
+    } finally {
+      engine.stopAutoSync();
+    }
+  });
+
+  it('syncs queued changes when the network returns', async () => {
+    const listeners = new Map<string, () => void>();
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, listener: () => void) =>
+        listeners.set(type, listener),
+      removeEventListener: (type: string) => listeners.delete(type),
+    });
+    const storage = createStorage();
+    await storage.createPerson({ name: 'Local' });
+    const remote = new MemoryRemote();
+    const settings = new MemorySettings({
+      enabled: true,
+      fileId: null,
+      lastSyncedAt: null,
+      pendingChanges: true,
+    });
+    let online = false;
+    const engine = new SyncEngine({
+      storage,
+      remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => online,
+      autoSyncDelayMs: 0,
+    });
+
+    engine.startAutoSync();
+    try {
+      expect(engine.getState().status).toBe('offline');
+      expect(remote.uploads).toBe(0);
+
+      online = true;
+      listeners.get('online')?.();
+
+      await vi.waitFor(() => expect(remote.uploads).toBe(1));
+      expect(engine.getState()).toMatchObject({
+        status: 'idle',
+        hasLocalChanges: false,
+      });
+    } finally {
+      engine.stopAutoSync();
+    }
   });
 });

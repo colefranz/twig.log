@@ -139,3 +139,63 @@ test('restores a gist backup and signs in without onboarding', async ({
   ).toBeVisible();
   await expect(page.getByText('Oats')).toBeVisible();
 });
+
+test('syncs automatically when the app opens', async ({ page }) => {
+  const gist = {
+    id: '44444444-4444-4444-8444-444444444444',
+    updated_at: '2026-12-12T00:00:00.000Z',
+    files: {
+      'twig-log-snapshot.json': {
+        filename: 'twig-log-snapshot.json',
+        content: JSON.stringify(createBackup()),
+      },
+    },
+  };
+
+  await page.route('https://api.github.com/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const url = new URL(route.request().url());
+    if (url.pathname === `/gists/${gist.id}`) {
+      await route.fulfill({ json: gist });
+      return;
+    }
+    await route.fulfill({ status: 404, json: {} });
+  });
+
+  await page.addInitScript(
+    ({ fileId }) => {
+      localStorage.setItem(
+        'branz_gist_backup',
+        JSON.stringify({
+          enabled: true,
+          fileId,
+          lastSyncedAt: '2026-12-01T00:00:00.000Z',
+          pendingChanges: false,
+        }),
+      );
+      localStorage.setItem(
+        'branz_gist_token',
+        JSON.stringify({ token: 'ghp_test_token' }),
+      );
+    },
+    { fileId: gist.id },
+  );
+
+  await page.goto('/sign-in');
+  await page.getByText(RESTORED_USER).click();
+  await expect(page.getByText('Oats')).toBeVisible();
+
+  const updated = createBackup();
+  updated.logEntries.push({
+    ...updated.logEntries[0],
+    id: '55555555-5555-4555-8555-555555555555',
+    name: 'Synced Roll',
+    updatedAt: new Date().toISOString(),
+  });
+  gist.updated_at = new Date().toISOString();
+  gist.files['twig-log-snapshot.json'].content = JSON.stringify(updated);
+
+  await page.reload();
+  await expect(page.getByText('Syncing backup…')).toBeVisible();
+  await expect(page.getByText('Synced Roll')).toBeVisible();
+});

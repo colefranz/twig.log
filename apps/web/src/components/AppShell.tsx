@@ -29,6 +29,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { BrandMark } from '@/components/BrandMark';
+import { CloudSyncBanner } from '@/components/CloudSyncBanner';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import {
@@ -195,6 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Box>
 
       <OfflineBanner />
+      <CloudSyncBanner />
 
       <Box
         component="main"

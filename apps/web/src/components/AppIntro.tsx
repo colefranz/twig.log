@@ -21,9 +21,9 @@ export function AppIntro({ title = 'twig.log' }: AppIntroProps) {
       </Stack>
       <Typography variant="body2" color="text.secondary">
         Your food log, catalog, and targets stay on this device, so manual
-        logging works offline. If you choose, twig.log can save a backup
-        snapshot to an unlisted gist in your own GitHub account. AI logging runs
-        in your browser with your own Gemini key.
+        logging works offline. If you choose, twig.log keeps a backup snapshot
+        synced automatically to an unlisted gist in your own GitHub account. AI
+        logging runs in your browser with your own Gemini key.
       </Typography>
     </Stack>
   );
