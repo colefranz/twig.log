@@ -401,78 +401,56 @@ export const QuickLogInput = forwardRef<
             },
           }}
         >
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: 'start',
-              px: 2,
-            }}
-          >
-            <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
-              <Slate
-                editor={editor}
-                value={value}
-                onChange={(nextValue) => {
-                  setValue(nextValue);
-                  setQuery(getActiveMention(editor));
+          <Box sx={{ position: 'relative', px: 2 }}>
+            <Slate
+              editor={editor}
+              value={value}
+              onChange={(nextValue) => {
+                setValue(nextValue);
+                setQuery(getActiveMention(editor));
+                setDismissed(false);
+                setActiveSuggestionIndex(0);
+              }}
+              onSelectionChange={() => {
+                setQuery(getActiveMention(editor));
+              }}
+            >
+              <Editable
+                readOnly={isPending}
+                role="combobox"
+                aria-label={isPlanning ? 'Plan food' : 'Food log'}
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls={
+                  showSuggestions && matches.length > 0
+                    ? 'catalog-suggestions'
+                    : undefined
+                }
+                aria-activedescendant={
+                  showSuggestions && matches.length > 0
+                    ? `catalog-suggestion-${highlightedIndex}`
+                    : undefined
+                }
+                placeholder={placeholder}
+                renderElement={renderElement}
+                renderPlaceholder={renderPlaceholder}
+                onFocus={() => {
+                  setIsFocused(true);
                   setDismissed(false);
-                  setActiveSuggestionIndex(0);
                 }}
-                onSelectionChange={() => {
-                  setQuery(getActiveMention(editor));
+                onBlur={() => setIsFocused(false)}
+                onKeyDown={handleKeyDown}
+                style={{
+                  minHeight: 48,
+                  maxHeight: 144,
+                  overflowY: 'auto',
+                  outline: 'none',
+                  fontSize: '0.95rem',
+                  lineHeight: 1.5,
                 }}
-              >
-                <Editable
-                  readOnly={isPending}
-                  role="combobox"
-                  aria-label={isPlanning ? 'Plan food' : 'Food log'}
-                  aria-autocomplete="list"
-                  aria-expanded={showSuggestions}
-                  aria-controls={
-                    showSuggestions && matches.length > 0
-                      ? 'catalog-suggestions'
-                      : undefined
-                  }
-                  aria-activedescendant={
-                    showSuggestions && matches.length > 0
-                      ? `catalog-suggestion-${highlightedIndex}`
-                      : undefined
-                  }
-                  placeholder={placeholder}
-                  renderElement={renderElement}
-                  renderPlaceholder={renderPlaceholder}
-                  onFocus={() => {
-                    setIsFocused(true);
-                    setDismissed(false);
-                  }}
-                  onBlur={() => setIsFocused(false)}
-                  onKeyDown={handleKeyDown}
-                  style={{
-                    minHeight: 48,
-                    maxHeight: 144,
-                    overflowY: 'auto',
-                    outline: 'none',
-                    fontSize: '0.95rem',
-                    lineHeight: 1.5,
-                  }}
-                />
-              </Slate>
-            </Box>
-            {isPending ? (
-              <CircularProgress size={20} sx={{ my: 0.75, mr: 1 }} />
-            ) : (
-              <IconButton
-                edge="end"
-                size="small"
-                onClick={submit}
-                disabled={!canSubmit}
-                color="primary"
-                aria-label={isPlanning ? 'Add planned food' : 'Log food'}
-              >
-                <SendIcon fontSize="medium" />
-              </IconButton>
-            )}
-          </Stack>
+              />
+            </Slate>
+          </Box>
 
           {hasAttachments && (
             <Box
@@ -520,7 +498,11 @@ export const QuickLogInput = forwardRef<
             </Box>
           )}
 
-          <Stack direction="row" spacing={0.5} sx={{ px: 2, pt: 0.5 }}>
+          <Stack
+            direction="row"
+            spacing={0.5}
+            sx={{ px: 2, pt: 0.5, alignItems: 'center' }}
+          >
             <IconButton size="small" onClick={addMention}>
               <RestaurantMenu fontSize="small" />
             </IconButton>
@@ -531,6 +513,21 @@ export const QuickLogInput = forwardRef<
             >
               <AddAPhotoIcon fontSize="small" />
             </IconButton>
+            <Box sx={{ flexGrow: 1 }} />
+            {isPending ? (
+              <CircularProgress size={20} sx={{ mr: 0.75 }} />
+            ) : (
+              <IconButton
+                edge="end"
+                size="small"
+                onClick={submit}
+                disabled={!canSubmit}
+                color="primary"
+                aria-label={isPlanning ? 'Add planned food' : 'Log food'}
+              >
+                <SendIcon fontSize="medium" />
+              </IconButton>
+            )}
           </Stack>
         </Box>
 
