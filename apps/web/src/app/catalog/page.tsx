@@ -174,7 +174,11 @@ export default function CatalogPage() {
 
           {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+          >
             <TextField
               fullWidth
               size="small"
