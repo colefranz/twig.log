@@ -52,6 +52,7 @@ export function TrendCard({ trend }: TrendCardProps) {
           </Stack>
           <TrendChart
             points={trend.points}
+            slots={trend.slots}
             target={trend.target}
             targetStep={nutrient.targetStep}
             label={nutrient.label}

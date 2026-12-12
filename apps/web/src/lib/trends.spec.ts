@@ -101,7 +101,7 @@ describe('buildNutrientTrends', () => {
   const states = defaultNutrientStates();
   const targets = defaultNutrientTargets();
 
-  it('zero-fills missing days and ignores planned and out-of-range entries', () => {
+  it('omits days without eaten entries and ignores planned and out-of-range entries', () => {
     const [calories] = buildNutrientTrends({
       entries: [
         logEntry({ date: '2026-12-07', calories: 700 }),
@@ -116,11 +116,31 @@ describe('buildNutrientTrends', () => {
 
     expect(calories).toMatchObject({
       key: 'calories',
-      points: [0, 0, 0, 0, 0, 0, 700],
+      points: [{ slot: 6, value: 700 }],
+      slots: 7,
       average: 700,
       target: 2200,
       hasTarget: true,
     });
+  });
+
+  it('keeps slot positions across gaps in the data', () => {
+    const [calories] = buildNutrientTrends({
+      entries: [
+        logEntry({ date: '2026-12-01', calories: 800 }),
+        logEntry({ date: '2026-12-03', calories: 600 }),
+      ],
+      window: trendsWindow('7D', '2026-12-07'),
+      targets,
+      states,
+      order: NUTRIENT_KEYS,
+    });
+
+    expect(calories?.points).toEqual([
+      { slot: 0, value: 800 },
+      { slot: 2, value: 600 },
+    ]);
+    expect(calories?.average).toBe(700);
   });
 
   it('averages calendar months and omits hidden nutrients', () => {
@@ -136,10 +156,11 @@ describe('buildNutrientTrends', () => {
     });
     const calories = trends.find((trend) => trend.key === 'calories');
 
-    expect(calories?.points).toHaveLength(13);
-    expect(calories?.points[0]).toBe(0);
-    expect(calories?.points[6]).toBe(1300);
-    expect(calories?.points.at(-1)).toBe(700);
+    expect(calories?.slots).toBe(13);
+    expect(calories?.points).toEqual([
+      { slot: 6, value: 1300 },
+      { slot: 12, value: 700 },
+    ]);
     expect(calories?.average).toBe(1000);
     expect(trends.map((trend) => trend.key)).toContain('salt');
     expect(trends.map((trend) => trend.key)).toContain('sugar');
@@ -159,8 +180,10 @@ describe('buildNutrientTrends', () => {
     });
     const calories = trends.find((trend) => trend.key === 'calories');
 
-    expect(calories?.points[0]).toBe(800);
-    expect(calories?.points.at(-1)).toBe(200);
+    expect(calories?.points).toEqual([
+      { slot: 0, value: 800 },
+      { slot: 12, value: 200 },
+    ]);
     expect(calories?.average).toBe(400);
   });
 });

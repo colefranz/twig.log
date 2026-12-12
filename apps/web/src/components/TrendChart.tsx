@@ -2,9 +2,11 @@
 
 import { Box } from '@mui/material';
 import type { NutrientKey } from '@branz/contracts';
+import type { TrendPoint } from '@/lib/trends';
 
 interface TrendChartProps {
-  points: readonly number[];
+  points: readonly TrendPoint[];
+  slots: number;
   target: number;
   targetStep: number;
   label: string;
@@ -34,6 +36,7 @@ const AXIS_WIDTH = 24;
 
 export function TrendChart({
   points,
+  slots,
   target,
   targetStep,
   label,
@@ -43,7 +46,8 @@ export function TrendChart({
     return null;
   }
 
-  const plotted = target > 0 ? [...points, target] : points;
+  const values = points.map((point) => point.value);
+  const plotted = target > 0 ? [...values, target] : values;
   const lowest = Math.min(...plotted);
   const highest = Math.max(...plotted);
   const padding = target > 0 ? target * 0.1 : Math.max(1, highest * 0.1);
@@ -61,14 +65,14 @@ export function TrendChart({
     (_, index) => axisMin + index * step,
   );
 
-  const x = (index: number) =>
-    points.length === 1 ? WIDTH / 2 : (index / (points.length - 1)) * WIDTH;
+  const x = (slot: number) =>
+    slots <= 1 ? WIDTH / 2 : (slot / (slots - 1)) * WIDTH;
   const y = (value: number) =>
     HEIGHT -
     VERTICAL_PADDING -
     ((value - axisMin) / span) * (HEIGHT - VERTICAL_PADDING * 2);
   const line = points
-    .map((value, index) => `${x(index)},${y(value)}`)
+    .map((point) => `${x(point.slot)},${y(point.value)}`)
     .join(' ');
 
   return (
@@ -119,10 +123,10 @@ export function TrendChart({
               y1={y(target)}
               y2={y(target)}
               stroke="currentColor"
-              strokeDasharray="2 2"
-              strokeWidth={1}
+              strokeDasharray="5 3"
+              strokeWidth={2}
               vectorEffect="non-scaling-stroke"
-              opacity={0.35}
+              opacity={0.75}
             />
           )}
           <polyline
@@ -136,13 +140,13 @@ export function TrendChart({
           />
         </Box>
         <Box aria-hidden sx={{ position: 'absolute', inset: 0 }}>
-          {points.map((value, index) => (
+          {points.map((point) => (
             <Box
-              key={index}
+              key={point.slot}
               sx={{
                 position: 'absolute',
-                left: `${x(index)}%`,
-                top: `${(y(value) / HEIGHT) * 100}%`,
+                left: `${x(point.slot)}%`,
+                top: `${(y(point.value) / HEIGHT) * 100}%`,
                 width: DOT_SIZE,
                 height: DOT_SIZE,
                 borderRadius: '50%',
