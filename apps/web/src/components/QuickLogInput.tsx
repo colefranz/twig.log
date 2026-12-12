@@ -31,6 +31,7 @@ import {
   type MouseEvent,
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
+import { AiIcon } from '@/components/AiIcon';
 import { AttachedFoodChip } from '@/components/AttachedFoodChip';
 import { CatalogSearchList } from '@/components/CatalogSearchList';
 import { QuickAddChips } from '@/components/QuickAddChips';
@@ -41,6 +42,7 @@ import { sortCatalogItems } from '@/lib/catalog-sort';
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
 const MAX_IMAGES = 5;
+const SUBMIT_TRANSITION = '0.15s ease';
 
 interface ImageAttachmentDraft {
   attachment: ImageAttachment;
@@ -154,6 +156,7 @@ export const QuickLogInput = forwardRef<
   const canSubmit =
     !isPending &&
     (isCatalogOnly || (aiEnabled && (text.trim() !== '' || hasAttachments)));
+  const willUseAi = canSubmit && !isCatalogOnly;
 
   const inputHelp = isPlanning
     ? 'Plan a meal for later or attach a photo.'
@@ -431,8 +434,10 @@ export const QuickLogInput = forwardRef<
                 disabled={!canSubmit}
                 aria-label={isPlanning ? 'Add planned food' : 'Log food'}
                 sx={{
+                  position: 'relative',
                   bgcolor: 'primary.main',
                   color: 'primary.contrastText',
+                  transition: `background-color ${SUBMIT_TRANSITION}, color ${SUBMIT_TRANSITION}`,
                   '&:hover': {
                     bgcolor: 'primary.dark',
                     color: 'primary.contrastText',
@@ -444,6 +449,28 @@ export const QuickLogInput = forwardRef<
                 }}
               >
                 <SendIcon fontSize="medium" />
+                <Box
+                  aria-hidden={!willUseAi}
+                  sx={{
+                    position: 'absolute',
+                    top: -6,
+                    right: -6,
+                    width: 16,
+                    height: 16,
+                    borderRadius: '50%',
+                    display: 'grid',
+                    placeItems: 'center',
+                    bgcolor: 'primary.main',
+                    color: 'background.paper',
+                    boxShadow: 1,
+                    pointerEvents: 'none',
+                    opacity: willUseAi ? 1 : 0,
+                    transform: willUseAi ? 'scale(1)' : 'scale(0.6)',
+                    transition: `opacity ${SUBMIT_TRANSITION}, transform ${SUBMIT_TRANSITION}`,
+                  }}
+                >
+                  <AiIcon sx={{ fontSize: 11 }} />
+                </Box>
               </IconButton>
             )}
           </Stack>
