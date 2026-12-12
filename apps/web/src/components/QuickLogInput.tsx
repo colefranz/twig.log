@@ -16,11 +16,11 @@ import {
   MenuItem,
   Stack,
   Switch,
+  TextField,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
   forwardRef,
-  useCallback,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -31,34 +31,12 @@ import {
   type MouseEvent,
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
-import { createEditor, type Descendant } from 'slate';
-import { withHistory } from 'slate-history';
-import {
-  DefaultPlaceholder,
-  Editable,
-  ReactEditor,
-  Slate,
-  withReact,
-  type RenderElementProps,
-  type RenderPlaceholderProps,
-} from 'slate-react';
-import { AiIcon } from '@/components/AiIcon';
-import { CatalogItemToken } from '@/components/CatalogItemToken';
+import { AttachedFoodChip } from '@/components/AttachedFoodChip';
 import { CatalogSearchList } from '@/components/CatalogSearchList';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { usePlatform } from '@/hooks/usePlatform';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 import { sortCatalogItems } from '@/lib/catalog-sort';
-import type { CustomElement } from '@/lib/slate-types';
-import {
-  appendCatalogItem,
-  hasContent,
-  hasFreeText,
-  INITIAL_VALUE,
-  listInlineItems,
-  resetEditor,
-  serializeInput,
-} from '@/lib/inline-editor';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
@@ -67,6 +45,11 @@ const MAX_IMAGES = 5;
 interface ImageAttachmentDraft {
   attachment: ImageAttachment;
   preview: string; // object URL for thumbnail
+}
+
+interface AttachedFoodDraft {
+  key: number;
+  item: CatalogItem;
 }
 
 async function compressImage(file: File): Promise<ImageAttachment> {
@@ -117,21 +100,6 @@ interface QuickLogInputProps {
   onSubmit: (submission: QuickLogSubmission) => Promise<unknown>;
 }
 
-function renderElement({ attributes, children, element }: RenderElementProps) {
-  if (element.type === 'catalog-item') {
-    return (
-      <CatalogItemToken attributes={attributes} element={element}>
-        {children}
-      </CatalogItemToken>
-    );
-  }
-  return (
-    <p {...attributes} style={{ margin: 0 }}>
-      {children}
-    </p>
-  );
-}
-
 export const QuickLogInput = forwardRef<
   QuickLogInputHandle,
   QuickLogInputProps
@@ -149,35 +117,8 @@ export const QuickLogInput = forwardRef<
 ) {
   const platform = usePlatform();
   const aiEnabled = aiDisabledReason === null;
-  const renderPlaceholder = useCallback(
-    ({ attributes, children }: RenderPlaceholderProps) => (
-      <DefaultPlaceholder attributes={attributes}>
-        {aiEnabled && (
-          <>
-            <AiIcon fontSize="inherit" titleAccess="" />
-            &nbsp;
-          </>
-        )}
-        {children}
-      </DefaultPlaceholder>
-    ),
-    [aiEnabled],
-  );
-  const editor = useMemo(() => {
-    const next = withHistory(withReact(createEditor()));
-    const { isInline, isVoid } = next;
-    next.isInline = (element: CustomElement) =>
-      element.type === 'catalog-item' || isInline(element);
-    next.isVoid = (element: CustomElement) =>
-      element.type === 'catalog-item' || isVoid(element);
-    return next;
-  }, []);
-
-  const [value, setValue] = useState<Descendant[]>(INITIAL_VALUE);
-  const activeItemIds = useMemo(
-    () => listInlineItems(value).map((item) => item.id),
-    [value],
-  );
+  const [text, setText] = useState('');
+  const [attachedFoods, setAttachedFoods] = useState<AttachedFoodDraft[]>([]);
   const favoriteItems = useMemo(
     () =>
       sortCatalogItems(
@@ -187,14 +128,16 @@ export const QuickLogInput = forwardRef<
     [catalogItems],
   );
   const [inputBox, setInputBox] = useState<HTMLElement | null>(null);
+  const textInputRef = useRef<HTMLTextAreaElement>(null);
+  const draftCounter = useRef(0);
   useImperativeHandle(
     ref,
     () => ({
-      focus: () => ReactEditor.focus(editor),
+      focus: () => textInputRef.current?.focus(),
       scrollIntoView: () =>
         inputBox?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     }),
-    [editor, inputBox],
+    [inputBox],
   );
   const [imageAttachments, setImageAttachments] = useState<
     ImageAttachmentDraft[]
@@ -207,10 +150,10 @@ export const QuickLogInput = forwardRef<
 
   const hasAttachments = imageAttachments.length > 0;
   const isCatalogOnly =
-    !hasFreeText(value) && activeItemIds.length > 0 && !hasAttachments;
+    text.trim() === '' && attachedFoods.length > 0 && !hasAttachments;
   const canSubmit =
     !isPending &&
-    (isCatalogOnly || (aiEnabled && (hasContent(value) || hasAttachments)));
+    (isCatalogOnly || (aiEnabled && (text.trim() !== '' || hasAttachments)));
 
   const inputHelp = isPlanning
     ? 'Plan a meal for later or attach a photo.'
@@ -243,32 +186,33 @@ export const QuickLogInput = forwardRef<
     });
   };
 
-  const addQuickItem = (item: CatalogItem) => {
-    appendCatalogItem(editor, item);
-    ReactEditor.focus(editor);
+  const addAttachedFood = (item: CatalogItem) => {
+    draftCounter.current += 1;
+    setAttachedFoods((prev) => [...prev, { key: draftCounter.current, item }]);
+    textInputRef.current?.focus();
+  };
+
+  const removeAttachedFood = (key: number) => {
+    setAttachedFoods((prev) => prev.filter((draft) => draft.key !== key));
   };
 
   const selectSearchItem = (item: CatalogItem) => {
-    appendCatalogItem(editor, item);
+    addAttachedFood(item);
     onCatalogItemUsed(item);
-    ReactEditor.focus(editor);
   };
 
   const submit = async () => {
     if (!canSubmit) return;
-    const { text, items } = serializeInput(editor.children);
     try {
       await onSubmit({
-        rawText: text,
+        rawText: text.trim(),
         images: imageAttachments.map((image) => image.attachment),
-        attachedFoods: items,
-        isCatalogOnly:
-          !hasFreeText(editor.children) &&
-          items.length > 0 &&
-          imageAttachments.length === 0,
+        attachedFoods: attachedFoods.map((draft) => draft.item),
+        isCatalogOnly,
         isPlanning,
       });
-      resetEditor(editor);
+      setText('');
+      setAttachedFoods([]);
       imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
       setImageAttachments([]);
     } catch {
@@ -282,7 +226,7 @@ export const QuickLogInput = forwardRef<
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (ReactEditor.isComposing(editor)) {
+    if (event.nativeEvent.isComposing) {
       return;
     }
     if (event.key === 'Enter' && !event.shiftKey) {
@@ -347,31 +291,34 @@ export const QuickLogInput = forwardRef<
             },
           }}
         >
-          <Box sx={{ position: 'relative', px: 2 }}>
-            <Slate
-              editor={editor}
-              value={value}
-              onChange={(nextValue) => setValue(nextValue)}
-            >
-              <Editable
-                readOnly={isPending}
-                role="textbox"
-                aria-multiline
-                aria-label={isPlanning ? 'Plan food' : 'Food log'}
-                placeholder={placeholder}
-                renderElement={renderElement}
-                renderPlaceholder={renderPlaceholder}
-                onKeyDown={handleKeyDown}
-                style={{
-                  minHeight: 48,
-                  maxHeight: 144,
-                  overflowY: 'auto',
-                  outline: 'none',
+          <Box sx={{ px: 2 }}>
+            <TextField
+              fullWidth
+              multiline
+              variant="standard"
+              inputRef={textInputRef}
+              value={text}
+              minRows={2}
+              maxRows={6}
+              disabled={isPending}
+              placeholder={placeholder}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={handleKeyDown}
+              slotProps={{
+                htmlInput: {
+                  'aria-label': isPlanning ? 'Plan food' : 'Food log',
+                  'aria-multiline': true,
+                },
+                input: { disableUnderline: true },
+              }}
+              sx={{
+                '& .MuiInputBase-input': {
                   fontSize: '0.95rem',
                   lineHeight: 1.5,
-                }}
-              />
-            </Slate>
+                  overflowY: 'auto',
+                },
+              }}
+            />
           </Box>
 
           {hasAttachments && (
@@ -404,6 +351,7 @@ export const QuickLogInput = forwardRef<
                   <IconButton
                     size="small"
                     onClick={() => removeImage(i)}
+                    aria-label={`Remove attachment ${i + 1}`}
                     sx={{
                       position: 'absolute',
                       top: -7,
@@ -418,6 +366,22 @@ export const QuickLogInput = forwardRef<
                 </Box>
               ))}
             </Box>
+          )}
+
+          {attachedFoods.length > 0 && (
+            <Stack
+              direction="row"
+              sx={{ flexWrap: 'wrap', gap: 1, px: 2, pt: 1 }}
+            >
+              {attachedFoods.map((draft) => (
+                <AttachedFoodChip
+                  key={draft.key}
+                  item={draft.item}
+                  disabled={isPending}
+                  onDelete={() => removeAttachedFood(draft.key)}
+                />
+              ))}
+            </Stack>
           )}
 
           <Stack
@@ -527,7 +491,7 @@ export const QuickLogInput = forwardRef<
       <QuickAddChips
         items={favoriteItems}
         disabled={isPending}
-        onSelect={addQuickItem}
+        onSelect={addAttachedFood}
       />
     </>
   );

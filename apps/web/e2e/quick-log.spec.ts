@@ -59,12 +59,22 @@ test('adds a catalog item from search', async ({ page }) => {
     ],
   });
 
-  await page.getByRole('textbox', { name: 'Search catalog' }).fill('ban');
-  await page.getByRole('button', { name: /Banana/ }).click();
+  const search = page.getByRole('textbox', { name: 'Search catalog' });
+  const results = page.getByRole('list', { name: 'Catalog search results' });
 
-  await expect(page.getByText('Banana · 105')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Banana/ })).toHaveCount(0);
+  await search.fill('ban');
+  await results.getByRole('button', { name: /Banana/ }).click();
+
   await expect(
-    page.getByRole('textbox', { name: 'Search catalog' }),
-  ).toHaveValue('');
+    page.getByRole('button', { name: /Banana · 105/ }),
+  ).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await expect(search).toHaveValue('');
+
+  await search.fill('ban');
+  await results.getByRole('button', { name: /Banana/ }).click();
+
+  await expect(page.getByRole('button', { name: /Banana · 105/ })).toHaveCount(
+    2,
+  );
 });

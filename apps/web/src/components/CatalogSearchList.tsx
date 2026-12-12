@@ -76,6 +76,7 @@ export function CatalogSearchList({ items, onSelect }: CatalogSearchListProps) {
             <List
               dense
               disablePadding
+              aria-label="Catalog search results"
               sx={{ maxHeight: 260, overflowY: 'auto' }}
             >
               {visibleItems.map((item) => (

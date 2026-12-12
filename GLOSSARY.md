@@ -72,11 +72,11 @@ A favorite catalog item offered beneath the input, ordered by recency.
 
 ### Catalog search
 
-A filterable list of non-favorite catalog items that expands from the full-width search field under the input. Picking one appends it as an inline chip and makes it the newest catalog item.
+A filterable list of non-favorite catalog items that expands from the full-width search field under the input. Picking one attaches it as a chip and makes it the newest catalog item.
 
-### Inline chip
+### Attached food chip
 
-A catalog item embedded in the input through quick add or catalog search. The chip name joins the AI prompt while its nutrient values are attached exactly; an input containing only chips is logged without AI.
+A catalog item attached through quick add or catalog search, shown in its own chip row beneath the input. Repeated picks add identical chips. The chip's nutrient values are attached exactly; an input containing only chips is logged without AI.
 
 ## AI
 
