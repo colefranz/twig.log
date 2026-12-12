@@ -31,13 +31,38 @@ test('recreating a deleted profile name starts clean', async ({ page }) => {
   await expect(page.getByText('Oats')).toHaveCount(0);
 });
 
+test('opens one backup accordion at a time', async ({ page }) => {
+  await seed(page);
+
+  await page.goto('/account');
+
+  const automatic = page.getByRole('button', { name: /Automatic backup/ });
+  const portable = page.getByRole('button', { name: /Portable file/ });
+
+  await expect(automatic).toHaveAttribute('aria-expanded', 'false');
+  await expect(portable).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('img', { name: 'Not set up' })).toBeVisible();
+
+  await portable.click();
+  await expect(portable).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Import Data' })).toBeVisible();
+
+  await automatic.click();
+  await expect(automatic).toHaveAttribute('aria-expanded', 'true');
+  await expect(portable).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Import Data' })).toBeHidden();
+  await expect(page.getByLabel('Personal access token')).toBeVisible();
+});
+
 test('copies a transfer code on the account page', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await seed(page);
 
   await page.goto('/account');
   await expect(
-    page.getByRole('heading', { name: 'Transfer to another device' }),
+    page.getByRole('heading', {
+      name: 'Bring your data into the installed app',
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Restore transfer' }),

@@ -26,11 +26,13 @@ import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
 interface DataBackupSectionProps {
   readonly onRestored?: () => void;
   readonly showExport?: boolean;
+  readonly showHeader?: boolean;
 }
 
 export function DataBackupSection({
   onRestored,
   showExport = true,
+  showHeader = true,
 }: DataBackupSectionProps) {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
@@ -112,15 +114,16 @@ export function DataBackupSection({
   return (
     <>
       <Stack spacing={2}>
-        <div>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            Portable file
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            A copy you own. Works without Google and survives losing access to
-            your account.
-          </Typography>
-        </div>
+        {showHeader && (
+          <div>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              Portable file
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              A JSON file you own, independent of any account or service.
+            </Typography>
+          </div>
+        )}
 
         {error && <Alert severity="error">{error}</Alert>}
         {notice && <Alert severity="success">{notice}</Alert>}

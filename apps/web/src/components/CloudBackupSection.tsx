@@ -1,10 +1,7 @@
 'use client';
 
 import {
-  CloudDone as CloudDoneIcon,
-  CloudOff as CloudOffIcon,
   CloudQueue as CloudQueueIcon,
-  CloudSync as CloudSyncIcon,
   Sync as SyncIcon,
 } from '@mui/icons-material';
 import {
@@ -22,60 +19,21 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import {
+  CloudBackupStatusIcon,
+  cloudStatusLabel,
+} from '@/components/CloudBackupStatusIcon';
 import { useCloudBackup } from '@/lib/sync/sync-context';
-import type { SyncStatus } from '@/lib/sync/sync-engine';
-
-const STATUS_LABELS: Record<SyncStatus, string> = {
-  disconnected: 'Not set up',
-  idle: 'Synced',
-  syncing: 'Syncing…',
-  offline: 'Offline — changes queued',
-  error: 'Sync failed',
-};
-
-type StatusTone = 'success' | 'info' | 'warning' | 'error';
-
-function statusTone(status: SyncStatus, hasLocalChanges: boolean): StatusTone {
-  if (status === 'idle') {
-    return hasLocalChanges ? 'warning' : 'success';
-  }
-  switch (status) {
-    case 'syncing':
-      return 'info';
-    case 'error':
-      return 'error';
-    default:
-      return 'warning';
-  }
-}
-
-function StatusIcon({
-  status,
-  hasLocalChanges,
-}: {
-  status: SyncStatus;
-  hasLocalChanges: boolean;
-}) {
-  if (status === 'idle' && hasLocalChanges) {
-    return <CloudQueueIcon fontSize="small" />;
-  }
-  switch (status) {
-    case 'idle':
-      return <CloudDoneIcon fontSize="small" />;
-    case 'syncing':
-      return <CloudSyncIcon fontSize="small" />;
-    case 'offline':
-      return <CloudQueueIcon fontSize="small" />;
-    default:
-      return <CloudOffIcon fontSize="small" />;
-  }
-}
 
 interface CloudBackupSectionProps {
   readonly onRestored?: () => void;
+  readonly showHeader?: boolean;
 }
 
-export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
+export function CloudBackupSection({
+  onRestored,
+  showHeader = true,
+}: CloudBackupSectionProps) {
   const {
     status,
     hasLocalChanges,
@@ -111,26 +69,24 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
 
   const isConnected = status !== 'disconnected';
   const needsCredential = !hasCredential;
-  const label =
-    status === 'idle' && hasLocalChanges
-      ? 'Unsynced changes'
-      : STATUS_LABELS[status];
+  const label = cloudStatusLabel(status, hasLocalChanges);
   const lastSyncedLabel = lastSyncedAt
     ? `Last synced ${new Date(lastSyncedAt).toLocaleString()}`
     : 'No cloud backup yet';
-  const tone = statusTone(status, hasLocalChanges);
 
   return (
     <>
       <Stack spacing={2}>
-        <div>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            {name}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {summary}
-          </Typography>
-        </div>
+        {showHeader && (
+          <div>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              {name}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {summary}
+            </Typography>
+          </div>
+        )}
 
         {error && <Alert severity="error">{error}</Alert>}
 
@@ -148,8 +104,11 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
                 borderColor: 'action.hover',
               }}
             >
-              <Box sx={{ display: 'flex', color: `${tone}.main` }}>
-                <StatusIcon status={status} hasLocalChanges={hasLocalChanges} />
+              <Box sx={{ display: 'flex' }}>
+                <CloudBackupStatusIcon
+                  status={status}
+                  hasLocalChanges={hasLocalChanges}
+                />
               </Box>
               <Stack sx={{ minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>

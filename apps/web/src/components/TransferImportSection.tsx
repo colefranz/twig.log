@@ -111,8 +111,7 @@ export function TransferImportSection({
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Moved to a new device or browser? Copy the code on the other device,
-            then restore it here to bring your profiles, targets, catalog, and
-            meal logs across.
+            then restore it here to bring your data.
           </Typography>
         </div>
 

@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Divider,
   Stack,
   TextField,
   Typography,
@@ -22,16 +23,18 @@ import { useRouter } from 'next/navigation';
 import { useState, type SubmitEventHandler } from 'react';
 import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
+import { CloudBackupStatusIcon } from '@/components/CloudBackupStatusIcon';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
+import { InstallHandoffSection } from '@/components/InstallHandoffSection';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
-import { TransferExportSection } from '@/components/TransferExportSection';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser, setStoredUser } from '@/lib/auth';
 import { forgetOnboardingPerson } from '@/lib/onboarding/progress';
 import { useIsStandalone } from '@/lib/pwa/standalone';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
+import { useCloudBackup } from '@/lib/sync/sync-context';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -39,6 +42,8 @@ export default function AccountPage() {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const isStandalone = useIsStandalone();
+  const { status: backupStatus, hasLocalChanges: backupHasLocalChanges } =
+    useCloudBackup();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
 
@@ -135,19 +140,39 @@ export default function AccountPage() {
 
         <GeminiKeyCard />
 
-        <BackupCard>
-          <CloudBackupSection />
-          <DataBackupSection />
-        </BackupCard>
-
-        <TransferExportSection />
+        <BackupCard
+          sections={[
+            {
+              id: 'automatic',
+              title: 'Automatic backup',
+              summary: 'Updates on its own. Never holds your Gemini key.',
+              icon: (
+                <CloudBackupStatusIcon
+                  status={backupStatus}
+                  hasLocalChanges={backupHasLocalChanges}
+                />
+              ),
+              content: <CloudBackupSection showHeader={false} />,
+            },
+            {
+              id: 'portable',
+              title: 'Portable file',
+              summary:
+                'Export or import a JSON copy you own. Useful for manually backing up or restoring your data safely.',
+              content: <DataBackupSection showHeader={false} />,
+            },
+          ]}
+        />
 
         {!isStandalone && (
           <Card variant="outlined">
             <CardContent>
-              <Stack spacing={1.5}>
-                <Typography variant="subtitle1">Install app</Typography>
-                <InstallGuidance />
+              <Stack spacing={2} divider={<Divider />}>
+                <Stack spacing={1.5}>
+                  <Typography variant="subtitle1">Install app</Typography>
+                  <InstallGuidance />
+                </Stack>
+                <InstallHandoffSection />
               </Stack>
             </CardContent>
           </Card>
