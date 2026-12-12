@@ -27,11 +27,6 @@ const SLIDES: readonly DemoSlide[] = [
     alt: 'A day of logged meals grouped by hour',
     caption: 'Review and edit what was logged',
   },
-  {
-    src: '/screenshots/ai-targets.webp',
-    alt: 'AI suggesting daily nutrient targets',
-    caption: 'Let AI suggest targets, then fine-tune them',
-  },
 ];
 
 export function DemoCarousel() {

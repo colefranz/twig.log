@@ -1,8 +1,6 @@
 import {
-  NUTRIENT_DEFINITIONS,
   NUTRIENT_KEYS,
   type NutrientKey,
-  type NutrientTargets,
   type NutrientValues,
 } from '@branz/contracts';
 import { Type } from '@google/genai';
@@ -78,24 +76,4 @@ const ENTRY_PAYLOAD = createEntryPayload();
 
 export function nutrientPayload(): NutrientPayload<NutrientValues> {
   return ENTRY_PAYLOAD;
-}
-
-export function nutrientTargetPayload(
-  keys: readonly NutrientKey[],
-): NutrientPayload<Partial<NutrientTargets>> {
-  return createPayload(
-    keys.map((key) => {
-      const { label, unit } = nutrientPresentation(key);
-      const { targetKey, target } = NUTRIENT_DEFINITIONS[key];
-
-      return {
-        jsonKey: targetKey,
-        resultKey: key,
-        promptLabel: `${label.toLowerCase()} (${unit})`,
-        boundsLabel: `${targetKey} ${target.min}-${target.max}`,
-        min: target.min,
-        max: target.max,
-      };
-    }),
-  );
 }

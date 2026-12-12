@@ -24,7 +24,14 @@ describe('createIndexedDbStorageAdapter', () => {
       ...toTargetFields(
         nutrients({ calories: 2400, protein: 180, carbs: 250 }),
       ),
-      nutritionProfile: 'cut',
+      tdeeProfile: {
+        ageYears: 34,
+        sex: 'male',
+        heightCm: 180,
+        weightKg: 90,
+        activityLevel: 'active',
+        unitSystem: 'metric',
+      },
     });
     const item = await first.createCatalogItem(person.id, {
       name: 'Greek Yogurt',
@@ -52,6 +59,34 @@ describe('createIndexedDbStorageAdapter', () => {
       calories: 150,
     });
     expect(catalog[0]).toMatchObject({ name: 'Greek Yogurt', logCount: 1 });
+  });
+
+  it('derives starting targets when a person is created with a TDEE profile', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({
+      name: 'Cole',
+      tdeeProfile: {
+        ageYears: 22,
+        sex: 'female',
+        heightCm: 165,
+        weightKg: 63,
+        activityLevel: 'low-active',
+        unitSystem: 'metric',
+      },
+    });
+
+    const meals = await adapter.getDailyMeals(person.id, '2026-11-29');
+
+    expect(meals.targets).toMatchObject({
+      calories: 2275,
+      protein: 114,
+      carbs: 284,
+      fat: 76,
+      fibre: 32,
+    });
+    expect(person.tdeeProfile?.activityLevel).toBe('low-active');
   });
 
   it('renames a person', async () => {

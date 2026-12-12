@@ -7,21 +7,17 @@ import {
 import {
   NUTRIENT_KEYS,
   recalculatedNutrientsResponseSchema,
-  recommendedTargetsResponseSchema,
   type NutrientEntryInput,
   type NutrientKey,
-  type NutrientTargetKey,
   type NutrientValues,
   type MealParseRequest,
   type RecalculatedNutrientsResponse,
   type RecalculateNutrientsInput,
-  type RecommendedTargetsResponse,
-  type RecommendTargetsInput,
 } from '@branz/contracts';
 import { z } from 'zod';
 import { nutrientPresentation } from '../nutrient-presentation';
 import { awaitGeminiApiKey } from './api-key';
-import { nutrientPayload, nutrientTargetPayload } from './nutrient-payload';
+import { nutrientPayload } from './nutrient-payload';
 
 const DEFAULT_MODELS = [
   'gemini-3.5-flash-lite',
@@ -244,40 +240,6 @@ Naming:
   });
 }
 
-async function recommendTargets(
-  input: RecommendTargetsInput,
-): Promise<RecommendedTargetsResponse> {
-  const payload = nutrientTargetPayload(input.nutrients);
-
-  return generate({
-    contents: input.profileText,
-    systemInstruction: [
-      'You are a nutrition and fitness coach.',
-      'Based on the user demographics and goals (such as age, weight, height, sex, activity level, and target outcome), calculate practical daily nutrition targets: ' +
-        `${payload.nutrients}.`,
-      `Return integer targets within realistic ranges: ${payload.bounds}.`,
-      'Include a concise 1-2 sentence rationale explaining the numbers.',
-    ].join('\n\n'),
-    config: jsonObjectSchema({
-      type: Type.OBJECT,
-      properties: {
-        ...payload.properties,
-        rationale: { type: Type.STRING },
-      },
-      required: [...payload.required, 'rationale'],
-    }),
-    parse: (raw) => {
-      const data = raw as Partial<Record<NutrientTargetKey, number>> & {
-        rationale: string;
-      };
-      return recommendedTargetsResponseSchema.parse({
-        targets: payload.read(data),
-        rationale: data.rationale.trim(),
-      });
-    },
-  });
-}
-
 async function recalculateNutrients(
   input: RecalculateNutrientsInput,
 ): Promise<RecalculatedNutrientsResponse> {
@@ -318,6 +280,5 @@ async function recalculateNutrients(
 
 export const gemini = {
   parseMeals,
-  recommendTargets,
   recalculateNutrients,
 };

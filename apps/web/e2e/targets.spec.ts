@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { mockAi } from './ai';
 import { seed } from './seed';
 import { nutrientProgress } from './support';
 
@@ -140,35 +139,38 @@ test('resets draft changes without leaving edit mode', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('submits suggested targets on the first click', async ({ page }) => {
-  const ai = await mockAi(page, {
-    recommendTargets: {
-      targetCalories: 2600,
-      targetProtein: 170,
-      targetCarbs: 260,
-      targetFat: 80,
-      targetFibre: 32,
-      targetSalt: 6,
-      targetSugar: 40,
-      rationale: 'Steady lean bulk.',
-    },
-  });
-
+test('applies TDEE targets and keeps the profile', async ({ page }) => {
   await seed(page, {
     logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
   });
+
   await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
-  await page
-    .getByPlaceholder(/Describe yourself/)
-    .fill(
-      Array.from(
-        { length: 8 },
-        (_, index) => `Line ${index + 1} of profile`,
-      ).join('\n'),
-    );
+  await page.getByRole('button', { name: 'Metric' }).click();
+  await page.getByLabel('Age', { exact: true }).fill('22');
+  await page.getByRole('combobox', { name: 'Sex' }).click();
+  await page.getByRole('option', { name: 'Female' }).click();
+  await page.getByLabel('Height', { exact: true }).fill('165');
+  await page.getByLabel('Weight', { exact: true }).fill('63');
+  await page.getByRole('combobox', { name: 'Activity level' }).click();
+  await page.getByRole('option', { name: 'Some extra movement' }).click();
 
-  await page.getByRole('button', { name: 'Suggest Targets' }).click();
+  await expect(page.getByText(/Maintenance ≈ 2275 kcal\/day/)).toBeVisible();
+  await page.getByRole('button', { name: 'Apply to targets' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
 
-  await expect(page.getByText('Steady lean bulk.')).toBeVisible();
-  expect(ai.callsFor('recommendTargets')).toHaveLength(1);
+  await expect(
+    page.getByRole('progressbar', {
+      name: nutrientProgress('Calories', 300, 2275, 'kcal'),
+    }),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page.getByRole('progressbar', {
+      name: nutrientProgress('Calories', 300, 2275, 'kcal'),
+    }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit nutrient targets' }).click();
+  await expect(page.getByLabel('Age', { exact: true })).toHaveValue('22');
 });

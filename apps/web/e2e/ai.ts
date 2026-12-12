@@ -5,8 +5,7 @@ export const TEST_GEMINI_KEY = 'test-gemini-key';
 const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/**';
 const GEMINI_KEY_STORAGE = 'branz_gemini_api_key';
 
-export type AiOperation =
-  'parseMeals' | 'recommendTargets' | 'recalculateNutrients';
+export type AiOperation = 'parseMeals' | 'recalculateNutrients';
 
 export interface AiCall {
   readonly operation: AiOperation;
@@ -71,9 +70,7 @@ function operationFor(body: GeminiRequestBody): AiOperation {
 
   if ('items' in properties) return 'parseMeals';
   if ('rationale' in properties) {
-    return 'targetCalories' in properties
-      ? 'recommendTargets'
-      : 'recalculateNutrients';
+    return 'recalculateNutrients';
   }
 
   throw new Error('Unrecognized AI response schema');

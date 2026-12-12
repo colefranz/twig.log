@@ -40,7 +40,7 @@ A person's goal amount for a nutrient. A target of `0` renders no progress bar.
 
 A person's classification of each nutrient, in one of three modes:
 
-- **Targeted** — progress against a target is shown and included in target suggestions.
+- **Targeted** — progress against a target is shown.
 - **Tracked** — the value is shown with no target and no progress bar.
 - **Hidden** — omitted from the UI, but still parsed, stored, and included in AI input.
 
@@ -48,9 +48,9 @@ A person's classification of each nutrient, in one of three modes:
 
 A person's display order for nutrients, grouped Targeted, then Tracked, then Hidden.
 
-### Nutrition profile
+### TDEE profile
 
-Free-text self-description — age, build, activity, goals — used to recommend targets.
+A person's age, sex, height, weight, activity level, and preferred units. Maintenance calories and starting target values derive from it.
 
 ## Catalog and input
 
@@ -76,9 +76,9 @@ A catalog item embedded in the input through a **mention** (`@`). The chip name 
 
 ## AI
 
-### Target suggestion
+### Parsed meal
 
-AI-recommended target values derived from the nutrition profile, returned with a rationale.
+A log entry that AI produced from plain text or a photo, before the person reviews it.
 
 ## Storage and sync
 

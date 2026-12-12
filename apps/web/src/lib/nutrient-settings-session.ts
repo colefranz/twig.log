@@ -5,23 +5,25 @@ import {
   nutrientValuesEqual,
   pickTargets,
   reorderNutrient,
+  tdeeProfileEqual,
+  tdeeTargets,
   type NutrientKey,
   type NutrientStates,
   type NutrientTargets,
   type PersonSummary,
+  type TdeeProfile,
 } from '@branz/contracts';
 
 export interface NutrientSettingsDraft {
   readonly targets: NutrientTargets;
   readonly states: NutrientStates;
   readonly order: readonly NutrientKey[];
-  readonly profileText: string;
+  readonly tdeeProfile: TdeeProfile | null;
 }
 
 export interface NutrientSettingsSessionState {
   readonly baseline: NutrientSettingsDraft;
   readonly draft: NutrientSettingsDraft;
-  readonly rationale: string | null;
   readonly isEditing: boolean;
   readonly error: string | null;
   readonly formVersion: number;
@@ -41,13 +43,7 @@ export type NutrientSettingsEvent =
       readonly key: NutrientKey;
       readonly offset: -1 | 1;
     }
-  | { readonly type: 'setProfileText'; readonly text: string }
-  | {
-      readonly type: 'applySuggestions';
-      readonly targets: Partial<NutrientTargets>;
-      readonly rationale: string;
-      readonly profile: string;
-    }
+  | { readonly type: 'applyTdee'; readonly profile: TdeeProfile }
   | { readonly type: 'saved'; readonly person: PersonSummary }
   | { readonly type: 'failed'; readonly message: string };
 
@@ -56,26 +52,7 @@ function draftFromPerson(person: PersonSummary): NutrientSettingsDraft {
     targets: pickTargets(person),
     states: person.nutrientStates,
     order: groupedNutrientOrder(person.nutrientOrder, person.nutrientStates),
-    profileText: person.nutritionProfile ?? '',
-  };
-}
-
-function applySuggestions(
-  state: NutrientSettingsSessionState,
-  targets: Partial<NutrientTargets>,
-  rationale: string,
-  profile: string,
-): NutrientSettingsSessionState {
-  return {
-    ...state,
-    baseline: { ...state.baseline, profileText: profile },
-    draft: {
-      ...state.draft,
-      targets: { ...state.draft.targets, ...targets },
-      profileText: profile,
-    },
-    rationale,
-    error: null,
+    tdeeProfile: person.tdeeProfile,
   };
 }
 
@@ -87,7 +64,6 @@ export function initialNutrientSettingsState(
   return {
     baseline,
     draft: baseline,
-    rationale: null,
     isEditing: false,
     error: null,
     formVersion: 0,
@@ -103,7 +79,6 @@ export function nutrientSettingsReducer(
       return {
         ...state,
         draft: state.baseline,
-        rationale: null,
         isEditing: true,
         error: null,
       };
@@ -111,7 +86,6 @@ export function nutrientSettingsReducer(
       return {
         ...state,
         draft: state.baseline,
-        rationale: null,
         isEditing: false,
         error: null,
       };
@@ -119,7 +93,6 @@ export function nutrientSettingsReducer(
       return {
         ...state,
         draft: state.baseline,
-        rationale: null,
         error: null,
         formVersion: state.formVersion + 1,
       };
@@ -152,25 +125,22 @@ export function nutrientSettingsReducer(
         },
       };
     }
-    case 'setProfileText':
+    case 'applyTdee':
       return {
         ...state,
-        draft: { ...state.draft, profileText: event.text },
+        draft: {
+          ...state.draft,
+          targets: { ...state.draft.targets, ...tdeeTargets(event.profile) },
+          tdeeProfile: event.profile,
+        },
+        error: null,
       };
-    case 'applySuggestions':
-      return applySuggestions(
-        state,
-        event.targets,
-        event.rationale,
-        event.profile,
-      );
     case 'saved': {
       const baseline = draftFromPerson(event.person);
 
       return {
         baseline,
         draft: baseline,
-        rationale: null,
         isEditing: false,
         error: null,
         formVersion: state.formVersion + 1,
@@ -190,6 +160,6 @@ export function isNutrientSettingsDirty(
     !nutrientValuesEqual(draft.targets, baseline.targets) ||
     !nutrientStatesEqual(draft.states, baseline.states) ||
     !nutrientOrderEqual(draft.order, baseline.order) ||
-    (draft.profileText.trim() || null) !== (baseline.profileText.trim() || null)
+    !tdeeProfileEqual(draft.tdeeProfile, baseline.tdeeProfile)
   );
 }

@@ -99,7 +99,7 @@ function nutrientSettings(overrides: Partial<NutrientValues> = {}) {
     ...toTargetFields({ ...emptyNutrientValues(), ...overrides }),
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
-    nutritionProfile: null,
+    tdeeProfile: null,
   };
 }
 

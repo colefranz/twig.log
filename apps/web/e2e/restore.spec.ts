@@ -42,7 +42,7 @@ function createBackup() {
           'salt',
           'sugar',
         ],
-        nutritionProfile: null,
+        tdeeProfile: null,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,

@@ -8,9 +8,8 @@ import {
 import { Alert, Button, IconButton, Stack, Tooltip } from '@mui/material';
 import { DailyNutrientsEditor } from '@/components/DailyNutrientsEditor';
 import { NutrientDisplay } from '@/components/NutrientDisplay';
-import { NutritionPrompt } from '@/components/NutritionPrompt';
+import { TdeeCalculator } from '@/components/TdeeCalculator';
 import type { NutrientSettingsSession } from '@/hooks/useNutrientSettingsSession';
-import { useAiAvailability } from '@/lib/ai/useAiAvailability';
 
 interface NutrientEditingProps {
   session: NutrientSettingsSession;
@@ -23,8 +22,7 @@ export function NutrientEditing({
   totals,
   plannedTotals,
 }: NutrientEditingProps) {
-  const { reason: aiDisabledReason } = useAiAvailability();
-  const { draft, suggestion, status } = session;
+  const { draft, tdee, status } = session;
 
   return (
     <NutrientDisplay
@@ -57,19 +55,15 @@ export function NutrientEditing({
         </Stack>
       }
     >
-      <NutritionPrompt
-        prompt={suggestion.profileText}
-        placeholder="Describe yourself (age, weight, gender, goals)... e.g., 37 year old, 170 pound male, moderately active, want to lose/gain weight..."
-        submitLabel="Suggest Targets"
-        isSubmitting={suggestion.isPending}
-        aiDisabledReason={aiDisabledReason}
-        rationale={suggestion.rationale}
-        onChange={suggestion.setProfileText}
-        onSubmit={suggestion.submit}
+      <TdeeCalculator
+        key={`${draft.formVersion}-tdee`}
+        profile={tdee.profile}
+        disabled={status.isSaving}
+        onApply={tdee.apply}
       />
 
       <DailyNutrientsEditor
-        key={draft.formVersion}
+        key={`${draft.formVersion}-editor`}
         targets={draft.targets}
         states={draft.states}
         order={draft.order}

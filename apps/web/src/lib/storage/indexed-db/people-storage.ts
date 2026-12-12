@@ -2,6 +2,7 @@ import {
   defaultNutrientOrder,
   defaultNutrientStates,
   defaultNutrientTargets,
+  nutrientTargetsFromTdee,
   pickTargetFields,
   storedPersonSchema,
   toTargetFields,
@@ -62,6 +63,10 @@ export function createPeopleStorage(
     createPerson(input) {
       const name = input.name.trim();
       const nameKey = normalizeName(name);
+      const tdeeProfile = input.tdeeProfile ?? null;
+      const targets = tdeeProfile
+        ? nutrientTargetsFromTdee(tdeeProfile)
+        : defaultNutrientTargets();
 
       return database.write([PEOPLE_STORE], async (transaction) => {
         const store = transaction.objectStore(PEOPLE_STORE);
@@ -80,10 +85,10 @@ export function createPeopleStorage(
             ...existing,
             name,
             nameKey,
-            ...toTargetFields(defaultNutrientTargets()),
+            ...toTargetFields(targets),
             nutrientStates: defaultNutrientStates(),
             nutrientOrder: defaultNutrientOrder(),
-            nutritionProfile: null,
+            tdeeProfile,
             createdAt: timestamp,
             updatedAt: timestamp,
             deletedAt: null,
@@ -96,10 +101,10 @@ export function createPeopleStorage(
           id: database.createId(),
           name,
           nameKey,
-          ...toTargetFields(defaultNutrientTargets()),
+          ...toTargetFields(targets),
           nutrientStates: defaultNutrientStates(),
           nutrientOrder: defaultNutrientOrder(),
-          nutritionProfile: null,
+          tdeeProfile,
           createdAt: timestamp,
           updatedAt: timestamp,
           deletedAt: null,
@@ -152,26 +157,10 @@ export function createPeopleStorage(
             ? { ...person.nutrientStates, ...input.nutrientStates }
             : person.nutrientStates,
           nutrientOrder: input.nutrientOrder ?? person.nutrientOrder,
-          nutritionProfile:
-            input.nutritionProfile === undefined
-              ? person.nutritionProfile
-              : input.nutritionProfile || null,
-          updatedAt: database.nextTimestamp(),
-        };
-
-        await requestToPromise(store.put(updated));
-        return toPersonSummary(updated);
-      });
-    },
-
-    updateNutritionProfile(personId, profileText) {
-      return database.write([PEOPLE_STORE], async (transaction) => {
-        const store = transaction.objectStore(PEOPLE_STORE);
-        const person = await requireActivePerson(store, personId);
-
-        const updated: StoredPerson = {
-          ...person,
-          nutritionProfile: profileText.trim() || null,
+          tdeeProfile:
+            input.tdeeProfile === undefined
+              ? person.tdeeProfile
+              : input.tdeeProfile,
           updatedAt: database.nextTimestamp(),
         };
 

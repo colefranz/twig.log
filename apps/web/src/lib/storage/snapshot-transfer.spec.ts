@@ -24,7 +24,7 @@ function snapshot(): StorageSnapshot {
         ...toTargetFields({ ...emptyNutrientValues(), calories: 2200 }),
         nutrientStates: defaultNutrientStates(),
         nutrientOrder: defaultNutrientOrder(),
-        nutritionProfile: null,
+        tdeeProfile: null,
         createdAt: '2026-11-29T11:00:00.000Z',
         updatedAt: '2026-11-29T11:00:00.000Z',
         deletedAt: null,

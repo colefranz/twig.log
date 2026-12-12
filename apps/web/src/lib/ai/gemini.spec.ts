@@ -139,32 +139,6 @@ describe('gemini', () => {
     ]);
   });
 
-  it('clamps recommended targets', async () => {
-    generateContentMock.mockResolvedValueOnce(
-      reply({
-        targetCalories: 100,
-        targetProtein: 900,
-        targetCarbs: -10,
-        rationale: ' because ',
-      }),
-    );
-
-    const { gemini } = await import('./gemini');
-    const result = await gemini.recommendTargets({
-      profileText: 'cut',
-      nutrients: ['calories', 'protein', 'carbs'],
-    });
-
-    expect(result).toEqual({
-      targets: {
-        calories: 800,
-        protein: 500,
-        carbs: 0,
-      },
-      rationale: 'because',
-    });
-  });
-
   it('clamps recalculated nutrients', async () => {
     generateContentMock.mockResolvedValueOnce(
       reply({

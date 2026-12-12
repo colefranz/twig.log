@@ -5,6 +5,7 @@ import {
   defaultNutrientOrder,
   defaultNutrientStates,
   emptyNutrientValues,
+  estimateMaintenanceCalories,
   logEntrySchema,
   groupedNutrientOrder,
   nutrientEntrySchema,
@@ -14,6 +15,7 @@ import {
   nutrientStatesSchema,
   nutrientMode,
   nutrientStateForMode,
+  nutrientTargetsFromTdee,
   nutrientTargetsSchema,
   nutrientValuesEqual,
   nutrientValuesSchema,
@@ -26,9 +28,12 @@ import {
   storageSnapshotSchema,
   storedPersonSchema,
   targetedNutrientKeys,
+  tdeeProfileSchema,
+  tdeeTargets,
   toTargetFields,
   visibleNutrientKeys,
   type NutrientStates,
+  type TdeeProfile,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -53,7 +58,7 @@ const person = {
   }),
   nutrientStates,
   nutrientOrder: defaultNutrientOrder(),
-  nutritionProfile: null,
+  tdeeProfile: null,
 };
 
 const logEntry = {
@@ -147,17 +152,16 @@ describe('nutrient contracts', () => {
     expect(storageSnapshotSchema.parse(snapshot)).toEqual(snapshot);
   });
 
-  it('defaults states and migrates the profile on a legacy person', () => {
+  it('defaults states and the TDEE profile on a legacy person', () => {
     const legacy: Record<string, unknown> = { ...storedPerson };
     delete legacy.nutrientStates;
-    delete legacy.nutritionProfile;
-    legacy.macroProfile = 'cut';
+    delete legacy.tdeeProfile;
 
     const parsed = storedPersonSchema.parse(legacy);
 
     expect(parsed.nutrientStates).toEqual(defaultNutrientStates());
     expect(parsed.nutrientOrder).toEqual(defaultNutrientOrder());
-    expect(parsed.nutritionProfile).toBe('cut');
+    expect(parsed.tdeeProfile).toBeNull();
   });
 
   it('migrates legacy string states', () => {
@@ -364,7 +368,6 @@ describe('nutrient registry', () => {
       targetCalories: 2200,
       targetProtein: 160,
       targetCarbs: 220,
-      nutritionProfile: null,
     };
 
     expect(pickTargetFields(targetFields)).toEqual({
@@ -373,5 +376,61 @@ describe('nutrient registry', () => {
       targetProtein: 160,
       targetCarbs: 220,
     });
+  });
+});
+
+describe('tdee contracts', () => {
+  const lowActiveWoman: TdeeProfile = {
+    ageYears: 22,
+    sex: 'female',
+    heightCm: 165,
+    weightKg: 63,
+    activityLevel: 'low-active',
+    unitSystem: 'metric',
+  };
+
+  it('matches the published adult energy equation example', () => {
+    expect(estimateMaintenanceCalories(lowActiveWoman)).toBe(2275);
+  });
+
+  it('splits maintenance calories into macros and fibre', () => {
+    expect(tdeeTargets(lowActiveWoman)).toEqual({
+      calories: 2275,
+      protein: 114,
+      carbs: 284,
+      fat: 76,
+      fibre: 32,
+    });
+  });
+
+  it('keeps untargeted nutrients at their registry defaults', () => {
+    const targets = nutrientTargetsFromTdee(lowActiveWoman);
+
+    expect(targets.salt).toBe(0);
+    expect(targets.sugar).toBe(0);
+  });
+
+  it('clamps targets to their registry bounds', () => {
+    const targets = tdeeTargets({
+      ...lowActiveWoman,
+      ageYears: 19,
+      heightCm: 250,
+      weightKg: 300,
+      activityLevel: 'very-active',
+    });
+
+    expect(targets.calories).toBe(NUTRIENT_DEFINITIONS.calories.target.max);
+    expect(targets.protein).toBeLessThanOrEqual(
+      NUTRIENT_DEFINITIONS.protein.target.max,
+    );
+  });
+
+  it('rejects profiles outside the adult range', () => {
+    expect(
+      tdeeProfileSchema.safeParse({ ...lowActiveWoman, ageYears: 18 }).success,
+    ).toBe(false);
+    expect(
+      tdeeProfileSchema.safeParse({ ...lowActiveWoman, weightKg: 20 }).success,
+    ).toBe(false);
   });
 });

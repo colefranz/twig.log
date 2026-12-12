@@ -34,9 +34,9 @@ export function PublicLanding() {
           >
             <Typography variant="body2" color="text.secondary">
               Whenever you see this sparkle, AI is reading your input and
-              proposing nutrition estimates or targets. You always see and edit
-              the result before anything is saved. It runs on a free Gemini key
-              that you add during setup.
+              proposing nutrition estimates. You always see and edit the result
+              before anything is saved. It runs on a free Gemini key that you
+              add during setup.
             </Typography>
           </InfoCard>
 

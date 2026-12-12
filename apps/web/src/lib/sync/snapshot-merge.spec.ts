@@ -24,7 +24,7 @@ function person(id: string, name: string, updatedAt: string): StoredPerson {
     }),
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
-    nutritionProfile: null,
+    tdeeProfile: null,
     createdAt: '2026-11-01T08:00:00.000Z',
     updatedAt,
     deletedAt: null,

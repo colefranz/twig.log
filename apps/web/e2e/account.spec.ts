@@ -16,14 +16,13 @@ test('recreating a deleted profile name starts clean', async ({ page }) => {
 
   await page.getByLabel('Create a new profile').click();
   await page.getByLabel('Name').fill(TEST_USER);
-  await page.getByRole('button', { name: 'Create profile' }).click();
+  await page.getByRole('button', { name: 'Skip the estimate' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Add your free AI key', level: 1 }),
   ).toBeVisible();
   await page.getByRole('textbox', { name: 'API key' }).fill('test-gemini-key');
   await page.getByRole('button', { name: 'Save and continue' }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Start logging' }).click();
 
   await expect(

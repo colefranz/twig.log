@@ -1,17 +1,16 @@
 'use client';
 
 import {
-  NUTRIENT_KEYS,
   toTargetFields,
   type NutrientKey,
   type NutrientStates,
   type NutrientTargets,
   type PersonSummary,
+  type TdeeProfile,
   type UpdateNutrientSettingsInput,
 } from '@branz/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useReducer } from 'react';
-import { gemini } from '@/lib/ai/gemini';
 import {
   initialNutrientSettingsState,
   isNutrientSettingsDirty,
@@ -29,12 +28,9 @@ export interface NutrientSettingsSession {
     setTarget(key: NutrientKey, value: number): void;
     moveNutrient(key: NutrientKey, offset: -1 | 1): void;
   };
-  readonly suggestion: {
-    readonly profileText: string;
-    readonly rationale: string | null;
-    readonly isPending: boolean;
-    setProfileText(text: string): void;
-    submit(): void;
+  readonly tdee: {
+    readonly profile: TdeeProfile | null;
+    apply(profile: TdeeProfile): void;
   };
   readonly status: {
     readonly isEditing: boolean;
@@ -74,37 +70,11 @@ export function useNutrientSettingsSession(
     onError: (error) => dispatch({ type: 'failed', message: error.message }),
   });
 
-  const suggestMutation = useMutation({
-    mutationFn: async (profileText: string) => {
-      const response = await gemini.recommendTargets({
-        profileText,
-        nutrients: [...NUTRIENT_KEYS],
-      });
-      const updated = await storage.updateNutritionProfile(
-        person.id,
-        profileText,
-      );
-      queryClient.setQueryData(storageKeys.person(person.name), updated);
-      return response;
-    },
-    onSuccess: (response, profile) =>
-      dispatch({
-        type: 'applySuggestions',
-        targets: response.targets,
-        rationale: response.rationale,
-        profile,
-      }),
-    onError: (error) => dispatch({ type: 'failed', message: error.message }),
-  });
-
   const setTarget = (key: NutrientKey, value: number) =>
     dispatch({ type: 'setTarget', key, value });
 
   const moveNutrient = (key: NutrientKey, offset: -1 | 1) =>
     dispatch({ type: 'move', key, offset });
-
-  const setProfileText = (text: string) =>
-    dispatch({ type: 'setProfileText', text });
 
   const save = async (): Promise<boolean> => {
     try {
@@ -112,22 +82,12 @@ export function useNutrientSettingsSession(
         ...toTargetFields(state.draft.targets),
         nutrientStates: state.draft.states,
         nutrientOrder: [...state.draft.order],
-        nutritionProfile: state.draft.profileText.trim() || null,
+        tdeeProfile: state.draft.tdeeProfile,
       });
       return true;
     } catch {
       return false;
     }
-  };
-
-  const submitProfile = () => {
-    const profile = state.draft.profileText.trim();
-
-    if (!profile) {
-      return;
-    }
-
-    suggestMutation.mutate(profile);
   };
 
   const finish = () => {
@@ -148,12 +108,9 @@ export function useNutrientSettingsSession(
       setTarget,
       moveNutrient,
     },
-    suggestion: {
-      profileText: state.draft.profileText,
-      rationale: state.rationale,
-      isPending: suggestMutation.isPending,
-      setProfileText,
-      submit: submitProfile,
+    tdee: {
+      profile: state.draft.tdeeProfile,
+      apply: (profile) => dispatch({ type: 'applyTdee', profile }),
     },
     status: {
       isEditing: state.isEditing,

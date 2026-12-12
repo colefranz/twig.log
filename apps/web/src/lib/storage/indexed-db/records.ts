@@ -20,7 +20,7 @@ export function toPersonSummary(person: StoredPerson): PersonSummary {
     ...pickTargetFields(person),
     nutrientStates: person.nutrientStates,
     nutrientOrder: person.nutrientOrder,
-    nutritionProfile: person.nutritionProfile,
+    tdeeProfile: person.tdeeProfile,
   };
 }
 

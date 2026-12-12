@@ -88,7 +88,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
           salt: { targeted: false, hidden: true },
           sugar: { targeted: false, hidden: true },
         },
-        nutritionProfile: null,
+        tdeeProfile: null,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,

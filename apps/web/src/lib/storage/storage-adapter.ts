@@ -28,10 +28,6 @@ export interface PeopleStorage {
     personId: string,
     input: UpdateNutrientSettingsInput,
   ): Promise<PersonSummary>;
-  updateNutritionProfile(
-    personId: string,
-    profileText: string,
-  ): Promise<PersonSummary>;
   deletePerson(personId: string): Promise<void>;
 }
 

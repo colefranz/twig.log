@@ -6,7 +6,6 @@ import type { Platform } from '@/hooks/usePlatform';
 import { FinishStep } from './FinishStep';
 import { GeminiKeyStep } from './GeminiKeyStep';
 import { InstallStep } from './InstallStep';
-import { NutrientTargetsStep } from './NutrientTargetsStep';
 import { ProfileStep } from './ProfileStep';
 
 export interface OnboardingStepContext {
@@ -49,13 +48,6 @@ export const GEMINI_KEY_STEP: OnboardingStep = {
   Component: GeminiKeyStep,
 };
 
-export const TARGETS_STEP: OnboardingStep = {
-  id: 'targets',
-  title: 'Targets',
-  isApplicable: () => true,
-  Component: NutrientTargetsStep,
-};
-
 export const FINISH_STEP: OnboardingStep = {
   id: 'finish',
   title: 'Ready',
@@ -67,6 +59,5 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   INSTALL_STEP,
   PROFILE_STEP,
   GEMINI_KEY_STEP,
-  TARGETS_STEP,
   FINISH_STEP,
 ];

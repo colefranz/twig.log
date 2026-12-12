@@ -8,8 +8,10 @@ import {
   nutrientStateSchema,
   nutrientTargetShape,
 } from './nutrients.js';
+import { tdeeProfileSchema } from './tdee.js';
 
 export * from './nutrients.js';
+export * from './tdee.js';
 
 export const dateParamSchema = z
   .string()
@@ -95,6 +97,7 @@ export type ParseMealsInput = z.infer<typeof parseMealsSchema>;
 
 export const createPersonSchema = z.object({
   name: z.string().trim().min(1).max(60),
+  tdeeProfile: tdeeProfileSchema.nullable().optional(),
 });
 export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 
@@ -109,7 +112,7 @@ export const personSchema = z.object({
   ...nutrientTargetShape({ defaultZero: true }),
   nutrientStates: nutrientStatesSchema,
   nutrientOrder: nutrientOrderSchema,
-  nutritionProfile: z.string().nullable(),
+  tdeeProfile: tdeeProfileSchema.nullable().default(null),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
 
@@ -119,24 +122,10 @@ export const updateNutrientSettingsSchema = z.object({
     .partialRecord(nutrientKeySchema, nutrientStateSchema)
     .optional(),
   nutrientOrder: nutrientOrderSchema.optional(),
-  nutritionProfile: z.string().trim().max(2000).nullable().optional(),
+  tdeeProfile: tdeeProfileSchema.nullable().optional(),
 });
 export type UpdateNutrientSettingsInput = z.infer<
   typeof updateNutrientSettingsSchema
->;
-
-export const recommendTargetsSchema = z.object({
-  profileText: z.string().trim().min(1).max(2000),
-  nutrients: z.array(nutrientKeySchema).min(1),
-});
-export type RecommendTargetsInput = z.infer<typeof recommendTargetsSchema>;
-
-export const recommendedTargetsResponseSchema = z.object({
-  targets: z.partialRecord(nutrientKeySchema, z.number().int().min(0)),
-  rationale: z.string(),
-});
-export type RecommendedTargetsResponse = z.infer<
-  typeof recommendedTargetsResponseSchema
 >;
 
 export const recalculateNutrientsSchema = z.object({
@@ -215,31 +204,13 @@ export const storedCatalogItemSchema = catalogItemSchema.extend({
 });
 export type StoredCatalogItem = z.infer<typeof storedCatalogItemSchema>;
 
-function normalizeLegacyPerson(value: unknown): unknown {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return value;
-  }
-
-  const record = value as Record<string, unknown>;
-  if ('nutritionProfile' in record || !('macroProfile' in record)) {
-    return record;
-  }
-
-  const { macroProfile, ...rest } = record;
-
-  return { ...rest, nutritionProfile: macroProfile };
-}
-
-export const storedPersonSchema = z.preprocess(
-  normalizeLegacyPerson,
-  z.object({
-    ...personSchema.shape,
-    nameKey: z.string(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-    deletedAt: z.string().nullable().default(null),
-  }),
-);
+export const storedPersonSchema = z.object({
+  ...personSchema.shape,
+  nameKey: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  deletedAt: z.string().nullable().default(null),
+});
 export type StoredPerson = z.infer<typeof storedPersonSchema>;
 
 export const STORAGE_SNAPSHOT_VERSION = 1;

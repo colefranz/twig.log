@@ -4,6 +4,7 @@ import {
   defaultNutrientTargets,
   toTargetFields,
   type PersonSummary,
+  type TdeeProfile,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -12,6 +13,15 @@ import {
   nutrientSettingsReducer,
 } from './nutrient-settings-session';
 
+const TDEE_PROFILE: TdeeProfile = {
+  ageYears: 22,
+  sex: 'female',
+  heightCm: 165,
+  weightKg: 63,
+  activityLevel: 'low-active',
+  unitSystem: 'metric',
+};
+
 function createPerson(overrides: Partial<PersonSummary> = {}): PersonSummary {
   return {
     id: '6f1c7c2e-2b0b-4b0e-9a7c-1c2d3e4f5a6b',
@@ -19,7 +29,7 @@ function createPerson(overrides: Partial<PersonSummary> = {}): PersonSummary {
     ...toTargetFields(defaultNutrientTargets()),
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
-    nutritionProfile: null,
+    tdeeProfile: null,
     ...overrides,
   };
 }
@@ -55,32 +65,34 @@ describe('nutrientSettingsReducer', () => {
     expect(state.formVersion).toBe(1);
   });
 
-  it('applies suggested targets and the persisted profile', () => {
+  it('applies calculated TDEE targets and keeps the profile', () => {
     let state = initialNutrientSettingsState(createPerson());
     state = nutrientSettingsReducer(state, { type: 'begin' });
     state = nutrientSettingsReducer(state, {
-      type: 'applySuggestions',
-      targets: { calories: 3000, protein: 200 },
-      rationale: 'Bulk.',
-      profile: 'bulk',
+      type: 'applyTdee',
+      profile: TDEE_PROFILE,
     });
 
-    expect(state.draft.targets.calories).toBe(3000);
-    expect(state.draft.states.protein.targeted).toBe(true);
-    expect(state.rationale).toBe('Bulk.');
-    expect(state.baseline.profileText).toBe('bulk');
+    expect(state.draft.targets).toMatchObject({
+      calories: 2275,
+      protein: 114,
+      carbs: 284,
+      fat: 76,
+      fibre: 32,
+    });
+    expect(state.draft.tdeeProfile).toEqual(TDEE_PROFILE);
     expect(isNutrientSettingsDirty(state)).toBe(true);
 
     state = nutrientSettingsReducer(state, {
       type: 'saved',
-      person: createPerson({ targetCalories: 3000, nutritionProfile: 'bulk' }),
+      person: createPerson({ tdeeProfile: TDEE_PROFILE }),
     });
 
     expect(state.isEditing).toBe(false);
-    expect(isNutrientSettingsDirty(state)).toBe(false);
+    expect(state.draft.tdeeProfile).toEqual(TDEE_PROFILE);
   });
 
-  it('keeps tracked and hidden nutrients in their state when targets are suggested', () => {
+  it('keeps tracked and hidden nutrients in their state when TDEE targets apply', () => {
     const person = createPerson({
       nutrientStates: {
         ...defaultNutrientStates(),
@@ -91,14 +103,12 @@ describe('nutrientSettingsReducer', () => {
     let state = initialNutrientSettingsState(person);
     state = nutrientSettingsReducer(state, { type: 'begin' });
     state = nutrientSettingsReducer(state, {
-      type: 'applySuggestions',
-      targets: { calories: 3000, protein: 200, fat: 90 },
-      rationale: 'Bulk.',
-      profile: 'bulk',
+      type: 'applyTdee',
+      profile: TDEE_PROFILE,
     });
 
-    expect(state.draft.targets.protein).toBe(200);
-    expect(state.draft.targets.fat).toBe(90);
+    expect(state.draft.targets.protein).toBe(114);
+    expect(state.draft.targets.fat).toBe(76);
     expect(state.draft.states.protein).toEqual({
       targeted: false,
       hidden: false,

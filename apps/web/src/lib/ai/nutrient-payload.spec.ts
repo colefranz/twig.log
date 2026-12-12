@@ -5,7 +5,7 @@ import {
 } from '@branz/contracts';
 import { Type } from '@google/genai';
 import { describe, expect, it } from 'vitest';
-import { nutrientPayload, nutrientTargetPayload } from './nutrient-payload';
+import { nutrientPayload } from './nutrient-payload';
 
 describe('nutrientPayload', () => {
   it('derives schema, required list, prompt line, and bounds from every registry entry', () => {
@@ -38,21 +38,6 @@ describe('nutrientPayload', () => {
       calories: 6000,
       protein: 0,
       carbs: 54,
-    });
-  });
-
-  it('reads targets under their registry target keys', () => {
-    const payload = nutrientTargetPayload(['calories', 'protein']);
-
-    expect(payload.required).toEqual(['targetCalories', 'targetProtein']);
-    expect(payload.nutrients).toBe('calories (kcal), protein (g)');
-    expect(payload.bounds).toBe(
-      `targetCalories ${NUTRIENT_DEFINITIONS.calories.target.min}-${NUTRIENT_DEFINITIONS.calories.target.max}, ` +
-        `targetProtein ${NUTRIENT_DEFINITIONS.protein.target.min}-${NUTRIENT_DEFINITIONS.protein.target.max}`,
-    );
-    expect(payload.read({ targetCalories: 100, targetProtein: 900 })).toEqual({
-      calories: 800,
-      protein: 500,
     });
   });
 });

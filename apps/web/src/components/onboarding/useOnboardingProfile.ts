@@ -1,6 +1,6 @@
 'use client';
 
-import type { PersonSummary } from '@branz/contracts';
+import type { CreatePersonInput, PersonSummary } from '@branz/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { clearStoredUser, setStoredUser } from '@/lib/auth';
 import {
@@ -25,7 +25,7 @@ export function useOnboardingProfile({
   const canDiscard = newProfile !== null;
 
   const create = useMutation({
-    mutationFn: (name: string) => storage.createPerson({ name }),
+    mutationFn: (input: CreatePersonInput) => storage.createPerson(input),
     onSuccess: (created) => {
       setStoredUser(created.name);
       queryClient.setQueryData(storageKeys.person(created.name), created);
