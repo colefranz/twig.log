@@ -13,7 +13,7 @@ test('logs a typed query through AI and updates the summary', async ({
   });
 
   await seed(page);
-  await page.getByRole('combobox', { name: 'Food log' }).click();
+  await page.getByRole('textbox', { name: 'Food log' }).click();
   await page.keyboard.type('bowl of oats');
   await page.getByRole('button', { name: 'Log food' }).click();
 
@@ -36,7 +36,7 @@ test('plans a typed query submitted with Enter', async ({ page }) => {
 
   await seed(page);
   await page.getByLabel('Planning').check();
-  await page.getByRole('combobox', { name: 'Plan food' }).click();
+  await page.getByRole('textbox', { name: 'Plan food' }).click();
   await page.keyboard.type('miso soup');
   await page.keyboard.press('Enter');
 
@@ -49,4 +49,22 @@ test('plans a typed query submitted with Enter', async ({ page }) => {
       name: nutrientProgress('Calories', 0, TEST_TARGETS.calories, 'kcal'),
     }),
   ).toBeVisible();
+});
+
+test('adds a catalog item from search', async ({ page }) => {
+  await seed(page, {
+    catalogItems: [
+      { name: 'Oats', calories: 300, protein: 10, carbs: 54 },
+      { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
+    ],
+  });
+
+  await page.getByRole('textbox', { name: 'Search catalog' }).fill('ban');
+  await page.getByRole('button', { name: /Banana/ }).click();
+
+  await expect(page.getByText('Banana · 105')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Banana/ })).toHaveCount(0);
+  await expect(
+    page.getByRole('textbox', { name: 'Search catalog' }),
+  ).toHaveValue('');
 });

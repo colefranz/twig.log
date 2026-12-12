@@ -8,6 +8,4 @@ export const storageKeys = {
     ['logEntries', personId, from, to] as const,
   catalog: (personId: string | null | undefined) =>
     ['catalog', personId] as const,
-  catalogChips: (personId: string | null | undefined) =>
-    ['catalogChips', personId] as const,
 };

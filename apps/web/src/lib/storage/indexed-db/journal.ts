@@ -29,8 +29,6 @@ import { normalizeName, requireActivePerson, sumTotals } from './records';
 
 export type JournalStorage = LogEntriesStorage & CatalogStorage;
 
-const QUICK_ADD_CATALOG_LIMIT = 6;
-
 export function createJournal(database: IndexedDbDatabase): JournalStorage {
   return {
     getDailyMeals(personId, date) {
@@ -280,22 +278,20 @@ export function createJournal(database: IndexedDbDatabase): JournalStorage {
         .map(toCatalogItem);
     },
 
-    async listQuickAddChips(personId) {
-      const items = await readCatalogItems(database, personId);
-      const sorted = items.sort(
-        (left, right) =>
-          Number(right.isFavorite) - Number(left.isFavorite) ||
-          right.logCount - left.logCount ||
-          right.lastLoggedAt.localeCompare(left.lastLoggedAt),
-      );
-      const favorites = sorted.filter((item) => item.isFavorite);
-      const others = sorted.filter((item) => !item.isFavorite);
-      const otherLimit = Math.max(
-        0,
-        QUICK_ADD_CATALOG_LIMIT - favorites.length,
-      );
+    markCatalogItemRecent(personId, id) {
+      return database.write([CATALOG_ITEMS_STORE], async (transaction) => {
+        const store = transaction.objectStore(CATALOG_ITEMS_STORE);
+        const item = await requireActiveCatalogItem(store, personId, id);
+        const timestamp = database.nextTimestamp();
+        const updated: StoredCatalogItem = {
+          ...item,
+          lastLoggedAt: timestamp,
+          updatedAt: timestamp,
+        };
 
-      return [...favorites, ...others.slice(0, otherLimit)].map(toCatalogItem);
+        await requestToPromise(store.put(updated));
+        return toCatalogItem(updated);
+      });
     },
 
     createCatalogItem(personId, input) {

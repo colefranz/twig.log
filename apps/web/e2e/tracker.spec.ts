@@ -26,7 +26,15 @@ test('deletes a logged entry and clears its totals', async ({ page }) => {
 
 test('keeps a previous day log out of today', async ({ page }) => {
   await seed(page, {
-    catalogItems: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+    catalogItems: [
+      {
+        name: 'Oats',
+        calories: 300,
+        protein: 10,
+        carbs: 54,
+        isFavorite: true,
+      },
+    ],
   });
 
   await openDay(page, -1);

@@ -3,10 +3,7 @@ import { createEditor, Element as SlateElement, type Descendant } from 'slate';
 import { describe, expect, it } from 'vitest';
 import {
   appendCatalogItem,
-  getActiveMention,
   hasFreeText,
-  insertCatalogItem,
-  insertMentionTrigger,
   listInlineItems,
   resetEditor,
   serializeInput,
@@ -26,58 +23,6 @@ const banana: CatalogItem = {
 };
 
 describe('inline editor', () => {
-  it('replaces the active word with a catalog item chip', () => {
-    const editor = createEditor();
-    editor.isInline = (element) => element.type === 'catalog-item';
-    editor.isVoid = (element) => element.type === 'catalog-item';
-    editor.children = [
-      { type: 'paragraph', children: [{ text: 'I have half of banana' }] },
-    ];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 20 },
-      focus: { path: [0, 0], offset: 20 },
-    };
-
-    insertCatalogItem(editor, banana);
-
-    expect(editor.children).toEqual([
-      {
-        type: 'paragraph',
-        children: [
-          { text: 'I have half of ' },
-          { type: 'catalog-item', item: banana, children: [{ text: '' }] },
-          { text: '' },
-        ],
-      },
-    ]);
-  });
-
-  it('replaces an @mention with a catalog item chip', () => {
-    const editor = createEditor();
-    editor.isInline = (element) => element.type === 'catalog-item';
-    editor.isVoid = (element) => element.type === 'catalog-item';
-    editor.children = [
-      { type: 'paragraph', children: [{ text: 'I have half of @ban' }] },
-    ];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 19 },
-      focus: { path: [0, 0], offset: 19 },
-    };
-
-    insertCatalogItem(editor, banana);
-
-    expect(editor.children).toEqual([
-      {
-        type: 'paragraph',
-        children: [
-          { text: 'I have half of ' },
-          { type: 'catalog-item', item: banana, children: [{ text: '' }] },
-          { text: '' },
-        ],
-      },
-    ]);
-  });
-
   it('appends a catalog item at the end of the log', () => {
     const editor = createEditor();
     editor.isInline = (element) => element.type === 'catalog-item';
@@ -185,58 +130,6 @@ describe('inline editor', () => {
         },
       ]),
     ).toBe(false);
-  });
-
-  it('reads the mention query at the caret', () => {
-    const editor = createEditor();
-    editor.children = [
-      { type: 'paragraph', children: [{ text: 'I have half of @ban' }] },
-    ];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 19 },
-      focus: { path: [0, 0], offset: 19 },
-    };
-
-    expect(getActiveMention(editor)).toBe('ban');
-  });
-
-  it('reads an empty mention query right after @', () => {
-    const editor = createEditor();
-    editor.children = [{ type: 'paragraph', children: [{ text: 'Lunch @' }] }];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 7 },
-      focus: { path: [0, 0], offset: 7 },
-    };
-
-    expect(getActiveMention(editor)).toBe('');
-  });
-
-  it('ignores @ inside a word', () => {
-    const editor = createEditor();
-    editor.children = [
-      { type: 'paragraph', children: [{ text: 'email@ban' }] },
-    ];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 9 },
-      focus: { path: [0, 0], offset: 9 },
-    };
-
-    expect(getActiveMention(editor)).toBeNull();
-  });
-
-  it('inserts an @ trigger at the caret', () => {
-    const editor = createEditor();
-    editor.children = [{ type: 'paragraph', children: [{ text: 'Lunch' }] }];
-    editor.selection = {
-      anchor: { path: [0, 0], offset: 5 },
-      focus: { path: [0, 0], offset: 5 },
-    };
-
-    insertMentionTrigger(editor);
-
-    expect(editor.children).toEqual([
-      { type: 'paragraph', children: [{ text: 'Lunch @' }] },
-    ]);
   });
 
   it('clears the editor back to an empty paragraph', () => {

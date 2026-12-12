@@ -60,7 +60,7 @@ A person's reusable food: name, nutrient values, favorite flag, log count, and l
 
 ### Catalog projection
 
-The catalog item a person gets from logging a food: `logCount` and `lastLoggedAt` are derived from journal history, and the newest log for that name supplies the nutrient values. The name stays as first written and remains editable by the person.
+The catalog item a person gets from logging a food: `logCount` and `lastLoggedAt` track journal history and catalog-search picks, and the newest log for that name supplies the nutrient values. The name stays as first written and remains editable by the person.
 
 ### Favorite
 
@@ -68,11 +68,15 @@ A pinned catalog item. Favorites sort ahead of every other catalog item and are 
 
 ### Quick-add chip
 
-A catalog item offered beneath the input: favorites first, then the rest by log count and recency, capped at six.
+A favorite catalog item offered beneath the input, ordered by recency.
+
+### Catalog search
+
+A filterable list of non-favorite catalog items that expands from the full-width search field under the input. Picking one appends it as an inline chip and makes it the newest catalog item.
 
 ### Inline chip
 
-A catalog item embedded in the input through a **mention** (`@`). The chip name joins the AI prompt while its nutrient values are attached exactly; an input containing only chips is logged without AI.
+A catalog item embedded in the input through quick add or catalog search. The chip name joins the AI prompt while its nutrient values are attached exactly; an input containing only chips is logged without AI.
 
 ## AI
 

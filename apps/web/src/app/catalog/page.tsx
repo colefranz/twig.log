@@ -78,9 +78,6 @@ export default function CatalogPage() {
         (prev) =>
           prev?.map((item) => (item.id === updated.id ? updated : item)),
       );
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
     },
   });
 
@@ -96,9 +93,6 @@ export default function CatalogPage() {
         (prev) =>
           prev?.map((item) => (item.id === updated.id ? updated : item)),
       );
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
     },
   });
 
@@ -111,9 +105,6 @@ export default function CatalogPage() {
       setEditingItem(null);
       void queryClient.invalidateQueries({
         queryKey: storageKeys.catalog(personId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
       });
     },
   });
@@ -129,9 +120,6 @@ export default function CatalogPage() {
         storageKeys.catalog(personId),
         (prev) => prev?.filter((item) => item.id !== id),
       );
-      void queryClient.invalidateQueries({
-        queryKey: storageKeys.catalogChips(personId),
-      });
     },
   });
 

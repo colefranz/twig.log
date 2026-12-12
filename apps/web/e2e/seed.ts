@@ -8,6 +8,7 @@ interface CatalogSeed {
   calories: number;
   protein: number;
   carbs: number;
+  isFavorite?: boolean;
 }
 
 interface LogSeed extends CatalogSeed {
@@ -103,7 +104,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
           calories: item.calories,
           protein: item.protein,
           carbs: item.carbs,
-          isFavorite: false,
+          isFavorite: item.isFavorite ?? false,
           logCount: 0,
           lastLoggedAt: now,
           createdAt: now,

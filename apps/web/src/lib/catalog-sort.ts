@@ -7,7 +7,7 @@ export type CatalogSort = (typeof CATALOG_SORTS)[number];
 export const CATALOG_SORT_LABELS: Record<CatalogSort, string> = {
   mostLogged: 'Most logged',
   name: 'Name A–Z',
-  recent: 'Recently logged',
+  recent: 'Recently used',
 };
 
 export const DEFAULT_CATALOG_SORT: CatalogSort = 'mostLogged';

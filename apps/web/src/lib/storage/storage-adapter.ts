@@ -59,7 +59,7 @@ export interface LogEntriesStorage {
 
 export interface CatalogStorage {
   listCatalogItems(personId: string): Promise<CatalogItem[]>;
-  listQuickAddChips(personId: string): Promise<CatalogItem[]>;
+  markCatalogItemRecent(personId: string, id: string): Promise<CatalogItem>;
   createCatalogItem(
     personId: string,
     input: CreateCatalogItemInput,

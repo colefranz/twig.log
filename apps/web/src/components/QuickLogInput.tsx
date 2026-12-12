@@ -4,7 +4,6 @@ import {
   AddAPhoto as AddAPhotoIcon,
   Close as CloseIcon,
   PhotoLibrary as PhotoLibraryIcon,
-  RestaurantMenu,
   Send as SendIcon,
 } from '@mui/icons-material';
 import {
@@ -15,7 +14,6 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Popper,
   Stack,
   Switch,
 } from '@mui/material';
@@ -46,19 +44,17 @@ import {
 } from 'slate-react';
 import { AiIcon } from '@/components/AiIcon';
 import { CatalogItemToken } from '@/components/CatalogItemToken';
-import { CatalogSuggestionList } from '@/components/CatalogSuggestionList';
+import { CatalogSearchList } from '@/components/CatalogSearchList';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { usePlatform } from '@/hooks/usePlatform';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
+import { sortCatalogItems } from '@/lib/catalog-sort';
 import type { CustomElement } from '@/lib/slate-types';
 import {
   appendCatalogItem,
-  getActiveMention,
   hasContent,
   hasFreeText,
   INITIAL_VALUE,
-  insertCatalogItem,
-  insertMentionTrigger,
   listInlineItems,
   resetEditor,
   serializeInput,
@@ -113,11 +109,11 @@ export interface QuickLogInputHandle {
 
 interface QuickLogInputProps {
   catalogItems: CatalogItem[];
-  quickAddItems: CatalogItem[];
   aiDisabledReason: AiDisabledReason;
   isPending: boolean;
   isPlanning: boolean;
   onPlanningChange: (isPlanning: boolean) => void;
+  onCatalogItemUsed: (item: CatalogItem) => void;
   onSubmit: (submission: QuickLogSubmission) => Promise<unknown>;
 }
 
@@ -142,11 +138,11 @@ export const QuickLogInput = forwardRef<
 >(function QuickLogInput(
   {
     catalogItems,
-    quickAddItems,
     aiDisabledReason,
     isPending,
     isPlanning,
     onPlanningChange,
+    onCatalogItemUsed,
     onSubmit,
   },
   ref,
@@ -182,12 +178,15 @@ export const QuickLogInput = forwardRef<
     () => listInlineItems(value).map((item) => item.id),
     [value],
   );
-  const [query, setQuery] = useState<string | null>(null);
-  const [isFocused, setIsFocused] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
+  const favoriteItems = useMemo(
+    () =>
+      sortCatalogItems(
+        catalogItems.filter((item) => item.isFavorite),
+        'recent',
+      ),
+    [catalogItems],
+  );
   const [inputBox, setInputBox] = useState<HTMLElement | null>(null);
-
   useImperativeHandle(
     ref,
     () => ({
@@ -205,27 +204,6 @@ export const QuickLogInput = forwardRef<
   );
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-
-  const matches = useMemo(() => {
-    if (query === null) {
-      return [];
-    }
-    const needle = query.toLowerCase();
-    if (!needle) {
-      return catalogItems;
-    }
-    return catalogItems.filter((item) =>
-      item.name
-        .toLowerCase()
-        .split(/\s+/)
-        .some((word) => word.startsWith(needle)),
-    );
-  }, [catalogItems, query]);
-  const showSuggestions = isFocused && !dismissed && query !== null;
-  const highlightedIndex = Math.min(
-    activeSuggestionIndex,
-    Math.max(0, matches.length - 1),
-  );
 
   const hasAttachments = imageAttachments.length > 0;
   const isCatalogOnly =
@@ -265,22 +243,14 @@ export const QuickLogInput = forwardRef<
     });
   };
 
-  const pickSuggestion = (item: CatalogItem) => {
-    insertCatalogItem(editor, item);
-    setDismissed(true);
-    setQuery(null);
-  };
-
   const addQuickItem = (item: CatalogItem) => {
     appendCatalogItem(editor, item);
-    setDismissed(true);
-    setQuery(null);
     ReactEditor.focus(editor);
   };
 
-  const addMention = () => {
-    insertMentionTrigger(editor);
-    setDismissed(false);
+  const selectSearchItem = (item: CatalogItem) => {
+    appendCatalogItem(editor, item);
+    onCatalogItemUsed(item);
     ReactEditor.focus(editor);
   };
 
@@ -299,8 +269,6 @@ export const QuickLogInput = forwardRef<
         isPlanning,
       });
       resetEditor(editor);
-      setQuery(null);
-      setDismissed(true);
       imageAttachments.forEach((image) => URL.revokeObjectURL(image.preview));
       setImageAttachments([]);
     } catch {
@@ -316,28 +284,6 @@ export const QuickLogInput = forwardRef<
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (ReactEditor.isComposing(editor)) {
       return;
-    }
-    if (showSuggestions) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setDismissed(true);
-        return;
-      }
-      if (matches.length > 0) {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          const offset = event.key === 'ArrowDown' ? 1 : -1;
-          setActiveSuggestionIndex(
-            (highlightedIndex + offset + matches.length) % matches.length,
-          );
-          return;
-        }
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          pickSuggestion(matches[highlightedIndex]);
-          return;
-        }
-      }
     }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -405,40 +351,16 @@ export const QuickLogInput = forwardRef<
             <Slate
               editor={editor}
               value={value}
-              onChange={(nextValue) => {
-                setValue(nextValue);
-                setQuery(getActiveMention(editor));
-                setDismissed(false);
-                setActiveSuggestionIndex(0);
-              }}
-              onSelectionChange={() => {
-                setQuery(getActiveMention(editor));
-              }}
+              onChange={(nextValue) => setValue(nextValue)}
             >
               <Editable
                 readOnly={isPending}
-                role="combobox"
+                role="textbox"
+                aria-multiline
                 aria-label={isPlanning ? 'Plan food' : 'Food log'}
-                aria-autocomplete="list"
-                aria-expanded={showSuggestions}
-                aria-controls={
-                  showSuggestions && matches.length > 0
-                    ? 'catalog-suggestions'
-                    : undefined
-                }
-                aria-activedescendant={
-                  showSuggestions && matches.length > 0
-                    ? `catalog-suggestion-${highlightedIndex}`
-                    : undefined
-                }
                 placeholder={placeholder}
                 renderElement={renderElement}
                 renderPlaceholder={renderPlaceholder}
-                onFocus={() => {
-                  setIsFocused(true);
-                  setDismissed(false);
-                }}
-                onBlur={() => setIsFocused(false)}
                 onKeyDown={handleKeyDown}
                 style={{
                   minHeight: 48,
@@ -505,13 +427,6 @@ export const QuickLogInput = forwardRef<
           >
             <IconButton
               size="small"
-              onClick={addMention}
-              aria-label="Mention catalog item"
-            >
-              <RestaurantMenu fontSize="small" />
-            </IconButton>
-            <IconButton
-              size="small"
               onClick={handleAttachClick}
               disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
               aria-label="Attach photo"
@@ -570,20 +485,6 @@ export const QuickLogInput = forwardRef<
           </Stack>
         </Box>
 
-        <Popper
-          open={showSuggestions && Boolean(inputBox)}
-          anchorEl={inputBox}
-          placement="bottom-start"
-          sx={{ zIndex: 'modal', width: inputBox?.clientWidth }}
-        >
-          <CatalogSuggestionList
-            items={matches}
-            activeIndex={highlightedIndex}
-            onHover={setActiveSuggestionIndex}
-            onSelect={pickSuggestion}
-          />
-        </Popper>
-
         <Menu
           anchorEl={attachMenuAnchor}
           open={Boolean(attachMenuAnchor)}
@@ -621,8 +522,10 @@ export const QuickLogInput = forwardRef<
         />
       </form>
 
+      <CatalogSearchList items={catalogItems} onSelect={selectSearchItem} />
+
       <QuickAddChips
-        items={quickAddItems}
+        items={favoriteItems}
         disabled={isPending}
         onSelect={addQuickItem}
       />

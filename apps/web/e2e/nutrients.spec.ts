@@ -13,7 +13,15 @@ for (const { label, offset } of DAY_SCENARIOS) {
       page,
     }) => {
       await seed(page, {
-        catalogItems: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+        catalogItems: [
+          {
+            name: 'Oats',
+            calories: 300,
+            protein: 10,
+            carbs: 54,
+            isFavorite: true,
+          },
+        ],
       });
       await openDay(page, offset);
 
@@ -79,7 +87,15 @@ for (const { label, offset } of DAY_SCENARIOS) {
 
     test('plans an item and marks it eaten', async ({ page }) => {
       await seed(page, {
-        catalogItems: [{ name: 'Soup', calories: 400, protein: 20, carbs: 40 }],
+        catalogItems: [
+          {
+            name: 'Soup',
+            calories: 400,
+            protein: 20,
+            carbs: 40,
+            isFavorite: true,
+          },
+        ],
       });
       await openDay(page, offset);
 

@@ -340,6 +340,24 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(await adapter.listCatalogItems(person.id)).toEqual([]);
   });
 
+  it('marks a catalog item recent without logging it', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+    const person = await adapter.createPerson({ name: 'Cole' });
+    const item = await adapter.createCatalogItem(person.id, {
+      name: 'Oats',
+      ...nutrients({ calories: 300, protein: 10, carbs: 54 }),
+    });
+
+    const recent = await adapter.markCatalogItemRecent(person.id, item.id);
+
+    expect(recent.lastLoggedAt > item.lastLoggedAt).toBe(true);
+    expect(await adapter.getDailyMeals(person.id, '2026-11-29')).toMatchObject({
+      entries: [],
+    });
+  });
+
   it('deletes a person with their logs and catalog items', async () => {
     const adapter = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

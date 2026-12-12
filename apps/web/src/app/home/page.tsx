@@ -59,9 +59,6 @@ export default function TrackerPage() {
       queryKey: storageKeys.meals(personId, selectedDate),
     });
     void queryClient.invalidateQueries({
-      queryKey: storageKeys.catalogChips(personId),
-    });
-    void queryClient.invalidateQueries({
       queryKey: storageKeys.catalog(personId),
     });
   };
@@ -84,13 +81,18 @@ export default function TrackerPage() {
     enabled: Boolean(personId),
   });
 
-  const chipsQuery = useQuery({
-    queryKey: storageKeys.catalogChips(personId),
-    queryFn: () => {
+  const markRecentMutation = useMutation({
+    mutationFn: (id: string) => {
       if (!personId) throw new Error('No active user');
-      return storage.listQuickAddChips(personId);
+      return storage.markCatalogItemRecent(personId, id);
     },
-    enabled: Boolean(personId),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<CatalogItem[]>(
+        storageKeys.catalog(personId),
+        (prev) =>
+          prev?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    },
   });
 
   const parseMutation = useMutation({
@@ -223,6 +225,7 @@ export default function TrackerPage() {
     mealsQuery.error?.message ??
     parseMutation.error?.message ??
     quickLogMutation.error?.message ??
+    markRecentMutation.error?.message ??
     markEatenMutation.error?.message ??
     deleteMutation.error?.message;
   return (
@@ -243,7 +246,6 @@ export default function TrackerPage() {
           <QuickLogInput
             ref={composerRef}
             catalogItems={catalogQuery.data ?? []}
-            quickAddItems={chipsQuery.data ?? []}
             aiDisabledReason={aiDisabledReason}
             isPending={
               parseMutation.isPending ||
@@ -252,6 +254,7 @@ export default function TrackerPage() {
             }
             isPlanning={isPlanning}
             onPlanningChange={setIsPlanning}
+            onCatalogItemUsed={(item) => markRecentMutation.mutate(item.id)}
             onSubmit={handleSubmit}
           />
 
