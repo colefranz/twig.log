@@ -27,6 +27,16 @@ const SLIDES: readonly DemoSlide[] = [
     alt: 'A day of logged meals grouped by hour',
     caption: 'Review and edit what was logged',
   },
+  {
+    src: '/screenshots/trends.webp',
+    alt: 'Charts trending calories and nutrients over time',
+    caption: 'Spot trends over time',
+  },
+  {
+    src: '/screenshots/catalog.webp',
+    alt: 'A searchable catalog of saved foods',
+    caption: 'Save foods to your catalog',
+  },
 ];
 
 export function DemoCarousel() {
