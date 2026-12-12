@@ -57,8 +57,12 @@ export function TdeeForm({
   onChange,
   disabled = false,
 }: TdeeFormProps) {
-  const [draft, setDraft] = useState<TdeeDraft>(() =>
+  const [initialDraft] = useState<TdeeDraft>(() =>
     tdeeDraftFromProfile(initialProfile),
+  );
+  const [draft, setDraft] = useState<TdeeDraft>(initialDraft);
+  const [touched, setTouched] = useState<ReadonlySet<keyof TdeeDraft>>(
+    () => new Set(),
   );
   const [isActivityGuideOpen, setIsActivityGuideOpen] = useState(false);
 
@@ -69,22 +73,38 @@ export function TdeeForm({
 
   const update = (patch: Partial<TdeeDraft>) => replace({ ...draft, ...patch });
 
+  const blur = (field: keyof TdeeDraft) =>
+    setTouched((current) => new Set(current).add(field));
+
+  const showError = (
+    fields: readonly (keyof TdeeDraft)[],
+    error: string | null,
+  ) =>
+    fields.some((field) => touched.has(field)) &&
+    fields.some((field) => draft[field] !== initialDraft[field])
+      ? error
+      : null;
+
   const heightCm = readHeightCm(draft);
   const weightKg = readWeightKg(draft);
   const isImperial = draft.unitSystem === 'imperial';
-  const ageError = validateAge(draft.age);
-  const heightError =
+  const ageError = showError(['age'], validateAge(draft.age));
+  const heightError = showError(
+    isImperial ? ['feet', 'inches'] : ['centimetres'],
     heightCm !== null && !isWithin(heightCm, HEIGHT_RANGE)
       ? isImperial
         ? `Enter ${IMPERIAL_HEIGHT_RANGE}`
         : `Enter ${METRIC_HEIGHT_RANGE}`
-      : null;
-  const weightError =
+      : null,
+  );
+  const weightError = showError(
+    isImperial ? ['pounds'] : ['kilograms'],
     weightKg !== null && !isWithin(weightKg, WEIGHT_RANGE)
       ? isImperial
         ? `Enter ${IMPERIAL_WEIGHT_RANGE}`
         : `Enter ${METRIC_WEIGHT_RANGE}`
-      : null;
+      : null,
+  );
 
   return (
     <Stack spacing={2.5}>
@@ -124,6 +144,7 @@ export function TdeeForm({
             error={Boolean(ageError)}
             helperText={ageError}
             slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }}
+            onBlur={() => blur('age')}
             onChange={(event) => update({ age: event.target.value })}
           />
         </Grid>
@@ -156,6 +177,7 @@ export function TdeeForm({
                   slotProps={{
                     htmlInput: { inputMode: 'numeric', maxLength: 1 },
                   }}
+                  onBlur={() => blur('feet')}
                   onChange={(event) => update({ feet: event.target.value })}
                 />
               </Grid>
@@ -170,6 +192,7 @@ export function TdeeForm({
                   slotProps={{
                     htmlInput: { inputMode: 'numeric', maxLength: 2 },
                   }}
+                  onBlur={() => blur('inches')}
                   onChange={(event) => update({ inches: event.target.value })}
                 />
               </Grid>
@@ -190,6 +213,7 @@ export function TdeeForm({
                   ),
                 },
               }}
+              onBlur={() => blur('centimetres')}
               onChange={(event) => update({ centimetres: event.target.value })}
             />
           )}
@@ -212,6 +236,7 @@ export function TdeeForm({
                   ),
                 },
               }}
+              onBlur={() => blur('pounds')}
               onChange={(event) => update({ pounds: event.target.value })}
             />
           ) : (
@@ -230,6 +255,7 @@ export function TdeeForm({
                   ),
                 },
               }}
+              onBlur={() => blur('kilograms')}
               onChange={(event) => update({ kilograms: event.target.value })}
             />
           )}
