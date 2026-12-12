@@ -459,7 +459,7 @@ export const QuickLogInput = forwardRef<
                 gap: 1,
                 flexWrap: 'wrap',
                 alignItems: 'center',
-                px: 1,
+                px: 2,
                 pt: 1,
               }}
             >
@@ -484,8 +484,8 @@ export const QuickLogInput = forwardRef<
                     onClick={() => removeImage(i)}
                     sx={{
                       position: 'absolute',
-                      top: -8,
-                      right: -8,
+                      top: -7,
+                      right: -7,
                       bgcolor: 'background.paper',
                       boxShadow: 1,
                       p: 0.25,
@@ -503,65 +503,72 @@ export const QuickLogInput = forwardRef<
             spacing={0.5}
             sx={{ px: 2, pt: 0.5, alignItems: 'center' }}
           >
-            <IconButton size="small" onClick={addMention}>
+            <IconButton
+              size="small"
+              onClick={addMention}
+              aria-label="Mention catalog item"
+            >
               <RestaurantMenu fontSize="small" />
             </IconButton>
             <IconButton
               size="small"
               onClick={handleAttachClick}
               disabled={!aiEnabled || imageAttachments.length >= MAX_IMAGES}
+              aria-label="Attach photo"
             >
               <AddAPhotoIcon fontSize="small" />
             </IconButton>
             <Box sx={{ flexGrow: 1 }} />
+            <FormControlLabel
+              labelPlacement="start"
+              label="Planning"
+              control={
+                <Switch
+                  size="small"
+                  color="info"
+                  checked={isPlanning}
+                  disabled={isPending}
+                  onChange={(event) => onPlanningChange(event.target.checked)}
+                />
+              }
+              sx={{
+                m: 0,
+                mr: 0.5,
+                flexShrink: 0,
+                '& .MuiFormControlLabel-label': {
+                  typography: 'caption',
+                  color: isPlanning ? 'info.main' : 'text.secondary',
+                  fontWeight: isPlanning ? 600 : 400,
+                },
+              }}
+            />
             {isPending ? (
-              <CircularProgress size={20} sx={{ mr: 0.75 }} />
+              <CircularProgress size={20} sx={{ m: 1 }} />
             ) : (
               <IconButton
                 edge="end"
                 size="small"
                 onClick={submit}
                 disabled={!canSubmit}
-                color="primary"
                 aria-label={isPlanning ? 'Add planned food' : 'Log food'}
+                sx={{
+                  bgcolor: 'primary.main',
+                  color: 'primary.contrastText',
+                  '&:hover': {
+                    bgcolor: 'primary.dark',
+                    color: 'primary.contrastText',
+                  },
+                  '&.Mui-disabled': {
+                    bgcolor: 'action.disabledBackground',
+                    color: 'action.disabled',
+                  },
+                }}
               >
                 <SendIcon fontSize="medium" />
               </IconButton>
             )}
           </Stack>
         </Box>
-
-        <Stack
-          direction="row"
-          sx={{
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            px: 0.5,
-            mt: 0.5,
-          }}
-        >
-          <FormControlLabel
-            labelPlacement="start"
-            label="Planning"
-            control={
-              <Switch
-                size="small"
-                color="info"
-                checked={isPlanning}
-                disabled={isPending}
-                onChange={(event) => onPlanningChange(event.target.checked)}
-              />
-            }
-            sx={{
-              m: 0,
-              '& .MuiFormControlLabel-label': {
-                typography: 'caption',
-                color: isPlanning ? 'info.main' : 'text.secondary',
-                fontWeight: isPlanning ? 600 : 400,
-              },
-            }}
-          />
-        </Stack>
 
         <Popper
           open={showSuggestions && Boolean(inputBox)}
