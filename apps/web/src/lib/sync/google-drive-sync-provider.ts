@@ -1,6 +1,11 @@
 import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
-import { DriveAuthError, type DriveTokenSource } from './drive-auth';
 import { createUuid } from '../uuid';
+import {
+  CloudAuthError,
+  type CloudTokenSource,
+  type RemoteSnapshotFile,
+  type RemoteSnapshotStore,
+} from './remote-snapshot-store';
 
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -8,20 +13,6 @@ const SNAPSHOT_MIME_TYPE = 'application/json';
 const FILE_FIELDS = 'id,modifiedTime';
 
 export const DRIVE_SNAPSHOT_FILE_NAME = 'twig-log-snapshot.json';
-
-export interface RemoteSnapshotFile {
-  id: string;
-  modifiedTime: string;
-}
-
-export interface RemoteSnapshotStore {
-  findFile(): Promise<RemoteSnapshotFile | null>;
-  download(fileId: string): Promise<StorageSnapshot>;
-  upload(
-    snapshot: StorageSnapshot,
-    fileId: string | null,
-  ): Promise<RemoteSnapshotFile>;
-}
 
 export class DriveRequestError extends Error {
   readonly status: number;
@@ -64,9 +55,9 @@ function buildMultipartBody(
 }
 
 export class GoogleDriveSyncProvider implements RemoteSnapshotStore {
-  private readonly tokens: DriveTokenSource;
+  private readonly tokens: CloudTokenSource;
 
-  constructor(tokens: DriveTokenSource) {
+  constructor(tokens: CloudTokenSource) {
     this.tokens = tokens;
   }
 
@@ -170,7 +161,7 @@ export class GoogleDriveSyncProvider implements RemoteSnapshotStore {
     });
 
     if (response.status === 401) {
-      throw new DriveAuthError('Google Drive access expired.', {
+      throw new CloudAuthError('Google Drive access expired.', {
         interactionRequired: true,
       });
     }

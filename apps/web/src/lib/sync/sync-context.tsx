@@ -11,26 +11,25 @@ import { useQueryClient } from '@tanstack/react-query';
 import { refreshGeminiApiKey } from '../ai/api-key';
 import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
-import {
-  createDriveSyncBackend,
-  type DriveSyncBackendName,
-} from './drive-backend';
+import { createCloudBackupBackend } from './cloud-backup-backend';
+import { createCloudBackupSettingsStore } from './cloud-backup-settings';
 import { SyncEngine, type SyncState } from './sync-engine';
 
-export interface DriveSyncApi extends SyncState {
+export interface CloudBackupApi extends SyncState {
+  name: string;
   configured: boolean;
-  name: DriveSyncBackendName;
-  connect(): Promise<void>;
+  hasCredential: boolean;
+  connect(secret?: string): Promise<void>;
   disconnect(): Promise<void>;
   syncNow(): Promise<void>;
 }
 
-const SyncContext = createContext<DriveSyncApi | null>(null);
+const SyncContext = createContext<CloudBackupApi | null>(null);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => {
-    const backend = createDriveSyncBackend();
+    const backend = createCloudBackupBackend();
     let notifyWrite: () => void = () => undefined;
     const storage = createIndexedDbStorageAdapter({
       onWrite: () => notifyWrite(),
@@ -40,6 +39,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       storage,
       remote: backend.remote,
       auth: backend.auth,
+      settings: createCloudBackupSettingsStore(backend.settingsKey),
       onRemoteApplied: () => {
         void refreshGeminiApiKey(storage);
         void queryClient.invalidateQueries();
@@ -56,11 +56,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     system.engine.getServerState,
   );
 
-  const value: DriveSyncApi = {
+  const value: CloudBackupApi = {
     ...state,
-    configured: system.backend.configured,
     name: system.backend.name,
-    connect: () => system.engine.connect(),
+    configured: system.backend.configured,
+    hasCredential: system.backend.auth.hasToken(),
+    connect: (secret) => system.engine.connect(secret),
     disconnect: () => system.engine.disconnect(),
     syncNow: () => system.engine.syncNow(),
   };
@@ -72,10 +73,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useDriveSync(): DriveSyncApi {
+export function useCloudBackup(): CloudBackupApi {
   const value = useContext(SyncContext);
   if (!value) {
-    throw new Error('useDriveSync must be used within SyncProvider');
+    throw new Error('useCloudBackup must be used within SyncProvider');
   }
   return value;
 }

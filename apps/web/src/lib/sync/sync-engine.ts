@@ -1,16 +1,16 @@
 import type { StorageSnapshot } from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
-import { DriveAuthError, type DriveTokenSource } from './drive-auth';
 import {
-  DISABLED_DRIVE_SYNC,
-  localDriveSyncSettings,
-  type DriveSyncSettings,
-  type DriveSyncSettingsStore,
-} from './drive-settings';
-import type {
-  RemoteSnapshotFile,
-  RemoteSnapshotStore,
-} from './google-drive-sync-provider';
+  DISABLED_CLOUD_BACKUP,
+  type CloudBackupSettings,
+  type CloudBackupSettingsStore,
+} from './cloud-backup-settings';
+import {
+  CloudAuthError,
+  type CloudTokenSource,
+  type RemoteSnapshotFile,
+  type RemoteSnapshotStore,
+} from './remote-snapshot-store';
 import { mergeSnapshots, snapshotsEqual } from './snapshot-merge';
 
 export type SyncStatus =
@@ -25,9 +25,9 @@ export interface SyncState {
 export interface SyncEngineOptions {
   storage: StorageAdapter;
   remote: RemoteSnapshotStore;
-  auth: DriveTokenSource;
+  auth: CloudTokenSource;
+  settings: CloudBackupSettingsStore;
   onRemoteApplied?: () => void;
-  settings?: DriveSyncSettingsStore;
   isOnline?: () => boolean;
 }
 
@@ -40,13 +40,13 @@ const DISCONNECTED_STATE: SyncState = Object.freeze({
 export class SyncEngine {
   private readonly storage: StorageAdapter;
   private readonly remote: RemoteSnapshotStore;
-  private readonly auth: DriveTokenSource;
-  private readonly settingsStore: DriveSyncSettingsStore;
+  private readonly auth: CloudTokenSource;
+  private readonly settingsStore: CloudBackupSettingsStore;
   private readonly isOnline: () => boolean;
   private readonly onRemoteApplied?: () => void;
   private readonly listeners = new Set<() => void>();
 
-  private settings: DriveSyncSettings;
+  private settings: CloudBackupSettings;
   private state: SyncState;
   private syncing = false;
   private applyingRemote = false;
@@ -57,7 +57,7 @@ export class SyncEngine {
     this.remote = options.remote;
     this.auth = options.auth;
     this.onRemoteApplied = options.onRemoteApplied;
-    this.settingsStore = options.settings ?? localDriveSyncSettings;
+    this.settingsStore = options.settings;
     this.isOnline =
       options.isOnline ??
       (() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -96,10 +96,10 @@ export class SyncEngine {
     });
   }
 
-  async connect(): Promise<void> {
+  async connect(secret?: string): Promise<void> {
     try {
-      await this.auth.ensureToken({ interactive: true });
-      const file = await this.remote.findFile();
+      await this.auth.ensureToken({ interactive: true, secret });
+      const file = await this.remote.findFile(this.settings.fileId);
 
       this.persist({
         enabled: true,
@@ -123,7 +123,7 @@ export class SyncEngine {
         this.handleSyncError(error);
       } else {
         this.settingsStore.clear();
-        this.settings = DISABLED_DRIVE_SYNC;
+        this.settings = DISABLED_CLOUD_BACKUP;
         this.setState(DISCONNECTED_STATE);
       }
       throw error;
@@ -133,7 +133,7 @@ export class SyncEngine {
   async disconnect(): Promise<void> {
     await this.auth.signOut();
     this.settingsStore.clear();
-    this.settings = DISABLED_DRIVE_SYNC;
+    this.settings = DISABLED_CLOUD_BACKUP;
     this.setState(DISCONNECTED_STATE);
   }
 
@@ -158,7 +158,7 @@ export class SyncEngine {
       try {
         await this.reconcile();
       } catch (error) {
-        if (!(error instanceof DriveAuthError)) {
+        if (!(error instanceof CloudAuthError)) {
           throw error;
         }
         this.auth.invalidateToken();
@@ -174,7 +174,7 @@ export class SyncEngine {
   }
 
   private async reconcile(): Promise<void> {
-    const file = await this.remote.findFile();
+    const file = await this.remote.findFile(this.settings.fileId);
 
     if (file && this.isRemoteNewerThanLastSync(file)) {
       await this.mergeWithRemote(file);
@@ -267,7 +267,7 @@ export class SyncEngine {
     this.setState({ status: 'error' });
   }
 
-  private persist(patch: Partial<DriveSyncSettings>): void {
+  private persist(patch: Partial<CloudBackupSettings>): void {
     this.settings = { ...this.settings, ...patch };
     this.settingsStore.write(this.settings);
   }

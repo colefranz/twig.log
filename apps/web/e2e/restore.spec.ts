@@ -121,7 +121,7 @@ test('restores a cloud backup and signs in without onboarding', async ({
 
   await page.goto('/sign-in');
   await page.getByRole('button', { name: /Switching devices/ }).click();
-  await page.getByRole('button', { name: 'Connect Mock Drive' }).click();
+  await page.getByRole('button', { name: 'Connect Local Backup' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Today', level: 1 }),

@@ -20,7 +20,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { useDriveSync } from '@/lib/sync/sync-context';
+import { useCloudBackup } from '@/lib/sync/sync-context';
 import type { SyncStatus } from '@/lib/sync/sync-engine';
 
 const STATUS_LABELS: Record<SyncStatus, string> = {
@@ -83,7 +83,7 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
     connect,
     disconnect,
     syncNow,
-  } = useDriveSync();
+  } = useCloudBackup();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);

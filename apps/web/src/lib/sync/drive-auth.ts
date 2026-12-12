@@ -6,6 +6,11 @@ import {
   type GoogleTokenError,
   type GoogleTokenResponse,
 } from './google-identity';
+import {
+  CloudAuthError,
+  type CloudTokenSource,
+  type CloudTokenSourceOptions,
+} from './remote-snapshot-store';
 
 export const DRIVE_APPDATA_SCOPE =
   'https://www.googleapis.com/auth/drive.appdata';
@@ -22,25 +27,6 @@ const storedTokenSchema = z.object({
   expiresAt: z.number(),
 });
 type StoredToken = z.infer<typeof storedTokenSchema>;
-
-export class DriveAuthError extends Error {
-  readonly interactionRequired: boolean;
-
-  constructor(
-    message: string,
-    options: { interactionRequired?: boolean } = {},
-  ) {
-    super(message);
-    this.name = 'DriveAuthError';
-    this.interactionRequired = options.interactionRequired ?? false;
-  }
-}
-
-export interface DriveTokenSource {
-  ensureToken(options?: { interactive?: boolean }): Promise<string>;
-  invalidateToken(): void;
-  signOut(): Promise<void>;
-}
 
 export function getGoogleClientId(): string {
   return (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '').trim();
@@ -114,7 +100,7 @@ interface PendingTokenRequest {
   timeoutId: ReturnType<typeof setTimeout> | null;
 }
 
-export class DriveAuth implements DriveTokenSource {
+export class DriveAuth implements CloudTokenSource {
   private token: StoredToken | null = null;
   private hydrated = false;
   private clientPromise: Promise<GoogleTokenClient> | null = null;
@@ -130,12 +116,16 @@ export class DriveAuth implements DriveTokenSource {
     }
   }
 
-  ensureToken(options: { interactive?: boolean } = {}): Promise<string> {
+  ensureToken(options: CloudTokenSourceOptions = {}): Promise<string> {
     const cached = this.readValidToken();
     if (cached) {
       return Promise.resolve(cached);
     }
     return this.requestToken(options.interactive ?? false);
+  }
+
+  hasToken(): boolean {
+    return this.readValidToken() !== null;
   }
 
   requestToken(interactive: boolean): Promise<string> {
@@ -211,7 +201,7 @@ export class DriveAuth implements DriveTokenSource {
               }
               this.pending = null;
               reject(
-                new DriveAuthError(
+                new CloudAuthError(
                   'Reconnect Google Drive to continue syncing.',
                   { interactionRequired: true },
                 ),
@@ -229,7 +219,7 @@ export class DriveAuth implements DriveTokenSource {
             reject(
               error instanceof Error
                 ? error
-                : new DriveAuthError('Google sign-in failed.'),
+                : new CloudAuthError('Google sign-in failed.'),
             );
           }
         }),
@@ -240,7 +230,7 @@ export class DriveAuth implements DriveTokenSource {
     const clientId = getGoogleClientId();
     if (!clientId) {
       return Promise.reject(
-        new DriveAuthError(
+        new CloudAuthError(
           'Google Drive backup is not configured for this deployment.',
         ),
       );
@@ -250,7 +240,7 @@ export class DriveAuth implements DriveTokenSource {
     try {
       window.sessionStorage.setItem(OAUTH_STATE_STORAGE_KEY, state);
     } catch {
-      return Promise.reject(new DriveAuthError('Google sign-in failed.'));
+      return Promise.reject(new CloudAuthError('Google sign-in failed.'));
     }
 
     const params = new URLSearchParams({
@@ -274,7 +264,7 @@ export class DriveAuth implements DriveTokenSource {
         .then((gis) => {
           const clientId = getGoogleClientId();
           if (!clientId) {
-            throw new DriveAuthError(
+            throw new CloudAuthError(
               'Google Drive backup is not configured for this deployment.',
             );
           }
@@ -302,7 +292,7 @@ export class DriveAuth implements DriveTokenSource {
 
     if (!response.access_token) {
       pending.reject(
-        new DriveAuthError(
+        new CloudAuthError(
           response.error_description ??
             'Google did not return an access token.',
           { interactionRequired: !pending.interactive },
@@ -335,7 +325,7 @@ export class DriveAuth implements DriveTokenSource {
     }
 
     pending.reject(
-      new DriveAuthError(
+      new CloudAuthError(
         pending.interactive
           ? 'Google sign-in was cancelled.'
           : (error.message ?? 'Reconnect Google Drive to continue syncing.'),

@@ -10,29 +10,29 @@ import {
 } from '@branz/contracts';
 import type { StorageAdapter } from '../storage/storage-adapter';
 import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
-import type { DriveTokenSource } from './drive-auth';
 import type {
-  DriveSyncSettings,
-  DriveSyncSettingsStore,
-} from './drive-settings';
+  CloudBackupSettings,
+  CloudBackupSettingsStore,
+} from './cloud-backup-settings';
 import type {
+  CloudTokenSource,
   RemoteSnapshotFile,
   RemoteSnapshotStore,
-} from './google-drive-sync-provider';
+} from './remote-snapshot-store';
 import { SyncEngine } from './sync-engine';
 
-class MemorySettings implements DriveSyncSettingsStore {
-  settings: DriveSyncSettings;
+class MemorySettings implements CloudBackupSettingsStore {
+  settings: CloudBackupSettings;
 
-  constructor(settings: DriveSyncSettings) {
+  constructor(settings: CloudBackupSettings) {
     this.settings = settings;
   }
 
-  read(): DriveSyncSettings {
+  read(): CloudBackupSettings {
     return this.settings;
   }
 
-  write(settings: DriveSyncSettings): void {
+  write(settings: CloudBackupSettings): void {
     this.settings = settings;
   }
 
@@ -46,7 +46,7 @@ class MemorySettings implements DriveSyncSettingsStore {
   }
 }
 
-class MemoryDrive implements RemoteSnapshotStore {
+class MemoryRemote implements RemoteSnapshotStore {
   file: (RemoteSnapshotFile & { snapshot: StorageSnapshot }) | null = null;
   uploads = 0;
   private clock = 0;
@@ -80,9 +80,10 @@ class MemoryDrive implements RemoteSnapshotStore {
   }
 }
 
-function tokenSource(): DriveTokenSource {
+function tokenSource(): CloudTokenSource {
   return {
     ensureToken: () => Promise.resolve('access-token'),
+    hasToken: () => true,
     invalidateToken: () => undefined,
     signOut: () => Promise.resolve(),
   };
@@ -124,10 +125,10 @@ function remoteSnapshot(name: string): StorageSnapshot {
 }
 
 describe('SyncEngine', () => {
-  it('creates the Drive snapshot when connecting', async () => {
+  it('creates the cloud snapshot when connecting', async () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Cole' });
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: false,
       fileId: null,
@@ -158,7 +159,7 @@ describe('SyncEngine', () => {
 
   it('pulls the cloud snapshot into an empty store when connecting', async () => {
     const storage = createStorage();
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
@@ -201,7 +202,7 @@ describe('SyncEngine', () => {
 
   it('restores a newer remote snapshot when there are no local changes', async () => {
     const storage = createStorage();
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
@@ -235,7 +236,7 @@ describe('SyncEngine', () => {
   it('merges local and remote changes instead of overwriting either copy', async () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Local' });
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
@@ -271,7 +272,7 @@ describe('SyncEngine', () => {
   });
 
   it('marks local writes dirty but not applied remote snapshots', async () => {
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-29T12:00:00.000Z',
@@ -309,7 +310,7 @@ describe('SyncEngine', () => {
     const keptId = '0e81c634-1876-4d19-8c3f-ff8bf68b7af2';
     const droppedId = '9525bd96-67d7-4b9d-b33d-56c188d3ffd3';
     const entryId = crypto.randomUUID();
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-30T23:17:35.986Z',
@@ -382,7 +383,7 @@ describe('SyncEngine', () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Cole' });
     const snapshot = await storage.exportSnapshot();
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     remote.file = {
       id: 'drive-file',
       modifiedTime: '2026-11-30T12:00:00.000Z',
@@ -414,7 +415,7 @@ describe('SyncEngine', () => {
   it('resumes queued local changes after a reload', async () => {
     const storage = createStorage();
     await storage.createPerson({ name: 'Local' });
-    const remote = new MemoryDrive();
+    const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: true,
       fileId: 'drive-file',

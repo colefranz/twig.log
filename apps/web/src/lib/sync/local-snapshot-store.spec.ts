@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createDriveSyncBackend } from './drive-backend';
-import { MockDriveSnapshotStore, type KeyValueStorage } from './mock-drive';
+import { createCloudBackupBackend } from './cloud-backup-backend';
+import {
+  LocalSnapshotStore,
+  type KeyValueStorage,
+} from './local-snapshot-store';
 
 function memoryStorage(): KeyValueStorage {
   const values = new Map<string, string>();
@@ -23,9 +26,9 @@ const snapshot = {
   catalogItems: [],
 };
 
-describe('mock Drive', () => {
-  it('round-trips snapshots through the mock store', async () => {
-    const store = new MockDriveSnapshotStore(memoryStorage());
+describe('local snapshot store', () => {
+  it('round-trips snapshots through the local store', async () => {
+    const store = new LocalSnapshotStore(memoryStorage());
 
     expect(await store.findFile()).toBeNull();
 
@@ -38,22 +41,20 @@ describe('mock Drive', () => {
     expect(await store.download(uploaded.id)).toEqual(snapshot);
   });
 
-  it('selects the backend from the environment', () => {
-    process.env.NEXT_PUBLIC_DRIVE_SYNC_MODE = 'mock';
+  it('selects the local backend from the environment', () => {
+    vi.stubEnv('NEXT_PUBLIC_DRIVE_SYNC_MODE', 'mock');
     try {
-      const backend = createDriveSyncBackend();
-      expect(backend.name).toBe('Mock Drive');
-      expect(backend.configured).toBe(true);
+      expect(createCloudBackupBackend().name).toBe('Local Backup');
     } finally {
-      delete process.env.NEXT_PUBLIC_DRIVE_SYNC_MODE;
+      vi.unstubAllEnvs();
     }
   });
 
-  it('defaults to the mock backend in development', () => {
+  it('defaults to the local backend in development', () => {
     vi.stubEnv('NEXT_PUBLIC_DRIVE_SYNC_MODE', '');
     vi.stubEnv('NODE_ENV', 'development');
     try {
-      expect(createDriveSyncBackend().name).toBe('Mock Drive');
+      expect(createCloudBackupBackend().name).toBe('Local Backup');
     } finally {
       vi.unstubAllEnvs();
     }
