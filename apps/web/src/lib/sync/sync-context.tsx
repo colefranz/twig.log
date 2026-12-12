@@ -11,12 +11,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { refreshGeminiApiKey } from '../ai/api-key';
 import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
-import { createCloudBackupBackend } from './cloud-backup-backend';
+import {
+  createCloudBackupBackend,
+  type CloudCredential,
+} from './cloud-backup-backend';
 import { createCloudBackupSettingsStore } from './cloud-backup-settings';
 import { SyncEngine, type SyncState } from './sync-engine';
 
 export interface CloudBackupApi extends SyncState {
   name: string;
+  summary: string;
+  credential: CloudCredential;
   configured: boolean;
   hasCredential: boolean;
   connect(secret?: string): Promise<void>;
@@ -59,6 +64,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const value: CloudBackupApi = {
     ...state,
     name: system.backend.name,
+    summary: system.backend.summary,
+    credential: system.backend.credential,
     configured: system.backend.configured,
     hasCredential: system.backend.auth.hasToken(),
     connect: (secret) => system.engine.connect(secret),

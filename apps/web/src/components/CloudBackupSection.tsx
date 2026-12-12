@@ -16,7 +16,9 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Link,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
@@ -80,12 +82,16 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
     lastSyncedAt,
     configured,
     name,
+    summary,
+    credential,
+    hasCredential,
     connect,
     disconnect,
     syncNow,
   } = useCloudBackup();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [secret, setSecret] = useState('');
   const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
 
   const run = async (action: () => Promise<void>) => {
@@ -105,6 +111,7 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
   };
 
   const isConnected = status !== 'disconnected';
+  const needsCredential = credential.kind === 'secret' && !hasCredential;
   const label =
     status === 'idle' && hasLocalChanges
       ? 'Unsynced changes'
@@ -122,8 +129,7 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
             {name}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Keeps a copy in {name}. This browser syncs only when you press Sync
-            now.
+            {summary}
           </Typography>
         </div>
 
@@ -135,7 +141,7 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
 
         {error && <Alert severity="error">{error}</Alert>}
 
-        {isConnected ? (
+        {isConnected && !needsCredential ? (
           <>
             <Stack
               direction="row"
@@ -188,21 +194,54 @@ export function CloudBackupSection({ onRestored }: CloudBackupSectionProps) {
             </Stack>
           </>
         ) : (
-          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<CloudQueueIcon />}
-              disabled={!configured || busy}
-              onClick={() =>
-                void run(async () => {
-                  await connect();
-                  onRestored?.();
-                })
-              }
-            >
-              {busy ? 'Connecting…' : `Connect ${name}`}
-            </Button>
+          <Stack spacing={1.5}>
+            {credential.kind === 'secret' && (
+              <>
+                <TextField
+                  type="password"
+                  size="small"
+                  fullWidth
+                  label={credential.label}
+                  value={secret}
+                  autoComplete="off"
+                  disabled={busy}
+                  onChange={(event) => setSecret(event.target.value)}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {credential.hint}{' '}
+                  <Link
+                    href={credential.helpUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {credential.helpLabel}
+                  </Link>
+                </Typography>
+              </>
+            )}
+            <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<CloudQueueIcon />}
+                disabled={!configured || busy}
+                onClick={() =>
+                  void run(async () => {
+                    await connect(
+                      credential.kind === 'secret' ? secret : undefined,
+                    );
+                    setSecret('');
+                    onRestored?.();
+                  })
+                }
+              >
+                {busy
+                  ? 'Connecting…'
+                  : isConnected
+                    ? 'Reconnect'
+                    : `Connect ${name}`}
+              </Button>
+            </Stack>
           </Stack>
         )}
       </Stack>

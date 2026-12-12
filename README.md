@@ -40,12 +40,12 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 
 The web app needs no environment variables in development. The Gemini key is entered in **Account** and stored in `localStorage`.
 
-| Variable                       | Used by | Required | Description                                                               |
-| ------------------------------ | ------- | -------- | ------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_BASE_PATH`        | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time         |
-| `NEXT_PUBLIC_GEMINI_MODELS`    | web     | No       | Comma-separated browser model fallback order                              |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web     | No       | OAuth Web Client ID enabling optional Google Drive backup                 |
-| `NEXT_PUBLIC_DRIVE_SYNC_MODE`  | web     | No       | `google` or `mock`; defaults to `mock` in development, `google` otherwise |
+| Variable                       | Used by | Required | Description                                                                      |
+| ------------------------------ | ------- | -------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_BASE_PATH`        | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time                |
+| `NEXT_PUBLIC_GEMINI_MODELS`    | web     | No       | Comma-separated browser model fallback order                                     |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | web     | No       | OAuth Web Client ID enabling optional Google Drive backup                        |
+| `NEXT_PUBLIC_DRIVE_SYNC_MODE`  | web     | No       | `google`, `gist`, or `mock`; defaults to `mock` in development, `gist` otherwise |
 
 Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite`, `gemini-3.8-flash`, and `gemini-3.6-flash`, then retry the full list once after 200 ms. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
 
