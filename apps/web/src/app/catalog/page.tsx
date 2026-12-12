@@ -22,13 +22,14 @@ import {
   DialogTitle,
   IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   FoodEditorSheet,
   type FoodEditorValue,
@@ -37,6 +38,13 @@ import { NutrientValues } from '@/components/NutrientValues';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 import { useActivePerson } from '@/hooks/useActivePerson';
+import {
+  CATALOG_SORTS,
+  CATALOG_SORT_LABELS,
+  DEFAULT_CATALOG_SORT,
+  sortCatalogItems,
+  type CatalogSort,
+} from '@/lib/catalog-sort';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
@@ -47,6 +55,7 @@ export default function CatalogPage() {
   const [editingItem, setEditingItem] = useState<CatalogItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<CatalogItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sort, setSort] = useState<CatalogSort>(DEFAULT_CATALOG_SORT);
   const personId = person?.id;
 
   const catalogQuery = useQuery({
@@ -126,6 +135,18 @@ export default function CatalogPage() {
     },
   });
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleItems = useMemo(
+    () =>
+      sortCatalogItems(
+        (catalogQuery.data ?? []).filter((item) =>
+          item.name.toLowerCase().includes(normalizedQuery),
+        ),
+        sort,
+      ),
+    [catalogQuery.data, normalizedQuery, sort],
+  );
+
   if (!person) {
     return null;
   }
@@ -137,12 +158,6 @@ export default function CatalogPage() {
     duplicateItemMutation.error?.message ??
     deleteItemMutation.error?.message;
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleItems =
-    catalogQuery.data?.filter((item) =>
-      item.name.toLowerCase().includes(normalizedQuery),
-    ) ?? [];
-
   return (
     <NutrientVisibilityProvider states={person.nutrientStates}>
       <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -152,42 +167,59 @@ export default function CatalogPage() {
               Food Catalog
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Here are all the foods you&apos;ve logged! Star items to pin them
-              to the top of the list.
+              Here are all the foods you&apos;ve logged! Starred items stay
+              pinned when sorting by most logged.
             </Typography>
           </Box>
 
           {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
-          <TextField
-            fullWidth
-            size="small"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search foods"
-            slotProps={{
-              htmlInput: { 'aria-label': 'Search catalog' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon fontSize="small" />
-                  </InputAdornment>
-                ),
-                endAdornment: searchQuery && (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      aria-label="Clear search"
-                      onClick={() => setSearchQuery('')}
-                    >
-                      <CloseIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <TextField
+              fullWidth
+              size="small"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search foods"
+              sx={{ flex: 1 }}
+              slotProps={{
+                htmlInput: { 'aria-label': 'Search catalog' },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: searchQuery && (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        edge="end"
+                        aria-label="Clear search"
+                        onClick={() => setSearchQuery('')}
+                      >
+                        <CloseIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+            <TextField
+              select
+              size="small"
+              label="Sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as CatalogSort)}
+              sx={{ minWidth: 172 }}
+            >
+              {CATALOG_SORTS.map((value) => (
+                <MenuItem key={value} value={value}>
+                  {CATALOG_SORT_LABELS[value]}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Stack>
 
           {catalogQuery.isLoading ? (
             <Stack sx={{ alignItems: 'center', py: 4 }}>
