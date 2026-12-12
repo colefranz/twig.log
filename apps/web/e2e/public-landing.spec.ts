@@ -9,6 +9,7 @@ test('shows the welcome landing with get-started CTAs and a legal footer', async
   await expect(
     page.getByRole('heading', { name: 'Welcome to twig.log', level: 1 }),
   ).toBeVisible();
+  await expect(page.getByRole('img', { name: 'twig.log' })).toBeVisible();
   await expect(
     page.getByRole('group', { name: 'twig.log demo screenshots' }),
   ).toBeVisible();

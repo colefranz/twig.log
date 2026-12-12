@@ -14,6 +14,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AiIcon } from '@/components/AiIcon';
 import { AppIntro } from '@/components/AppIntro';
+import { BrandMark } from '@/components/BrandMark';
 import { DemoCarousel } from '@/components/DemoCarousel';
 import { SAFE_AREA_BOTTOM } from '@/lib/safe-area';
 
@@ -22,9 +23,14 @@ export function PublicLanding() {
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <Container maxWidth="sm" sx={{ flexGrow: 1, pt: 4, pb: 6 }}>
         <Stack spacing={3}>
-          <AppIntro title="Welcome to twig.log" />
-
-          <GetStartedButton />
+          <Stack
+            spacing={2.5}
+            sx={{ alignItems: 'center', textAlign: 'center' }}
+          >
+            <BrandMark size={96} />
+            <AppIntro title="Welcome to twig.log" />
+            <GetStartedButton />
+          </Stack>
 
           <DemoCarousel />
 
@@ -90,9 +96,12 @@ export function PublicLanding() {
               py: 3,
             }}
           >
-            <Typography variant="body2" color="text.secondary">
-              twig.log
-            </Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <BrandMark size={24} alt="" />
+              <Typography variant="body2" color="text.secondary">
+                twig.log
+              </Typography>
+            </Stack>
             <Stack direction="row" spacing={2}>
               <Typography
                 component={Link}

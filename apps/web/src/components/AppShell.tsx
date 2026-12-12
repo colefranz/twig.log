@@ -28,6 +28,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { BrandMark } from '@/components/BrandMark';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import {
@@ -107,14 +108,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             }}
           >
             <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
-              <Typography
+              <Stack
+                direction="row"
                 component={Link}
                 href="/info"
-                variant="h6"
-                sx={{ fontWeight: 700, '&:hover': { color: 'primary.main' } }}
+                sx={{
+                  alignItems: 'center',
+                  gap: 1,
+                  '&:hover': { color: 'primary.main' },
+                }}
               >
-                twig.log
-              </Typography>
+                <BrandMark size={26} alt="" />
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  twig.log
+                </Typography>
+              </Stack>
               {user && (
                 <Tabs
                   value={activeHref}
