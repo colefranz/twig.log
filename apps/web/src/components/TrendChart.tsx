@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, Stack } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import type { NutrientKey } from '@branz/contracts';
 import {
   useEffect,
@@ -77,7 +77,20 @@ export function TrendChart({
   }, [activeSlot]);
 
   if (points.length === 0) {
-    return null;
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: HEIGHT + LABEL_HEIGHT,
+        }}
+      >
+        <Typography variant="body2" color="text.secondary">
+          No data in this range
+        </Typography>
+      </Box>
+    );
   }
 
   const values = points.map((point) => point.value);

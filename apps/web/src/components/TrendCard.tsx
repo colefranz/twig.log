@@ -35,20 +35,22 @@ export function TrendCard({ trend }: TrendCardProps) {
               />
               <Typography variant="subtitle1">{nutrient.label}</Typography>
             </Stack>
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ fontVariantNumeric: 'tabular-nums' }}
-            >
-              Average{' '}
-              <Box
-                component="span"
-                sx={{ fontWeight: 700, color: 'text.primary' }}
+            {trend.points.length > 0 && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ fontVariantNumeric: 'tabular-nums' }}
               >
-                {trend.average} {nutrient.unit}
-              </Box>
-              {trend.hasTarget && ` / ${trend.target}`}
-            </Typography>
+                Average{' '}
+                <Box
+                  component="span"
+                  sx={{ fontWeight: 700, color: 'text.primary' }}
+                >
+                  {trend.average} {nutrient.unit}
+                </Box>
+                {trend.hasTarget && ` / ${trend.target}`}
+              </Typography>
+            )}
           </Stack>
           <TrendChart
             points={trend.points}

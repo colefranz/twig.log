@@ -13,7 +13,6 @@ import {
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import Link from 'next/link';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { pickTargets } from '@branz/contracts';
 import { TrendCard } from '@/components/TrendCard';
@@ -77,10 +76,6 @@ export default function TrendsPage() {
   if (!person) {
     return null;
   }
-
-  const hasEaten = (historyQuery.data ?? []).some(
-    (entry) => entry.status === 'eaten',
-  );
 
   const handleExport = () => {
     if (!historyQuery.data) {
@@ -160,36 +155,17 @@ export default function TrendsPage() {
             <CircularProgress />
           </Stack>
         ) : (
-          <>
-            {!hasEaten && (
-              <Alert
-                severity="info"
-                action={
-                  <Button
-                    component={Link}
-                    href="/home"
-                    color="inherit"
-                    size="small"
-                  >
-                    Log food
-                  </Button>
-                }
-              >
-                No eaten meals in this period yet.
-              </Alert>
-            )}
-            <Stack
-              sx={{
-                display: 'grid',
-                gap: 2,
-                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-              }}
-            >
-              {trends.map((trend) => (
-                <TrendCard key={trend.key} trend={trend} />
-              ))}
-            </Stack>
-          </>
+          <Stack
+            sx={{
+              display: 'grid',
+              gap: 2,
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            }}
+          >
+            {trends.map((trend) => (
+              <TrendCard key={trend.key} trend={trend} />
+            ))}
+          </Stack>
         )}
       </Stack>
     </Container>

@@ -101,7 +101,7 @@ describe('buildNutrientTrends', () => {
   const states = defaultNutrientStates();
   const targets = defaultNutrientTargets();
 
-  it('omits days without eaten entries and ignores planned and out-of-range entries', () => {
+  it('ignores untracked days and planned and out-of-range entries', () => {
     const [calories] = buildNutrientTrends({
       entries: [
         logEntry({ date: '2026-12-07', calories: 700 }),
@@ -126,6 +126,29 @@ describe('buildNutrientTrends', () => {
       label: '7',
       title: 'Mon, 7 Dec',
     });
+  });
+
+  it('ignores zero totals per nutrient instead of untracked days', () => {
+    const trends = buildNutrientTrends({
+      entries: [
+        logEntry({ date: '2026-12-06', protein: 20 }),
+        logEntry({ date: '2026-12-07', calories: 700, protein: 10 }),
+      ],
+      window: trendsWindow('7D', '2026-12-07'),
+      targets,
+      states,
+      order: NUTRIENT_KEYS,
+    });
+    const calories = trends.find((trend) => trend.key === 'calories');
+    const protein = trends.find((trend) => trend.key === 'protein');
+
+    expect(calories?.points).toEqual([{ slot: 6, value: 700 }]);
+    expect(calories?.average).toBe(700);
+    expect(protein?.points).toEqual([
+      { slot: 5, value: 20 },
+      { slot: 6, value: 10 },
+    ]);
+    expect(protein?.average).toBe(15);
   });
 
   it('keeps slot positions across gaps in the data', () => {
@@ -198,7 +221,7 @@ describe('buildNutrientTrends', () => {
     });
   });
 
-  it('averages only tracked days within a bucket', () => {
+  it('averages only days with nonzero values within a bucket', () => {
     const trends = buildNutrientTrends({
       entries: [
         logEntry({ date: '2026-09-08', calories: 800 }),

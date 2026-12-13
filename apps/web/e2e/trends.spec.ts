@@ -39,6 +39,9 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
   const caloriesChart = page.getByRole('img', { name: 'Calories trend' });
   await expect(caloriesChart).toBeVisible();
 
+  const fatCard = page.locator('.MuiCard-root').filter({ hasText: 'Fat' });
+  await expect(fatCard).toContainText('No data in this range');
+
   const chartBox = await caloriesChart.boundingBox();
   if (!chartBox) {
     throw new Error('Chart not rendered');
