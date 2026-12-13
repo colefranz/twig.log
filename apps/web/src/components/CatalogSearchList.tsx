@@ -13,14 +13,20 @@ import {
 } from '@mui/material';
 import { useMemo, useRef, useState } from 'react';
 import { NutrientValues } from '@/components/NutrientValues';
+import type { AccentColor } from '@/lib/accent';
 import { sortCatalogItems } from '@/lib/catalog-sort';
 
 interface CatalogSearchListProps {
   items: CatalogItem[];
+  color: AccentColor;
   onSelect: (item: CatalogItem) => void;
 }
 
-export function CatalogSearchList({ items, onSelect }: CatalogSearchListProps) {
+export function CatalogSearchList({
+  items,
+  color,
+  onSelect,
+}: CatalogSearchListProps) {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,6 +49,7 @@ export function CatalogSearchList({ items, onSelect }: CatalogSearchListProps) {
       <TextField
         fullWidth
         size="small"
+        color={color}
         inputRef={inputRef}
         value={query}
         autoComplete="off"

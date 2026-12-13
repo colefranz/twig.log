@@ -57,6 +57,17 @@ const nutrientPalette = fromEntries(
   ),
 );
 
+const inputAccent = (main: string) => ({
+  '&:hover .MuiOutlinedInput-notchedOutline': {
+    borderColor: alpha(main, 0.5),
+  },
+  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+    borderColor: main,
+    borderWidth: 1.5,
+    boxShadow: `0 0 0 4px ${alpha(main, 0.1)}`,
+  },
+});
+
 const outlinedButtonVariant = (main: string) => ({
   borderColor: alpha(main, 0.35),
   backgroundColor: alpha(main, 0.03),
@@ -90,7 +101,7 @@ export const theme = createTheme({
       main: paletteTokens.ochre,
     },
     info: {
-      main: paletteTokens.clay,
+      ...nutrientColor(paletteTokens.clay),
     },
     background: {
       default: paletteTokens.canvas,
@@ -215,14 +226,8 @@ export const theme = createTheme({
             borderColor: paletteTokens.border,
             transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
           },
-          '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: alpha(paletteTokens.moss, 0.5),
-          },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: paletteTokens.moss,
-            borderWidth: 1.5,
-            boxShadow: `0 0 0 4px ${alpha(paletteTokens.moss, 0.1)}`,
-          },
+          '&.MuiInputBase-colorPrimary': inputAccent(paletteTokens.moss),
+          '&.MuiInputBase-colorInfo': inputAccent(paletteTokens.clay),
         },
       },
     },

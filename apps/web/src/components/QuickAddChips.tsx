@@ -3,15 +3,18 @@
 import type { CatalogItem } from '@branz/contracts';
 import { Stack, Typography } from '@mui/material';
 import { CatalogItemChip } from '@/components/CatalogItemChip';
+import type { AccentColor } from '@/lib/accent';
 
 interface QuickAddChipsProps {
   items: CatalogItem[];
+  color: AccentColor;
   disabled: boolean;
   onSelect: (item: CatalogItem) => void;
 }
 
 export function QuickAddChips({
   items,
+  color,
   disabled,
   onSelect,
 }: QuickAddChipsProps) {
@@ -29,6 +32,7 @@ export function QuickAddChips({
           <CatalogItemChip
             key={item.id}
             item={item}
+            color={color}
             disabled={disabled}
             onClick={() => onSelect(item)}
           />

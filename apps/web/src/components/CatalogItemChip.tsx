@@ -3,15 +3,18 @@
 import type { CatalogItem } from '@branz/contracts';
 import { Star as StarIcon } from '@mui/icons-material';
 import { Box, Chip } from '@mui/material';
+import type { AccentColor } from '@/lib/accent';
 
 interface CatalogItemChipProps {
   item: CatalogItem;
+  color?: AccentColor;
   disabled?: boolean;
   onClick?: () => void;
 }
 
 export function CatalogItemChip({
   item,
+  color = 'primary',
   disabled,
   onClick,
 }: CatalogItemChipProps) {
@@ -20,7 +23,7 @@ export function CatalogItemChip({
       label={
         <>
           {item.name} ·{' '}
-          <Box component="span" sx={{ color: 'primary' }}>
+          <Box component="span" sx={{ color }}>
             {item.calories}
           </Box>
         </>

@@ -31,6 +31,7 @@ import {
   type MouseEvent,
 } from 'react';
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
+import { planningAccent } from '@/lib/accent';
 import { AiIcon } from '@/components/AiIcon';
 import { AttachedFoodChip } from '@/components/AttachedFoodChip';
 import { CatalogSearchList } from '@/components/CatalogSearchList';
@@ -151,6 +152,7 @@ export const QuickLogInput = forwardRef<
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const hasAttachments = imageAttachments.length > 0;
+  const accent = isPlanning ? planningAccent : 'primary';
   const isCatalogOnly =
     text.trim() === '' && attachedFoods.length > 0 && !hasAttachments;
   const canSubmit =
@@ -271,10 +273,10 @@ export const QuickLogInput = forwardRef<
             bgcolor: 'background.paper',
             borderRadius: '16px',
             border: isPlanning ? '2px solid' : '1px solid',
-            borderColor: isPlanning ? 'info.main' : 'divider',
+            borderColor: isPlanning ? `${accent}.main` : 'divider',
             boxShadow: (theme) =>
               isPlanning
-                ? `0 0 0 4px ${alpha(theme.palette.info.main, 0.14)}`
+                ? `0 0 0 4px ${alpha(theme.palette[accent].main, 0.14)}`
                 : '0 2px 10px rgba(24, 28, 26, 0.03)',
             transition:
               'border-color 0.2s ease, box-shadow 0.2s ease, border-width 0.2s ease',
@@ -282,14 +284,14 @@ export const QuickLogInput = forwardRef<
             '&:hover': {
               borderColor: (theme) =>
                 isPlanning
-                  ? theme.palette.info.main
+                  ? theme.palette[accent].main
                   : alpha(theme.palette.primary.main, 0.5),
             },
             '&:focus-within': {
-              borderColor: isPlanning ? 'info.main' : 'primary.main',
+              borderColor: isPlanning ? `${accent}.main` : 'primary.main',
               boxShadow: (theme) =>
                 isPlanning
-                  ? `0 0 0 4px ${alpha(theme.palette.info.main, 0.18)}`
+                  ? `0 0 0 4px ${alpha(theme.palette[accent].main, 0.18)}`
                   : `0 0 0 4px ${alpha(theme.palette.primary.main, 0.1)}`,
             },
           }}
@@ -380,6 +382,7 @@ export const QuickLogInput = forwardRef<
                 <AttachedFoodChip
                   key={draft.key}
                   item={draft.item}
+                  color={accent}
                   disabled={isPending}
                   onDelete={() => removeAttachedFood(draft.key)}
                 />
@@ -407,7 +410,7 @@ export const QuickLogInput = forwardRef<
               control={
                 <Switch
                   size="small"
-                  color="info"
+                  color={accent}
                   checked={isPlanning}
                   disabled={isPending}
                   onChange={(event) => onPlanningChange(event.target.checked)}
@@ -419,7 +422,7 @@ export const QuickLogInput = forwardRef<
                 flexShrink: 0,
                 '& .MuiFormControlLabel-label': {
                   typography: 'caption',
-                  color: isPlanning ? 'info.main' : 'text.secondary',
+                  color: isPlanning ? `${accent}.main` : 'text.secondary',
                   fontWeight: isPlanning ? 600 : 400,
                 },
               }}
@@ -435,12 +438,12 @@ export const QuickLogInput = forwardRef<
                 aria-label={isPlanning ? 'Add planned food' : 'Log food'}
                 sx={{
                   position: 'relative',
-                  bgcolor: 'primary.main',
-                  color: 'primary.contrastText',
+                  bgcolor: `${accent}.main`,
+                  color: `${accent}.contrastText`,
                   transition: `background-color ${SUBMIT_TRANSITION}, color ${SUBMIT_TRANSITION}`,
                   '&:hover': {
-                    bgcolor: 'primary.dark',
-                    color: 'primary.contrastText',
+                    bgcolor: `${accent}.dark`,
+                    color: `${accent}.contrastText`,
                   },
                   '&.Mui-disabled': {
                     bgcolor: 'action.disabledBackground',
@@ -460,7 +463,7 @@ export const QuickLogInput = forwardRef<
                     borderRadius: '50%',
                     display: 'grid',
                     placeItems: 'center',
-                    bgcolor: 'primary.main',
+                    bgcolor: `${accent}.main`,
                     color: 'background.paper',
                     boxShadow: 1,
                     pointerEvents: 'none',
@@ -513,10 +516,15 @@ export const QuickLogInput = forwardRef<
         />
       </form>
 
-      <CatalogSearchList items={catalogItems} onSelect={selectSearchItem} />
+      <CatalogSearchList
+        items={catalogItems}
+        color={accent}
+        onSelect={selectSearchItem}
+      />
 
       <QuickAddChips
         items={favoriteItems}
+        color={accent}
         disabled={isPending}
         onSelect={addAttachedFood}
       />
