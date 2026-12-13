@@ -49,10 +49,15 @@ export interface TrendPoint {
   readonly value: number;
 }
 
+export interface TrendSlot {
+  readonly label: string;
+  readonly title: string;
+}
+
 export interface NutrientTrend {
   readonly key: NutrientKey;
   readonly points: readonly TrendPoint[];
-  readonly slots: number;
+  readonly slots: readonly TrendSlot[];
   readonly average: number;
   readonly target: number;
   readonly hasTarget: boolean;
@@ -111,6 +116,7 @@ export function buildNutrientTrends({
 }: TrendInput): NutrientTrend[] {
   const daily = dailyNutrientTotals(entries, window);
   const buckets = bucketIndices(window);
+  const slots = buckets.map((indices) => trendSlot(window, indices));
   const rollups = bucketRollups(daily, buckets);
   const trackedDays = rollups.reduce((days, bucket) => days + bucket.days, 0);
 
@@ -122,7 +128,7 @@ export function buildNutrientTrends({
     return {
       key,
       points: bucketPoints(rollups, key),
-      slots: buckets.length,
+      slots,
       average: trackedDays === 0 ? 0 : Math.round(total / trackedDays),
       target,
       hasTarget: hasTarget && target > 0,
@@ -255,6 +261,26 @@ function bucketRollups(
 
     return { totals, days };
   });
+}
+
+function trendSlot(
+  window: TrendsWindow,
+  indices: readonly number[],
+): TrendSlot {
+  const start = dayjs(window.from).add(indices[0], 'day');
+  const end = dayjs(window.from).add(indices[indices.length - 1], 'day');
+
+  switch (window.bucket) {
+    case 'day':
+      return { label: start.format('D'), title: start.format('ddd, D MMM') };
+    case 'week':
+      return {
+        label: start.format('D'),
+        title: `${start.format('D MMM')} – ${end.format('D MMM')}`,
+      };
+    case 'month':
+      return { label: start.format('MMM'), title: start.format('MMMM YYYY') };
+  }
 }
 
 function bucketPoints(

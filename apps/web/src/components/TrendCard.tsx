@@ -57,6 +57,7 @@ export function TrendCard({ trend }: TrendCardProps) {
             targetStep={nutrient.targetStep}
             label={nutrient.label}
             color={nutrient.color}
+            formatValue={(value) => nutrient.format(value)}
           />
         </Stack>
       </CardContent>

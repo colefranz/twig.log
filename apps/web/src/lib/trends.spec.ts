@@ -117,10 +117,14 @@ describe('buildNutrientTrends', () => {
     expect(calories).toMatchObject({
       key: 'calories',
       points: [{ slot: 6, value: 700 }],
-      slots: 7,
       average: 700,
       target: 2200,
       hasTarget: true,
+    });
+    expect(calories?.slots).toHaveLength(7);
+    expect(calories?.slots[6]).toEqual({
+      label: '7',
+      title: 'Mon, 7 Dec',
     });
   });
 
@@ -156,7 +160,15 @@ describe('buildNutrientTrends', () => {
     });
     const calories = trends.find((trend) => trend.key === 'calories');
 
-    expect(calories?.slots).toBe(13);
+    expect(calories?.slots).toHaveLength(13);
+    expect(calories?.slots[6]).toEqual({
+      label: 'Jun',
+      title: 'June 2026',
+    });
+    expect(calories?.slots[12]).toEqual({
+      label: 'Dec',
+      title: 'December 2026',
+    });
     expect(calories?.points).toEqual([
       { slot: 6, value: 1300 },
       { slot: 12, value: 700 },
@@ -164,6 +176,26 @@ describe('buildNutrientTrends', () => {
     expect(calories?.average).toBe(1000);
     expect(trends.map((trend) => trend.key)).toContain('salt');
     expect(trends.map((trend) => trend.key)).toContain('sugar');
+  });
+
+  it('labels weekly buckets with their start day and span', () => {
+    const [calories] = buildNutrientTrends({
+      entries: [],
+      window: trendsWindow('3M', '2026-12-07'),
+      targets,
+      states,
+      order: NUTRIENT_KEYS,
+    });
+
+    expect(calories?.slots).toHaveLength(13);
+    expect(calories?.slots[0]).toEqual({
+      label: '8',
+      title: '8 Sep – 14 Sep',
+    });
+    expect(calories?.slots[12]).toEqual({
+      label: '1',
+      title: '1 Dec – 7 Dec',
+    });
   });
 
   it('averages only tracked days within a bucket', () => {
