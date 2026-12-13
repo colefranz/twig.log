@@ -153,7 +153,6 @@ test('syncs automatically when the app opens', async ({ page }) => {
   };
 
   await page.route('https://api.github.com/**', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 400));
     const url = new URL(route.request().url());
     if (url.pathname === `/gists/${gist.id}`) {
       await route.fulfill({ json: gist });
@@ -196,6 +195,5 @@ test('syncs automatically when the app opens', async ({ page }) => {
   gist.files['twig-log-snapshot.json'].content = JSON.stringify(updated);
 
   await page.reload();
-  await expect(page.getByText('Syncing backup…')).toBeVisible();
   await expect(page.getByText('Synced Roll')).toBeVisible();
 });

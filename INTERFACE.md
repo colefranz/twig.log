@@ -77,10 +77,9 @@ Exported as `404.html` for GitHub Pages and static hosts.
 
 ## Shared Components
 
-- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Home** (`/home`), **Trends** (`/trends`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile, the offline banner, and the cloud sync banner.
+- **App Shell** ([AppShell.tsx](./apps/web/src/components/AppShell.tsx)): Persistent `BottomNavigation` on mobile and `Tabs` header on desktop across **Home** (`/home`), **Trends** (`/trends`), **Catalog** (`/catalog`), and **Account** (`/account`). Shows the active profile and the offline banner.
 - **AI Icon** ([AiIcon.tsx](./apps/web/src/components/AiIcon.tsx)): Shared `AutoAwesome` sparkle with an accessible "AI-powered" label, used for every AI action and explanation.
 - **Offline Banner** ([OfflineBanner.tsx](./apps/web/src/components/OfflineBanner.tsx)): Explains that manual logging still works while AI actions are paused.
-- **Cloud Sync Banner** ([CloudSyncBanner.tsx](./apps/web/src/components/CloudSyncBanner.tsx)): Shows **Syncing backup…** while an automatic sync runs and warns when a sync fails without losing local data.
 - **Nutrient Editor** ([NutrientEditor.tsx](./apps/web/src/components/NutrientEditor.tsx)): Controlled nutrient form with optional AI prompt and portion multipliers.
 - **Food Editor Sheet** ([FoodEditorSheet.tsx](./apps/web/src/components/FoodEditorSheet.tsx)): Shared food form for edits, duplicates, log-as-new, and manual logging.
 - **Service Worker Registrar** ([ServiceWorkerRegistrar.tsx](./apps/web/src/components/ServiceWorkerRegistrar.tsx)): Registers `sw.js` in production builds using the configured base path.
