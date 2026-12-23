@@ -4,24 +4,16 @@ import {
   Download as DownloadIcon,
   Upload as UploadIcon,
 } from '@mui/icons-material';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
-import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
-import { refreshGeminiApiKey } from '@/lib/ai/api-key';
-import { downloadTextFile } from '@/lib/download';
-import { useStorageAdapter } from '@/lib/storage/storage-context';
-import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
+import {
+  createFileSnapshotReader,
+  createFileSnapshotWriter,
+  INVALID_BACKUP_FILE_MESSAGE,
+} from '@/core/transports';
+import { RestoreSnapshotDialog } from '@/components/RestoreSnapshotDialog';
+import { useSnapshotRestore } from '@/hooks/useSnapshotRestore';
+import { useSnapshot } from '@/lib/storage/storage-context';
 
 interface DataBackupSectionProps {
   readonly onRestored?: () => void;
@@ -34,49 +26,39 @@ export function DataBackupSection({
   showExport = true,
   showHeader = true,
 }: DataBackupSectionProps) {
-  const storage = useStorageAdapter();
-  const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [pendingImport, setPendingImport] = useState<StorageSnapshot | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
-
-  const importMutation = useMutation({
-    mutationFn: (snapshot: StorageSnapshot) => storage.importSnapshot(snapshot),
-    onSuccess: () => {
-      setPendingImport(null);
-      setError(null);
-      setNotice('Backup restored.');
-      void refreshGeminiApiKey(storage);
-      void queryClient.invalidateQueries();
-      onRestored?.();
-    },
-    onError: (importError) => {
-      setPendingImport(null);
-      setError(
-        importError instanceof Error ? importError.message : 'Import failed.',
-      );
-    },
+  const snapshot = useSnapshot();
+  const restore = useSnapshotRestore({
+    notice: 'Backup restored.',
+    onRestored,
   });
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+
+  const error = exportError ?? restore.error;
+  const notice = exportNotice ?? restore.notice;
+
+  const clearMessages = () => {
+    setExportError(null);
+    setExportNotice(null);
+    restore.setError(null);
+    restore.setNotice(null);
+  };
 
   const handleExport = async () => {
-    setError(null);
-    setNotice(null);
+    clearMessages();
     setIsExporting(true);
     try {
-      const snapshot = await storage.exportSnapshot();
-      downloadTextFile(
-        `twiglog-${new Date().toISOString().slice(0, 10)}.json`,
-        'application/json',
-        JSON.stringify(snapshot, null, 2),
-      );
-      setNotice('Backup exported.');
-    } catch (exportError) {
-      setError(
-        exportError instanceof Error ? exportError.message : 'Export failed.',
+      const exported = await snapshot.exportLocal();
+      const filename = `twiglog-${new Date().toISOString().slice(0, 10)}.json`;
+      await createFileSnapshotWriter(filename).writeRaw(exported);
+      setExportNotice('Backup exported.');
+    } catch (exportFailure) {
+      setExportError(
+        exportFailure instanceof Error
+          ? exportFailure.message
+          : 'Export failed.',
       );
     } finally {
       setIsExporting(false);
@@ -88,28 +70,18 @@ export function DataBackupSection({
     event.target.value = '';
     if (!file) return;
 
-    setError(null);
-    setNotice(null);
+    clearMessages();
     try {
-      const parsed: unknown = JSON.parse(await file.text());
-      const result = storageSnapshotSchema.safeParse(parsed);
-      if (!result.success) {
-        setError('This file is not a valid twig.log backup.');
-        return;
-      }
-      setPendingImport(normalizeSnapshot(result.data));
-    } catch {
-      setError('This file is not valid JSON.');
+      const raw = await createFileSnapshotReader(file).readRaw();
+      restore.stage(raw, INVALID_BACKUP_FILE_MESSAGE);
+    } catch (readError) {
+      restore.setError(
+        readError instanceof Error
+          ? readError.message
+          : INVALID_BACKUP_FILE_MESSAGE,
+      );
     }
   };
-
-  const pendingCounts = pendingImport
-    ? {
-        people: pendingImport.people.length,
-        logEntries: pendingImport.logEntries.length,
-        catalogItems: pendingImport.catalogItems.length,
-      }
-    : null;
 
   return (
     <>
@@ -143,8 +115,7 @@ export function DataBackupSection({
             variant="outlined"
             startIcon={<UploadIcon />}
             onClick={() => {
-              setError(null);
-              setNotice(null);
+              clearMessages();
               fileInputRef.current?.click();
             }}
           >
@@ -161,44 +132,17 @@ export function DataBackupSection({
         />
       </Stack>
 
-      <Dialog
-        open={Boolean(pendingImport)}
-        onClose={() => {
-          if (!importMutation.isPending) {
-            setPendingImport(null);
-          }
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>Replace local data?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            This backup contains {pendingCounts?.people ?? 0} people,{' '}
-            {pendingCounts?.logEntries ?? 0} log entries, and{' '}
-            {pendingCounts?.catalogItems ?? 0} catalog items. Importing replaces
-            everything currently stored in this browser.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setPendingImport(null)}
-            disabled={importMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={importMutation.isPending}
-            onClick={() =>
-              pendingImport && importMutation.mutate(pendingImport)
-            }
-          >
-            {importMutation.isPending ? 'Importing...' : 'Replace data'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <RestoreSnapshotDialog
+        open={Boolean(restore.staged)}
+        title="Replace local data?"
+        subject="backup"
+        replaceVerb="Importing"
+        pendingLabel="Importing..."
+        staged={restore.staged}
+        isApplying={restore.isApplying}
+        onCancel={restore.cancel}
+        onConfirm={restore.apply}
+      />
     </>
   );
 }

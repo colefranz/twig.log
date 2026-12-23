@@ -15,7 +15,7 @@ import {
   initialNutrientSettingsState,
   isNutrientSettingsDirty,
   nutrientSettingsReducer,
-} from '@/lib/nutrient-settings-session';
+} from '@/core/people/settings-session';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 

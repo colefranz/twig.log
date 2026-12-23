@@ -8,17 +8,19 @@ import {
   type NutrientValues,
   type StorageSnapshot,
 } from '@branz/contracts';
-import type { StorageAdapter } from '../storage/storage-adapter';
-import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
+import {
+  createIndexedDbRuntime,
+  type IndexedDbRuntime,
+} from '../../lib/storage/indexed-db/indexed-db-storage-adapter';
 import type {
   CloudBackupSettings,
   CloudBackupSettingsStore,
-} from './cloud-backup-settings';
+} from '../../lib/sync/cloud-backup-settings';
 import type {
   CloudTokenSource,
+  GistRawTransport,
   RemoteSnapshotFile,
-  RemoteSnapshotStore,
-} from './remote-snapshot-store';
+} from '../transports/gist';
 import { SyncEngine } from './sync-engine';
 
 afterEach(() => {
@@ -50,7 +52,8 @@ class MemorySettings implements CloudBackupSettingsStore {
   }
 }
 
-class MemoryRemote implements RemoteSnapshotStore {
+class MemoryRemote implements GistRawTransport {
+  readonly carriesGeminiKey = false;
   file: (RemoteSnapshotFile & { snapshot: StorageSnapshot }) | null = null;
   uploads = 0;
   private clock = 0;
@@ -63,14 +66,14 @@ class MemoryRemote implements RemoteSnapshotStore {
     );
   }
 
-  download(): Promise<StorageSnapshot> {
+  readRaw(): Promise<StorageSnapshot> {
     if (!this.file) {
       throw new Error('No remote file');
     }
     return Promise.resolve(this.file.snapshot);
   }
 
-  upload(
+  writeRaw(
     snapshot: StorageSnapshot,
     fileId: string | null,
   ): Promise<RemoteSnapshotFile> {
@@ -93,8 +96,8 @@ function tokenSource(): CloudTokenSource {
   };
 }
 
-function createStorage(): StorageAdapter {
-  return createIndexedDbStorageAdapter({
+function createStorage(): IndexedDbRuntime {
+  return createIndexedDbRuntime({
     databaseName: `branz-sync-test-${crypto.randomUUID()}`,
   });
 }
@@ -131,7 +134,7 @@ function remoteSnapshot(name: string): StorageSnapshot {
 describe('SyncEngine', () => {
   it('creates the cloud snapshot when connecting', async () => {
     const storage = createStorage();
-    await storage.createPerson({ name: 'Cole' });
+    await storage.adapter.createPerson({ name: 'Cole' });
     const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: false,
@@ -140,8 +143,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -161,6 +164,31 @@ describe('SyncEngine', () => {
     });
   });
 
+  it('never uploads the local Gemini key to the gist transport', async () => {
+    const storage = createStorage();
+    await storage.adapter.createPerson({ name: 'Cole' });
+    await storage.adapter.writeGeminiApiKey('local-gemini-key');
+    const remote = new MemoryRemote();
+    const settings = new MemorySettings({
+      enabled: false,
+      fileId: null,
+      lastSyncedAt: null,
+      pendingChanges: false,
+    });
+    const engine = new SyncEngine({
+      snapshot: storage.snapshot,
+      transport: remote,
+      auth: tokenSource(),
+      settings,
+      isOnline: () => true,
+    });
+
+    await engine.connect();
+
+    expect(remote.file?.snapshot).not.toHaveProperty('geminiApiKey');
+    expect(await storage.adapter.readGeminiApiKey()).toBe('local-gemini-key');
+  });
+
   it('pulls the cloud snapshot into an empty store when connecting', async () => {
     const storage = createStorage();
     const remote = new MemoryRemote();
@@ -176,8 +204,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -185,9 +213,9 @@ describe('SyncEngine', () => {
 
     await engine.connect();
 
-    expect((await storage.listPeople()).map((person) => person.name)).toEqual([
-      'Remote',
-    ]);
+    expect(
+      (await storage.adapter.listPeople()).map((person) => person.name),
+    ).toEqual(['Remote']);
     expect(remote.uploads).toBe(0);
     expect(remote.file?.snapshot.people.map((person) => person.name)).toEqual([
       'Remote',
@@ -220,8 +248,8 @@ describe('SyncEngine', () => {
     });
     const onRemoteApplied = vi.fn();
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       onRemoteApplied,
@@ -230,7 +258,7 @@ describe('SyncEngine', () => {
 
     await engine.syncNow();
 
-    const people = await storage.listPeople();
+    const people = await storage.adapter.listPeople();
     expect(people.map((person) => person.name)).toEqual(['Remote']);
     expect(settings.settings.lastSyncedAt).toBe('2026-11-29T12:00:00.000Z');
     expect(onRemoteApplied).toHaveBeenCalledOnce();
@@ -239,7 +267,7 @@ describe('SyncEngine', () => {
 
   it('merges local and remote changes instead of overwriting either copy', async () => {
     const storage = createStorage();
-    await storage.createPerson({ name: 'Local' });
+    await storage.adapter.createPerson({ name: 'Local' });
     const remote = new MemoryRemote();
     remote.file = {
       id: 'remote-file',
@@ -253,8 +281,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -264,7 +292,7 @@ describe('SyncEngine', () => {
     await engine.syncNow();
 
     expect(
-      (await storage.listPeople()).map((person) => person.name).sort(),
+      (await storage.adapter.listPeople()).map((person) => person.name).sort(),
     ).toEqual(['Local', 'Remote']);
     expect(
       remote.file?.snapshot.people.map((person) => person.name).sort(),
@@ -289,13 +317,13 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     let notifyWrite: () => void = () => undefined;
-    const storage = createIndexedDbStorageAdapter({
+    const storage = createIndexedDbRuntime({
       databaseName: `branz-sync-test-${crypto.randomUUID()}`,
       onWrite: () => notifyWrite(),
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -305,7 +333,7 @@ describe('SyncEngine', () => {
     await engine.syncNow();
     expect(engine.getState().hasLocalChanges).toBe(false);
 
-    await storage.createPerson({ name: 'Local' });
+    await storage.adapter.createPerson({ name: 'Local' });
     expect(engine.getState().hasLocalChanges).toBe(true);
   });
 
@@ -367,8 +395,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -376,17 +404,20 @@ describe('SyncEngine', () => {
 
     await engine.syncNow();
 
-    const people = await storage.listPeople();
+    const people = await storage.adapter.listPeople();
     expect(people).toHaveLength(1);
     expect(remote.file?.snapshot.people).toHaveLength(1);
-    const meals = await storage.getDailyMeals(people[0]!.id, '2026-11-24');
+    const meals = await storage.adapter.getDailyMeals(
+      people[0]!.id,
+      '2026-11-24',
+    );
     expect(meals.entries.map((entry) => entry.name)).toEqual(['Banana']);
   });
 
   it('leaves the cloud copy untouched when both copies already match', async () => {
     const storage = createStorage();
-    await storage.createPerson({ name: 'Cole' });
-    const snapshot = await storage.exportSnapshot();
+    await storage.adapter.createPerson({ name: 'Cole' });
+    const snapshot = await storage.adapter.exportSnapshot();
     const remote = new MemoryRemote();
     remote.file = {
       id: 'remote-file',
@@ -400,8 +431,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -418,7 +449,7 @@ describe('SyncEngine', () => {
 
   it('resumes queued local changes after a reload', async () => {
     const storage = createStorage();
-    await storage.createPerson({ name: 'Local' });
+    await storage.adapter.createPerson({ name: 'Local' });
     const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: true,
@@ -427,8 +458,8 @@ describe('SyncEngine', () => {
       pendingChanges: true,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -456,8 +487,8 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -467,7 +498,7 @@ describe('SyncEngine', () => {
     engine.startAutoSync();
     try {
       await vi.waitFor(async () => {
-        const people = await storage.listPeople();
+        const people = await storage.adapter.listPeople();
         expect(people.map((person) => person.name)).toEqual(['Remote']);
       });
       expect(engine.getState().status).toBe('idle');
@@ -478,7 +509,7 @@ describe('SyncEngine', () => {
 
   it('pushes a change after the debounce without pressing Sync now', async () => {
     const storage = createStorage();
-    const snapshot = await storage.exportSnapshot();
+    const snapshot = await storage.adapter.exportSnapshot();
     const remote = new MemoryRemote();
     remote.file = {
       id: 'remote-file',
@@ -492,13 +523,13 @@ describe('SyncEngine', () => {
       pendingChanges: false,
     });
     let notifyWrite: () => void = () => undefined;
-    const writable = createIndexedDbStorageAdapter({
+    const writable = createIndexedDbRuntime({
       databaseName: `branz-sync-test-${crypto.randomUUID()}`,
       onWrite: () => notifyWrite(),
     });
     const engine = new SyncEngine({
-      storage: writable,
-      remote,
+      snapshot: writable.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => true,
@@ -511,7 +542,7 @@ describe('SyncEngine', () => {
       await vi.waitFor(() => expect(engine.getState().status).toBe('idle'));
       expect(remote.uploads).toBe(0);
 
-      await writable.createPerson({ name: 'Local' });
+      await writable.adapter.createPerson({ name: 'Local' });
 
       await vi.waitFor(() => expect(remote.uploads).toBe(1));
       expect(remote.file?.snapshot.people.map((person) => person.name)).toEqual(
@@ -534,7 +565,7 @@ describe('SyncEngine', () => {
       removeEventListener: (type: string) => listeners.delete(type),
     });
     const storage = createStorage();
-    await storage.createPerson({ name: 'Local' });
+    await storage.adapter.createPerson({ name: 'Local' });
     const remote = new MemoryRemote();
     const settings = new MemorySettings({
       enabled: true,
@@ -544,8 +575,8 @@ describe('SyncEngine', () => {
     });
     let online = false;
     const engine = new SyncEngine({
-      storage,
-      remote,
+      snapshot: storage.snapshot,
+      transport: remote,
       auth: tokenSource(),
       settings,
       isOnline: () => online,

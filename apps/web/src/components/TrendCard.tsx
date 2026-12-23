@@ -2,8 +2,8 @@
 
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import { TrendChart } from '@/components/TrendChart';
-import type { NutrientTrend } from '@/lib/trends';
-import { nutrientPresentation } from '@/lib/nutrient-presentation';
+import type { NutrientTrend } from '@/core/trends';
+import { nutrientPresentation } from '@/core/shared/nutrient-presentation';
 
 interface TrendCardProps {
   trend: NutrientTrend;

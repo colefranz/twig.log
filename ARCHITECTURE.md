@@ -1,32 +1,235 @@
-## Project State
+# Architecture
 
-- **Local-First Storage:** People, daily logs, catalog items, and nutrient targets persist in IndexedDB behind a `StorageAdapter`; one journal module owns log entries and their catalog projection, so eating a meal and bumping its catalog item commit together. TanStack Query hooks no longer call REST CRUD endpoints.
-- **Guided Onboarding:** A device-local stepper at `/onboarding`, entered from the `+` on `/sign-in`, walks new users through install, profile, Gemini key, and finish. One ordered registry owns step order, applicability, and components; the shell owns progress, transitions, and navigation. Progress persists as `branz_onboarding_session { stepId, personId | null }` so refresh resumes by stable step id, and completion as `branz_onboarding_done_<personId>`, which deleting the person drops so a recreated profile starts fresh; completion only gates the onboarding route, never app access. Entering from `+` starts a fresh session, and going back from the Gemini key step discards the profile the run just created. Install is soft and skipped on desktop, the Gemini key is hard, and the profile step creates the person with TDEE-derived targets or, when skipped, the registry defaults.
-- **TDEE Targets:** The profile step and the Home nutrient editor share one calculator built on the National Academies 2023 adult energy equations. A `tdeeProfile` (age, sex assigned at birth, height, weight, activity level, unit system) persists on the person, and targets derive from maintenance calories with a 50% carbohydrate / 30% fat / 20% protein split and 14 g fibre per 1,000 kcal. Salt and sugar stay tracked. Applying the calculator overwrites only the calories, macro, and fibre targets, so a manually set salt or sugar goal survives, and the person keeps their profile for later recalculation. Sources live in `REFERENCES.md`.
-- **New-Device Restore:** When no local profiles exist, `/sign-in` offers GitHub Gist or portable-file restore before onboarding. Restored people are marked onboarded, and a single restored profile signs in automatically, so a new device never needs a throwaway profile.
-- **Gemini Key Storage:** The key lives in a `settings` object store beside the user data, mirrored in memory for synchronous reads and hydrated on provider mount. A legacy `branz_gemini_api_key` local-storage entry is adopted on first load. Because the key is snapshot state, portable backups and the transfer code carry it while the gist copy omits it, and an import refreshes the in-memory copy.
-- **Browser AI (BYOK):** Meal parsing, photo analysis, and nutrient recalculation run in the browser with the user's Gemini key, including four-model failover with a 200 ms second pass. One nutrient payload module derives the JSON schema, required list, prompt line, bounds, and clamped read for both operations, so each operation supplies only its instruction prose. Meal parsing names each item with a stable dish name and a separate qualifier (`half bowl`/`1 bowl`, a count, or `small`/`medium`/`large`) that the client stitches on, so a different portion changes the nutrients, never the name.
-- **Portable Backup:** Versioned JSON export/import in Account restores people, logs, catalog items, nutrient settings, and the Gemini API key.
-- **Installed App Handoff:** A gzipped base64url transfer code encodes the full snapshot, including the Gemini API key, so moving into an installed app needs no key setup. Account's **Install app** card copies it and the installed app restores it from the clipboard at sign-in, via `importSnapshot` after an overwrite confirmation. iOS Home Screen installs are the main case, because Safari and standalone IndexedDB are isolated. Connecting a gist backup in a fresh standalone store likewise pulls the cloud snapshot without uploading the empty local store.
-- **Optional Cloud Backup:** Opt-in GitHub Gist snapshot sync, run automatically on app start and after a debounced database write, that unions local and remote copies per record (`id` + newest `updatedAt`) before writing. Connecting with a personal access token is the whole setup; **Sync now** is only a manual override. Deletions are retained as `deletedAt` tombstones so a merge cannot resurrect them. A committed IndexedDB write marks local changes dirty; applying a remote snapshot does not. The snapshot lives in an unlisted gist named `twig-log-snapshot.json`, created on first connect and rediscovered by filename afterwards, and never carries the Gemini key because the gist link is readable by anyone who has it. A pasted personal access token is the only credential and stays in local storage. `RemoteSnapshotStore` and `CloudTokenSource` keep the engine independent of GitHub, and the stored settings identify the remote by gist id so a deleted gist is recreated rather than reported.
-- **Static GitHub Pages Deployment:** The web app exports to `apps/web/out`, deploys via GitHub Actions, and supports a configurable `basePath` plus static `404.html`.
-- **Public Legal Pages:** Static `/privacy` and `/terms` routes render without app chrome, state how local storage, optional gist backup, and bring-your-own-key Gemini calls handle data, and are linked from `/sign-in`, Account, and the footer of the public landing. Signed-out visitors at `/` get the full welcome landing with **Get started** calls to action at the top and bottom instead of a redirect, while signed-in visitors there are redirected to the tracker at `/home` (the un-gated landing remains reachable at `/info` via the header brand).
-- **Shared Contracts:** `packages/contracts` (`@branz/contracts`) owns the Zod schemas and types both the web app and its tests import; it must be rebuilt for the web app to see contract changes.
-- **Nutrient Registry:** `NUTRIENT_DEFINITIONS` in `packages/contracts/src/nutrients.ts` is the single source of truth for label, units, bounds, step, target key, default state, and default target. Persisted schemas, the theme palette, AI JSON schemas and clamps, summary UI, and nutrient settings all derive from `NUTRIENT_KEYS`, so adding a nutrient is a registry entry plus a color token. One presentation module keyed by `NutrientKey` spells, colours, and formats each nutrient for both UI and prompts.
-- **Flat Nutrient Storage:** Nutrient values persist as top-level fields defaulting to `0`, so additive fields parse without a snapshot version bump or IndexedDB migration. Person targets stay as flat `target*` fields; nesting them under a `targets` object was rejected as migration cost without benefit.
-- **Nutrient States:** Each person marks every known nutrient `targeted`, `tracked`, or `hidden`, seeded from registry defaults. Targeted nutrients show progress against a goal, tracked nutrients show their value only, and hidden nutrients are omitted from the UI while still being parsed and stored. States live per person and are edited on the Home nutrient card through one settings session that owns the draft, dirty check, TDEE calculator, and save; `0` target renders no progress bar.
-- **AI Scope:** Value parsing covers every known nutrient, so hiding or tracking one later retains its history instead of being promoted to targeted.
-- **Test Safety Net:** Vitest pins contracts, TDEE math and unit conversion, storage, AI clamps, onboarding progress, standalone detection, and theme; Playwright covers logging (including AI text parsing, answered by one shared network-level AI mock), entry editing, planning, previous-day isolation, sign-in, the TDEE calculator, and the onboarding flow against the static export.
-- **Installable Offline PWA:** Web manifest, app icons, service-worker app-shell precache, offline banner, and logging old entries without a network connection.
-- **Date-Paged Daily Log:** Navigate across days (Today, Yesterday, etc.), view daily meal entries grouped by logged hour, edit an entry's logged date and time, and track progress against nutrient targets. Entries store `loggedAt`; records without it fall back to `createdAt`.
-- **Trends:** `/trends` charts each visible nutrient over `7D`, `1M`, `3M`, and `1Y` windows. Eaten entries aggregate into daily totals for CSV export, while chart series omit zero days and empty `3M`/`1Y` weekly or calendar-month buckets, so gaps connect adjacent nonzero points. Averages (overall and per bucket) divide by the days whose total for that nutrient was nonzero, so untracked days and logged zeros contribute nothing. Planned entries are excluded, targeted nutrients get a dashed target line, and **Export CSV** writes the selected window's daily rows with a fixed dietician/LLM column set, blank target cells for tracked or hidden nutrients, and semicolon-joined meal names.
-- **Planning Mode:** A composer toggle saves submissions to `logEntries` with `status: 'planned'`. Planned nutrients stack above eaten progress in a single `info` accent across all Daily Nutrient bars, planned items render above the eaten log, and marking one eaten stamps the current time on its planned date before moving it into the eaten totals. Planned entries reach the catalog only once eaten.
-- **Plain-Text Agent Logging:** Natural language input parsed into structured log entries.
-- **Multimodal Food Logging:** Photo logging via camera capture or upload, with client-side compression.
-- **User & Target Management:** Person selection, account page with a renameable identity, logout and user deletion, and a Home nutrient settings editor for states, manual targets, and the TDEE calculator.
-- **Navigation Shell:** Persistent `BottomNavigation` on mobile and `Tabs` on desktop for Home, Catalog, and Account.
-- **Catalog (`CatalogItem`):** Logged meals elevated into a canonical catalog (`/catalog`) with favorite pinning, search/filtering, per-item editing and deletion, and favorite quick-add chips beneath the log input ordered by recency. The full catalog is prefetched on `/home` and powers catalog search while logging. One row exists per normalized name, and the newest log for that name supplies its nutrient values.
-- **Catalog Search:** A full-width search field below the input expands a filterable list of non-favorites on focus. Selecting an item attaches a removable chip (name + calories) in its own row and bumps its recency, while its exact nutrient values ride along as an attached food; input containing only chips logs them directly without calling Gemini.
-- **Entry Editing:** Reusable nutrient input used for both catalog items and log entries, with quick portion multipliers (`0.5x`, `0.75x`, `1.5x`, `2x`).
-- **Gemini Model Failover:** Unified `generate()` with a four-model fallback list, a 200 ms second pass when all four fail, and per-model failures logged to the browser console before the aggregated error is thrown.
-- **Warm Botanical Theme:** Custom MUI theme with self-hosted Plus Jakarta Sans, card-based entries, and each view led by a single primary action.
+twig.log is a local-first, browser-only PWA. All user data lives in IndexedDB; AI calls go directly from the browser to Gemini with the user's own key; GitHub Gist sync is optional. `packages/contracts` is the shared contract and nutrient kernel; `apps/web/src/core` contains headless domain modules; `apps/web/src/lib`, hooks, components, and routes form the React/app adapter shell.
+
+## System shape
+
+```mermaid
+flowchart TB
+  subgraph Browser["Browser: static Next.js app"]
+    Views["Routes + components"]
+    Bindings["App bindings<br/>StorageProvider · SyncProvider · useSnapshotRestore<br/>useGeminiKeyEditor · api-key cache"]
+    Core["Core modules<br/>Identity · People · Journal · Snapshot<br/>Transports · Sync · Trends · AI"]
+    Adapters["Adapters<br/>IndexedDB storage · file/clipboard/gist IO<br/>KeyValue · Google GenAI client"]
+  end
+
+  Contracts["@branz/contracts<br/>Zod schemas · types · nutrient kernel"]
+  IDB[("IndexedDB<br/>branz-calories v2")]
+  LS[("localStorage<br/>identity · onboarding · gist keys")]
+  Gemini["Gemini API"]
+  Gist["GitHub Gist API"]
+
+  Views --> Bindings
+  Bindings --> Core
+  Views --> Core
+  Core --> Contracts
+  Core --> Adapters
+  Adapters --> IDB
+  Adapters --> LS
+  Adapters --> Gemini
+  Adapters --> Gist
+```
+
+- `core/*` is React-free and storage-format-aware only through ports/contracts.
+- `lib/*` contains browser adapters and app bindings over the core modules. Views and hooks import core domain modules directly; no passthrough re-export facades remain under `lib/*`.
+- No server exists in the app path: static export, client-side IndexedDB, direct BYOK AI calls, and optional direct GitHub API calls.
+
+## Module map
+
+```mermaid
+flowchart LR
+  Contracts["@branz/contracts<br/>snapshot v1 · stored records<br/>nutrient registry · TDEE"]
+
+  subgraph Core["apps/web/src/core"]
+    Storage["Storage<br/>IndexedDB ports · transactions · clock"]
+    Identity["Identity<br/>active person · onboarding markers"]
+    People["People<br/>profiles · nutrient settings"]
+    Journal["Journal<br/>logs · catalog projection"]
+    Snapshot["Snapshot<br/>validate · reconcile · apply<br/>key policy · events"]
+    Transports["Transports<br/>file · clipboard code · gist"]
+    Sync["Sync<br/>schedule · connection · dirty"]
+    Trends["Trends<br/>windows · chart series · CSV"]
+    AI["AI<br/>parseMeals · recalc drafts"]
+    Shared["Shared<br/>presentation · normalize · sum · uuid"]
+    Settings["Settings<br/>KeyValue port"]
+  end
+
+  Identity --> People
+  Identity --> Settings
+  People --> Storage
+  Journal --> Storage
+  Snapshot --> Storage
+  Sync --> Snapshot
+  Sync --> Transports
+  Transports --> Contracts
+  People --> Contracts
+  Journal --> Contracts
+  Snapshot --> Contracts
+  Trends --> Contracts
+  AI --> Contracts
+  AI --> Shared
+  Storage --> Contracts
+```
+
+| Module                            | Owns                                                                                                                                         | Does not own                                                 |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `core/storage`                    | The unchanged `branz-calories` v2 stores/indexes, typed transactions, monotonic timestamps, UUIDs, `onWrite` notification                    | Domain rules, projections, sync policy, key transport policy |
+| `core/people`                     | Profile CRUD, settings updates, TDEE-derived targets, atomic delete tombstones across people/logs/catalog                                    | Active-person pointer, journal reads                         |
+| `core/people/settings-session.ts` | Pure nutrient-settings draft reducer and dirty check                                                                                         | Persistence, React state                                     |
+| `core/identity`                   | Active-person pointer, onboarding session/completion keys, rename/select/sign-out/forget                                                     | Person records, UI routing                                   |
+| `core/journal`                    | Log/catalog commands, eaten-only catalog projection in the same write transaction, slim day/range reads                                      | React, cache keys, AI transport                              |
+| `core/snapshot`                   | Snapshot v1 validation/normalization/equality/reconcile, Gemini-key transport policy, replaces/apply, `dirty` outcome, awaited applied event | File/clipboard/gist IO, sync scheduling, React               |
+| `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesGeminiKey`                                                | Schema policy, key stripping, merge, replace                 |
+| `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                | Merge math, snapshot shape, key stripping                    |
+| `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                | Storage reads, chart rendering                               |
+| `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model retry/failover via injected API-key getter and model client                             | API-key storage/cache, log/catalog persistence               |
+| `core/shared`                     | Pure nutrient presentation, name normalization, totals, typed-object helpers, UUID                                                           | Storage, transports                                          |
+
+### App bindings and compatibility layer
+
+`lib/storage/indexed-db/indexed-db-storage-adapter.ts` creates one shared `IndexedDbDatabase`, a core `Storage`, a core `Snapshot`, and the legacy `StorageAdapter` facade (`createIndexedDbRuntime`). `StorageProvider` exposes the adapter and Snapshot context, hydrates the Gemini key, and subscribes once to Snapshot applied events to refresh the cached key and invalidate React Query caches.
+
+`lib/ai/api-key.ts` owns the in-memory key cache and the one-time legacy `branz_gemini_api_key` localStorage migration into IndexedDB settings. `lib/ai/gemini.ts` wires core AI to that key cache and the Google GenAI adapter. `lib/sync` owns browser-local connection settings and GitHub token persistence; `SyncProvider` builds the core engine and passes runtime writes to `markDirty()`.
+
+The remaining legacy surface is limited to live adapters: the `StorageAdapter` modules under `lib/storage/indexed-db/` (still consumed by existing views and tests), browser auth/settings adapters in `lib/sync`, the BYOK key cache/binding in `lib/ai`, and browser identity/onboarding wrappers. Core tests live beside core modules; dead compatibility facades and their duplicate tests were removed.
+
+## Physical data contract
+
+The physical shape is frozen; the rewrite added no migration.
+
+- **IndexedDB:** `branz-calories`, version `2`; stores `people(id)`, `logEntries(id)`, `catalogItems(id)`, `settings(key)`. Indexes: unique `people.by_name_key`, `logEntries.by_person`, `logEntries.by_person_date`, `catalogItems.by_person`, unique `catalogItems.by_person_name`. Stored records retain `updatedAt`, `deletedAt`, `nameKey`, `normalizedName`.
+- **Snapshot wire format:** `StorageSnapshot` version `1` everywhere (`.json` file, `twiglog1.` transfer code, `twig-log-snapshot.json` gist).
+- **localStorage keys:** `calorie_tracker_user`, `branz_onboarding_session`, `branz_onboarding_done_<personId>`, `branz_gist_token`, `branz_gist_backup`; legacy `branz_gemini_api_key` is only read for migration then removed.
+
+Tombstones (`deletedAt`) are preserved in snapshots and merges so deleted records cannot be resurrected by another device.
+
+## Snapshot and restore flow
+
+One Snapshot module owns all backup semantics:
+
+- `exportLocal()` reads full local state including the Gemini key when present.
+- `validate` / `normalize` repair old snapshots (duplicate people are collapsed and dependent records remapped) without changing the wire shape.
+- `reconcile(local, remote)` unions records by `id` and picks newest `updatedAt`; duplicate people by `nameKey` are remapped, tombstones win over older live copies, catalog rows are unique per person + normalized name, and the key prefers local then remote.
+- `keyPolicy.forTransport(snapshot, transport)` strips the Gemini key only for transports with `carriesGeminiKey: false` (gist). File and clipboard carry the key.
+- `apply(snapshot, { dirty })` writes normalized data, preserves a local key when the incoming snapshot has none, returns `{ counts, hasKey, dirty, people }`, and awaits the applied event.
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Flow as Backup flow<br/>useSnapshotRestore + dialog
+  participant Source as File / Clipboard transport
+  participant Snap as Snapshot module
+  participant Store as Storage (IndexedDB)
+  participant Event as StorageProvider snapshot listener
+  participant Key as Gemini key cache
+  participant Query as TanStack Query cache
+
+  User->>Flow: choose file / restore clipboard code
+  Flow->>Source: readRaw()
+  Source-->>Flow: raw payload
+  Flow->>Snap: stage(raw)
+  Snap-->>Flow: normalized snapshot + counts + hasKey
+  Flow->>User: one confirm dialog
+  User->>Flow: confirm Replace data
+  Flow->>Snap: replace(snapshot)
+  Snap->>Store: writeAll() (preserves local key if keyless)
+  Snap->>Event: await snapshot-applied event (dirty: true)
+  Event->>Key: refresh key
+  Event->>Query: invalidate all queries
+  Snap-->>Flow: outcome { counts, hasKey, people }
+  Flow->>User: success notice / onRestored
+```
+
+A user restore uses `dirty: true`, which marks an active sync upload pending. A remote-applied snapshot uses `dirty: false` and must not start an upload loop.
+
+## Sync flow
+
+Sync is orchestration only. It takes a core `Snapshot`, a raw `GistRawTransport`, a `CloudTokenSource`, and a connection-settings store. It never implements snapshot merge math, schema validation, or key stripping itself.
+
+```mermaid
+sequenceDiagram
+  participant Sync as SyncEngine
+  participant Transport as Raw gist transport
+  participant Snap as Snapshot module
+  participant Store as Storage
+  participant Event as Snapshot applied event
+
+  Note over Sync: app start · debounced local write · online retry · Sync now
+  Sync->>Transport: findFile(fileId)
+  alt remote newer than last sync
+    Sync->>Transport: readRaw(fileId)
+    Transport-->>Sync: raw JSON
+    Sync->>Snap: validate(raw)
+    Sync->>Store: exportLocal() via Snapshot
+    Sync->>Snap: reconcile(local, remote)
+    alt merged differs from remote
+      Sync->>Snap: keyPolicy.forTransport(merged, gist)
+      Sync->>Transport: writeRaw(keyless snapshot)
+    end
+    Sync->>Snap: apply(merged, { dirty: false })
+    Snap->>Store: writeAll()
+    Snap->>Event: await snapshot-applied
+  else local dirty
+    Sync->>Snap: exportLocal()
+    Sync->>Snap: keyPolicy.forTransport(local, gist)
+    Sync->>Transport: writeRaw(keyless snapshot)
+  end
+```
+
+`Storage.onWrite` notifies the app that local writes happened, so `SyncEngine.markDirty()` persists pending state and schedules a debounced sync. During a remote apply, the engine guards its own write notification so the applied snapshot does not mark itself dirty. Gist transport capability is `carriesGeminiKey: false`; a keyless remote snapshot applied locally preserves any local Gemini key.
+
+Connection metadata uses `branz_gist_backup`; the personal access token lives under `branz_gist_token` and stale legacy cloud-backup keys are cleaned on startup. A deleted remote gist is recreated by finding by filename again.
+
+## Journal and identity write paths
+
+Journal writes and catalog projection share one IndexedDB transaction: eating a food creates or revives its catalog row and bumps `logCount`/newest values atomically. Planned entries do not enter the catalog until marked eaten. People deletion tombstones the person and all of their log/catalog rows in one transaction.
+
+```mermaid
+sequenceDiagram
+  participant UI as Home / Catalog
+  participant Journal as core Journal
+  participant Store as core Storage (single transaction)
+
+  UI->>Journal: log / plan / quickLog / edit / markEaten
+  Journal->>Store: journal.write(transaction)
+  Store->>Store: logEntries put/add + catalog projection (eaten only)
+  Store-->>Journal: stored records
+  Journal-->>UI: mapped LogEntry / CatalogItem
+  UI->>UI: invalidate day + catalog queries
+```
+
+Identity owns browser-local keys: `calorie_tracker_user`, `branz_onboarding_session`, and `branz_onboarding_done_<personId>`. `browserIdentity` publishes changes through a browser event plus `storage` events; React reads it through `useActiveUser`. Forget/rename/delete coordinate through the Identity/People boundary without views reading localStorage directly.
+
+## Trends and AI boundaries
+
+```mermaid
+flowchart LR
+  Journal["core Journal range/day"] --> Trends["core Trends<br/>window · buildNutrientTrends · toCsv"]
+  People["core People targets/states"] --> Trends
+  Trends --> TrendsUI["/trends cards + CSV download"]
+
+  UI["Home / FoodEditor"] --> Binding["lib/ai/gemini binding<br/>browser key + Google adapter"]
+  Binding --> CoreAI["core AI<br/>createGemini · prompts/schema · failover"]
+  CoreAI --> Drafts["draft NutrientEntryInput[] /<br/>RecalculatedNutrientsResponse"]
+  Drafts --> UI
+  UI --> Journal
+```
+
+- Trends is pure read-side computation over a journal range plus a person's targets/states; it has no storage or React imports.
+- AI produces drafts only. Callers persist drafts through Journal/People; core AI has no storage dependency and receives API-key and model-client functions through its options. The default Google GenAI adapter is the only place that calls the SDK client.
+
+## Invariants to preserve when changing code
+
+1. **One snapshot contract, one merge rule.** Do not reimplement normalize/merge/key policy in UI, transports, or sync.
+2. **Transport capability, not transport policy.** File/clipboard carry the Gemini key; gist does not. Transports move bytes only.
+3. **Dirty semantics live at the Snapshot/Sync seam.** User restores are dirty; remote applies are not.
+4. **Snapshot applied side effects happen once.** Key refresh and query invalidation subscribe to the Snapshot event; do not duplicate them in views or sync.
+5. **Storage stays physical.** No schema/version/index changes or migrations; domain semantics live in core modules.
+6. **AI never persists.** AI returns drafts; Journal owns log/catalog writes and projection.
+7. **Legacy imports remain thin.** `lib/*` compatibility files should re-export or adapt core code rather than accumulating duplicate rules.
+
+## Verification
+
+- Vitest covers contracts, physical storage contracts, People/Identity, Journal projection, Snapshot merge/key policy/apply, raw transports, Sync scenarios, Trends, and AI parsing/failover.
+- Playwright covers the static export UI including logging/AI mocks, planning, sign-in/restore, onboarding, TDEE, and Trends CSV download.
+- `npm test`, `npm run lint -w web`, `npx tsc --noEmit -p apps/web/tsconfig.json`, Prettier, and `npm run build` are the required local verification set.

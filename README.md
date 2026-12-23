@@ -20,6 +20,8 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 
 ## Architecture
 
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the module map, Mermaid diagrams, ownership invariants, snapshot/sync flows, and the unchanged physical data contract.
+
 ```
                      ┌──────────────────────────────┐
    browser ─────────▶│  Static Next.js app          │

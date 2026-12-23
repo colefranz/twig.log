@@ -21,7 +21,7 @@ import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 import {
   nutrientPresentation,
   type NutrientPresentation,
-} from '@/lib/nutrient-presentation';
+} from '@/core/shared/nutrient-presentation';
 
 const portionMultipliers = [
   { value: 0.5, label: '0.5x' },

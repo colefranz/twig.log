@@ -4,8 +4,8 @@ import {
   type NutrientValues,
 } from '@branz/contracts';
 import { Type } from '@google/genai';
-import { nutrientPresentation } from '../nutrient-presentation';
-import { fromEntries } from '../typed-object';
+import { nutrientPresentation } from '../shared/nutrient-presentation';
+import { fromEntries } from '../shared/typed-object';
 
 export interface NutrientPayload<T> {
   readonly properties: Record<string, { readonly type: Type }>;

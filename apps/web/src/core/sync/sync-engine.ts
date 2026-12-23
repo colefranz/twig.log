@@ -1,17 +1,16 @@
 import type { StorageSnapshot } from '@branz/contracts';
-import type { StorageAdapter } from '../storage/storage-adapter';
+import type { Snapshot } from '../snapshot';
+import {
+  CloudAuthError,
+  type CloudTokenSource,
+  type GistRawTransport,
+  type RemoteSnapshotFile,
+} from '../transports/gist';
 import {
   DISABLED_CLOUD_BACKUP,
   type CloudBackupSettings,
   type CloudBackupSettingsStore,
-} from './cloud-backup-settings';
-import {
-  CloudAuthError,
-  type CloudTokenSource,
-  type RemoteSnapshotFile,
-  type RemoteSnapshotStore,
-} from './remote-snapshot-store';
-import { mergeSnapshots, snapshotsEqual } from './snapshot-merge';
+} from './connection-settings';
 
 export type SyncStatus =
   'disconnected' | 'idle' | 'syncing' | 'offline' | 'error';
@@ -23,8 +22,8 @@ export interface SyncState {
 }
 
 export interface SyncEngineOptions {
-  storage: StorageAdapter;
-  remote: RemoteSnapshotStore;
+  snapshot: Snapshot;
+  transport: GistRawTransport;
   auth: CloudTokenSource;
   settings: CloudBackupSettingsStore;
   onRemoteApplied?: () => void;
@@ -40,9 +39,17 @@ const DISCONNECTED_STATE: SyncState = Object.freeze({
   lastSyncedAt: null,
 });
 
+function validateRemote(snapshot: Snapshot, raw: unknown): StorageSnapshot {
+  try {
+    return snapshot.validate(raw);
+  } catch {
+    throw new Error('The cloud backup is not a valid twig.log snapshot.');
+  }
+}
+
 export class SyncEngine {
-  private readonly storage: StorageAdapter;
-  private readonly remote: RemoteSnapshotStore;
+  private readonly snapshot: Snapshot;
+  private readonly transport: GistRawTransport;
   private readonly auth: CloudTokenSource;
   private readonly settingsStore: CloudBackupSettingsStore;
   private readonly isOnline: () => boolean;
@@ -59,8 +66,8 @@ export class SyncEngine {
   private autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(options: SyncEngineOptions) {
-    this.storage = options.storage;
-    this.remote = options.remote;
+    this.snapshot = options.snapshot;
+    this.transport = options.transport;
     this.auth = options.auth;
     this.onRemoteApplied = options.onRemoteApplied;
     this.autoSyncDelayMs =
@@ -111,7 +118,7 @@ export class SyncEngine {
     this.syncing = true;
     try {
       await this.auth.ensureToken({ interactive: true, secret });
-      const file = await this.remote.findFile(this.settings.fileId);
+      const file = await this.transport.findFile(this.settings.fileId);
 
       this.persist({
         enabled: true,
@@ -262,7 +269,7 @@ export class SyncEngine {
   }
 
   private async reconcile(): Promise<void> {
-    const file = await this.remote.findFile(this.settings.fileId);
+    const file = await this.transport.findFile(this.settings.fileId);
 
     if (file && this.isRemoteNewerThanLastSync(file)) {
       await this.mergeWithRemote(file);
@@ -279,8 +286,9 @@ export class SyncEngine {
 
   private async push(): Promise<void> {
     const generation = this.dirtyGeneration;
-    const snapshot = await this.storage.exportSnapshot();
-    const file = await this.remote.upload(snapshot, this.settings.fileId);
+    const local = await this.snapshot.exportLocal();
+    const payload = this.snapshot.keyPolicy.forTransport(local, this.transport);
+    const file = await this.transport.writeRaw(payload, this.settings.fileId);
     const hasLocalChanges = generation !== this.dirtyGeneration;
 
     this.persist({
@@ -297,20 +305,24 @@ export class SyncEngine {
 
   private async mergeWithRemote(file: RemoteSnapshotFile): Promise<void> {
     const generation = this.dirtyGeneration;
-    const local = await this.storage.exportSnapshot();
-    const remote = await this.remote.download(file.id);
-    const merged = mergeSnapshots(local, remote);
+    const local = await this.snapshot.exportLocal();
+    const raw = await this.transport.readRaw(file.id);
+    const remote = validateRemote(this.snapshot, raw);
+    const merged = this.snapshot.reconcile(local, remote);
 
-    const uploaded = snapshotsEqual(merged, remote)
+    const uploaded = this.snapshot.equal(merged, remote)
       ? null
-      : await this.remote.upload(merged, this.settings.fileId);
+      : await this.transport.writeRaw(
+          this.snapshot.keyPolicy.forTransport(merged, this.transport),
+          this.settings.fileId,
+        );
 
-    const current = await this.storage.exportSnapshot();
-    await this.importRemote(
+    const current = await this.snapshot.exportLocal();
+    const next =
       generation === this.dirtyGeneration
         ? merged
-        : mergeSnapshots(current, merged),
-    );
+        : this.snapshot.reconcile(current, merged);
+    await this.importRemote(next);
 
     const hasLocalChanges = generation !== this.dirtyGeneration;
     const fileId = uploaded?.id ?? file.id;
@@ -329,10 +341,10 @@ export class SyncEngine {
     this.onRemoteApplied?.();
   }
 
-  private async importRemote(snapshot: StorageSnapshot): Promise<void> {
+  private async importRemote(value: StorageSnapshot): Promise<void> {
     this.applyingRemote = true;
     try {
-      await this.storage.importSnapshot(snapshot);
+      await this.snapshot.apply(value, { dirty: false });
     } finally {
       this.applyingRemote = false;
     }

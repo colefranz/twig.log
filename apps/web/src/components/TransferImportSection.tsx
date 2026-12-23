@@ -1,106 +1,45 @@
 'use client';
 
 import { ContentPaste as ContentPasteIcon } from '@mui/icons-material';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
-import type { StorageSnapshot } from '@branz/contracts';
-import { refreshGeminiApiKey } from '@/lib/ai/api-key';
-import { decodeSnapshotTransfer } from '@/lib/storage/snapshot-transfer';
-import { useStorageAdapter } from '@/lib/storage/storage-context';
-import { normalizeSnapshot } from '@/lib/sync/snapshot-merge';
+import { RestoreSnapshotDialog } from '@/components/RestoreSnapshotDialog';
+import {
+  createClipboardTransport,
+  INVALID_TRANSFER_MESSAGE,
+} from '@/core/transports';
+import { useSnapshotRestore } from '@/hooks/useSnapshotRestore';
 
 interface TransferImportSectionProps {
   readonly onRestored?: () => void;
 }
 
-function invalidCodeMessage(decodeError: unknown): string {
-  return decodeError instanceof Error
-    ? decodeError.message
-    : 'This is not a valid twig.log transfer code.';
-}
-
 export function TransferImportSection({
   onRestored,
 }: TransferImportSectionProps) {
-  const storage = useStorageAdapter();
-  const queryClient = useQueryClient();
-  const [pendingImport, setPendingImport] = useState<StorageSnapshot | null>(
-    null,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const restore = useSnapshotRestore({
+    notice: 'Transfer restored.',
+    onRestored,
+  });
   const [isReading, setIsReading] = useState(false);
 
-  const importMutation = useMutation({
-    mutationFn: (snapshot: StorageSnapshot) => storage.importSnapshot(snapshot),
-    onSuccess: () => {
-      setPendingImport(null);
-      setError(null);
-      setNotice('Transfer restored.');
-      void refreshGeminiApiKey(storage);
-      void queryClient.invalidateQueries();
-      onRestored?.();
-    },
-    onError: (importError) => {
-      setError(
-        importError instanceof Error ? importError.message : 'Import failed.',
-      );
-    },
-  });
-
   const handleRestoreFromClipboard = async () => {
-    setError(null);
-    setNotice(null);
+    restore.setError(null);
+    restore.setNotice(null);
     setIsReading(true);
     try {
-      let source = '';
-      try {
-        source = await navigator.clipboard.readText();
-      } catch {
-        setError(
-          'Couldn’t read the clipboard. Allow clipboard access for this site, copy the transfer code on the other device, then try again.',
-        );
-        return;
-      }
-      if (!source.trim()) {
-        setError(
-          'Your clipboard is empty. Copy the transfer code on the other device, then try again.',
-        );
-        return;
-      }
-      try {
-        const snapshot = await decodeSnapshotTransfer(source);
-        setPendingImport(normalizeSnapshot(snapshot));
-      } catch (decodeError) {
-        setError(invalidCodeMessage(decodeError));
-      }
+      const raw = await createClipboardTransport().readRaw();
+      restore.stage(raw, INVALID_TRANSFER_MESSAGE);
+    } catch (readError) {
+      restore.setError(
+        readError instanceof Error
+          ? readError.message
+          : INVALID_TRANSFER_MESSAGE,
+      );
     } finally {
       setIsReading(false);
     }
   };
-
-  const handleCancel = () => {
-    setPendingImport(null);
-  };
-
-  const pendingCounts = pendingImport
-    ? {
-        people: pendingImport.people.length,
-        logEntries: pendingImport.logEntries.length,
-        catalogItems: pendingImport.catalogItems.length,
-      }
-    : null;
 
   return (
     <>
@@ -115,15 +54,15 @@ export function TransferImportSection({
           </Typography>
         </div>
 
-        {error && <Alert severity="error">{error}</Alert>}
-        {notice && <Alert severity="success">{notice}</Alert>}
+        {restore.error && <Alert severity="error">{restore.error}</Alert>}
+        {restore.notice && <Alert severity="success">{restore.notice}</Alert>}
 
         <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
           <Button
             variant="contained"
             size="small"
             startIcon={<ContentPasteIcon />}
-            disabled={isReading || importMutation.isPending}
+            disabled={isReading || restore.isApplying}
             onClick={() => void handleRestoreFromClipboard()}
           >
             {isReading ? 'Reading…' : 'Restore from clipboard'}
@@ -131,44 +70,17 @@ export function TransferImportSection({
         </Stack>
       </Stack>
 
-      <Dialog
-        open={Boolean(pendingImport)}
-        onClose={() => {
-          if (!importMutation.isPending) {
-            handleCancel();
-          }
-        }}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle>Restore transfer?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            This transfer contains {pendingCounts?.people ?? 0} people,{' '}
-            {pendingCounts?.logEntries ?? 0} log entries, and{' '}
-            {pendingCounts?.catalogItems ?? 0} catalog items.
-            {pendingImport?.geminiApiKey && (
-              <> It also includes your Gemini API key.</>
-            )}{' '}
-            Restoring replaces everything currently stored in this browser.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={handleCancel} disabled={importMutation.isPending}>
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={importMutation.isPending}
-            onClick={() =>
-              pendingImport && importMutation.mutate(pendingImport)
-            }
-          >
-            {importMutation.isPending ? 'Restoring…' : 'Replace data'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <RestoreSnapshotDialog
+        open={Boolean(restore.staged)}
+        title="Restore transfer?"
+        subject="transfer"
+        replaceVerb="Restoring"
+        pendingLabel="Restoring…"
+        staged={restore.staged}
+        isApplying={restore.isApplying}
+        onCancel={restore.cancel}
+        onConfirm={restore.apply}
+      />
     </>
   );
 }

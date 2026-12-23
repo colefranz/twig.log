@@ -1,6 +1,6 @@
 import { emptyNutrientValues, type LogEntry } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
-import { sumTotals } from './records';
+import { sumTotals } from './sum-totals';
 
 function entry(overrides: Partial<LogEntry> = {}): LogEntry {
   return {

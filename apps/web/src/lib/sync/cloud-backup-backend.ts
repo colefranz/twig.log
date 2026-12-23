@@ -1,9 +1,9 @@
+import {
+  createGistRawTransport,
+  type CloudTokenSource,
+  type GistRawTransport,
+} from '../../core/transports/gist';
 import { GistAuth } from './gist-auth';
-import { GitHubGistSnapshotStore } from './github-gist-provider';
-import type {
-  CloudTokenSource,
-  RemoteSnapshotStore,
-} from './remote-snapshot-store';
 
 export interface CloudCredential {
   label: string;
@@ -18,7 +18,7 @@ export interface CloudBackupBackend {
   summary: string;
   credential: CloudCredential;
   auth: CloudTokenSource;
-  remote: RemoteSnapshotStore;
+  transport: GistRawTransport;
 }
 
 const GIST_TOKEN_HELP_URL =
@@ -38,6 +38,6 @@ export function createCloudBackupBackend(): CloudBackupBackend {
       helpUrl: GIST_TOKEN_HELP_URL,
     },
     auth,
-    remote: new GitHubGistSnapshotStore(auth),
+    transport: createGistRawTransport(auth),
   };
 }

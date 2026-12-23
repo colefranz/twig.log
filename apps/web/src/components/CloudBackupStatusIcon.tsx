@@ -6,7 +6,7 @@ import {
   CloudQueue as CloudQueueIcon,
   CloudSync as CloudSyncIcon,
 } from '@mui/icons-material';
-import type { SyncStatus } from '@/lib/sync/sync-engine';
+import type { SyncStatus } from '@/core/sync/sync-engine';
 
 export type CloudStatusTone =
   'success' | 'info' | 'warning' | 'error' | 'disabled';

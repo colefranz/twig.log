@@ -17,7 +17,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react';
 import { pickTargets } from '@branz/contracts';
 import { TrendCard } from '@/components/TrendCard';
 import { useActivePerson } from '@/hooks/useActivePerson';
-import { downloadTextFile } from '@/lib/download';
+import { downloadTextFile } from '@/core/platform/download';
 import {
   buildNutrientTrends,
   DEFAULT_TRENDS_RANGE,
@@ -27,7 +27,7 @@ import {
   TRENDS_RANGE_LABELS,
   toTrendCsv,
   type TrendsRange,
-} from '@/lib/trends';
+} from '@/core/trends';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 

@@ -8,9 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { refreshGeminiApiKey } from '../ai/api-key';
-import { createIndexedDbStorageAdapter } from '../storage/indexed-db/indexed-db-storage-adapter';
+import { createIndexedDbRuntime } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
 import {
   createCloudBackupBackend,
@@ -20,7 +18,7 @@ import {
   createCloudBackupSettingsStore,
   removeStaleCloudBackupKeys,
 } from './cloud-backup-settings';
-import { SyncEngine, type SyncState } from './sync-engine';
+import { SyncEngine, type SyncState } from '../../core/sync/sync-engine';
 
 export interface CloudBackupApi extends SyncState {
   name: string;
@@ -35,28 +33,23 @@ export interface CloudBackupApi extends SyncState {
 const SyncContext = createContext<CloudBackupApi | null>(null);
 
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const [system] = useState(() => {
     removeStaleCloudBackupKeys();
     const backend = createCloudBackupBackend();
     let notifyWrite: () => void = () => undefined;
-    const storage = createIndexedDbStorageAdapter({
+    const runtime = createIndexedDbRuntime({
       onWrite: () => notifyWrite(),
     });
 
     const engine = new SyncEngine({
-      storage,
-      remote: backend.remote,
+      snapshot: runtime.snapshot,
+      transport: backend.transport,
       auth: backend.auth,
       settings: createCloudBackupSettingsStore(backend.settingsKey),
-      onRemoteApplied: () => {
-        void refreshGeminiApiKey(storage);
-        void queryClient.invalidateQueries();
-      },
     });
     notifyWrite = () => engine.markDirty();
 
-    return { backend, engine, storage };
+    return { backend, engine, runtime };
   });
 
   useEffect(() => {
@@ -83,7 +76,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   return (
     <SyncContext.Provider value={value}>
-      <StorageProvider adapter={system.storage}>{children}</StorageProvider>
+      <StorageProvider runtime={system.runtime}>{children}</StorageProvider>
     </SyncContext.Provider>
   );
 }

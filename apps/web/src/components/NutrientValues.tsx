@@ -2,7 +2,7 @@ import type { NutrientValues } from '@branz/contracts';
 import { Box } from '@mui/material';
 import { Fragment } from 'react';
 import { useVisibleNutrientKeys } from '@/components/NutrientVisibilityProvider';
-import { nutrientPresentation } from '@/lib/nutrient-presentation';
+import { nutrientPresentation } from '@/core/shared/nutrient-presentation';
 
 export interface NutrientValuesProps {
   nutrients: NutrientValues;

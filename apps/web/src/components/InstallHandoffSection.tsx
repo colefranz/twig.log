@@ -10,11 +10,11 @@ import {
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
-import { encodeSnapshotTransfer } from '@/lib/storage/snapshot-transfer';
-import { useStorageAdapter } from '@/lib/storage/storage-context';
+import { encodeSnapshotTransferCode } from '@/core/transports';
+import { useSnapshot } from '@/lib/storage/storage-context';
 
 export function InstallHandoffSection() {
-  const storage = useStorageAdapter();
+  const snapshot = useSnapshot();
   const [payload, setPayload] = useState<string | null>(null);
   const [showCode, setShowCode] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -23,12 +23,12 @@ export function InstallHandoffSection() {
 
   const createCode = async (): Promise<string | null> => {
     try {
-      const snapshot = await storage.exportSnapshot();
-      if (snapshot.people.length === 0) {
+      const exported = await snapshot.exportLocal();
+      if (exported.people.length === 0) {
         setError('No profiles to move yet. Create a profile first.');
         return null;
       }
-      return await encodeSnapshotTransfer(snapshot);
+      return await encodeSnapshotTransferCode(exported);
     } catch {
       setError('Could not create a transfer code. Try again.');
       return null;

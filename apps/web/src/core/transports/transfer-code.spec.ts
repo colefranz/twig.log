@@ -8,9 +8,9 @@ import {
 } from '@branz/contracts';
 import {
   SNAPSHOT_TRANSFER_PREFIX,
-  decodeSnapshotTransfer,
-  encodeSnapshotTransfer,
-} from './snapshot-transfer';
+  decodeSnapshotTransferCode,
+  encodeSnapshotTransferCode,
+} from './transfer-code';
 
 function snapshot(): StorageSnapshot {
   return {
@@ -52,19 +52,19 @@ describe('snapshot transfer', () => {
   it('round-trips a snapshot through a compressed transfer code', async () => {
     const original = snapshot();
 
-    const code = await encodeSnapshotTransfer(original);
+    const code = await encodeSnapshotTransferCode(original);
 
     expect(code.startsWith(SNAPSHOT_TRANSFER_PREFIX)).toBe(true);
     expect(code).not.toContain('Banana');
-    await expect(decodeSnapshotTransfer(code)).resolves.toEqual(original);
+    await expect(decodeSnapshotTransferCode(code)).resolves.toEqual(original);
   });
 
   it('rejects text that is not a valid transfer code', async () => {
-    await expect(decodeSnapshotTransfer('nothing to see here')).rejects.toThrow(
-      'not a valid twig.log transfer code',
-    );
     await expect(
-      decodeSnapshotTransfer(`${SNAPSHOT_TRANSFER_PREFIX}AAAA`),
+      decodeSnapshotTransferCode('nothing to see here'),
+    ).rejects.toThrow('not a valid twig.log transfer code');
+    await expect(
+      decodeSnapshotTransferCode(`${SNAPSHOT_TRANSFER_PREFIX}AAAA`),
     ).rejects.toThrow('not a valid twig.log transfer code');
   });
 });

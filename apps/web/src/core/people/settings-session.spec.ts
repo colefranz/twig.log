@@ -11,7 +11,7 @@ import {
   initialNutrientSettingsState,
   isNutrientSettingsDirty,
   nutrientSettingsReducer,
-} from './nutrient-settings-session';
+} from './settings-session';
 
 const TDEE_PROFILE: TdeeProfile = {
   ageYears: 22,

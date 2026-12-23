@@ -1,12 +1,15 @@
 'use client';
 
 import { z } from 'zod';
-import { GITHUB_API_URL, githubHeaders } from './github-api';
+import {
+  GITHUB_API_URL,
+  githubHeaders,
+} from '../../core/transports/github-api';
 import {
   CloudAuthError,
   type CloudTokenSource,
   type CloudTokenSourceOptions,
-} from './remote-snapshot-store';
+} from '../../core/transports/gist';
 
 const TOKEN_STORAGE_KEY = 'branz_gist_token';
 const VERIFY_PATH = '/gists?per_page=1';

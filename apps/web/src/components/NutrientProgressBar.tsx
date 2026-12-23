@@ -2,7 +2,7 @@
 
 import { Box } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { NutrientPresentation } from '@/lib/nutrient-presentation';
+import type { NutrientPresentation } from '@/core/shared/nutrient-presentation';
 
 interface NutrientProgressBarProps {
   nutrient: NutrientPresentation;

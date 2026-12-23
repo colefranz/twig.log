@@ -30,7 +30,7 @@ import { NutrientProgressBar } from '@/components/NutrientProgressBar';
 import {
   nutrientPresentation,
   type NutrientPresentation,
-} from '@/lib/nutrient-presentation';
+} from '@/core/shared/nutrient-presentation';
 
 const DENSITY = {
   control: 24,

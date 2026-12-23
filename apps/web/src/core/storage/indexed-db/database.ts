@@ -1,7 +1,7 @@
-import { createUuid } from '../../uuid';
+import { createUuid } from '../../shared/uuid';
 
-const DATABASE_VERSION = 2;
-const DEFAULT_DATABASE_NAME = 'branz-calories';
+export const DATABASE_NAME = 'branz-calories';
+export const DATABASE_VERSION = 2;
 
 export const PEOPLE_STORE = 'people';
 export const LOG_ENTRIES_STORE = 'logEntries';
@@ -13,6 +13,12 @@ export const LOG_ENTRIES_BY_PERSON_INDEX = 'by_person';
 export const LOG_ENTRIES_BY_PERSON_DATE_INDEX = 'by_person_date';
 export const CATALOG_ITEMS_BY_PERSON_INDEX = 'by_person';
 export const CATALOG_ITEMS_BY_PERSON_NAME_INDEX = 'by_person_name';
+
+export const LEDGER_STORES = [
+  PEOPLE_STORE,
+  LOG_ENTRIES_STORE,
+  CATALOG_ITEMS_STORE,
+] as const;
 
 export interface IndexedDbDatabaseOptions {
   databaseName?: string;
@@ -105,7 +111,7 @@ export class IndexedDbDatabase {
   private lastTimestamp = 0;
 
   constructor(options: IndexedDbDatabaseOptions = {}) {
-    this.databaseName = options.databaseName ?? DEFAULT_DATABASE_NAME;
+    this.databaseName = options.databaseName ?? DATABASE_NAME;
     this.clock = options.now ?? (() => new Date());
     this.idFactory = options.createId ?? createUuid;
     this.onWrite = options.onWrite;

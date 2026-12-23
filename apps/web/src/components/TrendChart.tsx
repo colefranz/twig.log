@@ -8,7 +8,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import type { TrendPoint, TrendSlot } from '@/lib/trends';
+import type { TrendPoint, TrendSlot } from '@/core/trends';
 
 interface TrendChartProps {
   points: readonly TrendPoint[];

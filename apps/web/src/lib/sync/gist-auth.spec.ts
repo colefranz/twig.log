@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CloudAuthError } from '../../core/transports/gist';
 import { GistAuth } from './gist-auth';
-import { CloudAuthError } from './remote-snapshot-store';
 
 function stubStorage(): Map<string, string> {
   const values = new Map<string, string>();

@@ -7,7 +7,7 @@ import {
   Palette,
   PaletteColor,
 } from '@mui/material/styles';
-import { fromEntries } from '../lib/typed-object';
+import { fromEntries } from '../core/shared/typed-object';
 
 // Palette tokens shared across the theme
 const paletteTokens = {

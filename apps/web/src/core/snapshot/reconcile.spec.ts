@@ -9,7 +9,7 @@ import {
   type StoredPerson,
 } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
-import { mergeSnapshots } from './snapshot-merge';
+import { reconcileSnapshots as mergeSnapshots } from './snapshot';
 
 function person(id: string, name: string, updatedAt: string): StoredPerson {
   return {

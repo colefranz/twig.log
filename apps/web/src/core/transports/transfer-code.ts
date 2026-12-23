@@ -1,20 +1,18 @@
-import { storageSnapshotSchema, type StorageSnapshot } from '@branz/contracts';
-
 export const SNAPSHOT_TRANSFER_PREFIX = 'twiglog1.';
 
-const INVALID_TRANSFER_MESSAGE =
+export const INVALID_TRANSFER_MESSAGE =
   'This is not a valid twig.log transfer code. Copy the full code and try again.';
 
-export async function encodeSnapshotTransfer(
-  snapshot: StorageSnapshot,
+export async function encodeSnapshotTransferCode(
+  snapshot: unknown,
 ): Promise<string> {
   const bytes = await compressText(JSON.stringify(snapshot));
   return `${SNAPSHOT_TRANSFER_PREFIX}${bytesToBase64Url(bytes)}`;
 }
 
-export async function decodeSnapshotTransfer(
+export async function decodeSnapshotTransferCode(
   code: string,
-): Promise<StorageSnapshot> {
+): Promise<unknown> {
   const payload = code.trim();
   if (!payload.startsWith(SNAPSHOT_TRANSFER_PREFIX)) {
     throw new Error(INVALID_TRANSFER_MESSAGE);
@@ -24,15 +22,8 @@ export async function decodeSnapshotTransfer(
     const json = await decompressText(
       base64UrlToBytes(payload.slice(SNAPSHOT_TRANSFER_PREFIX.length)),
     );
-    const parsed = storageSnapshotSchema.safeParse(JSON.parse(json));
-    if (!parsed.success) {
-      throw new Error(INVALID_TRANSFER_MESSAGE);
-    }
-    return parsed.data;
-  } catch (error) {
-    if (error instanceof Error && error.message === INVALID_TRANSFER_MESSAGE) {
-      throw error;
-    }
+    return JSON.parse(json) as unknown;
+  } catch {
     throw new Error(INVALID_TRANSFER_MESSAGE);
   }
 }
