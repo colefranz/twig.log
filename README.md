@@ -49,7 +49,7 @@ The web app needs no environment variables in development. The Gemini key and th
 | `NEXT_PUBLIC_BASE_PATH`     | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time |
 | `NEXT_PUBLIC_GEMINI_MODELS` | web     | No       | Comma-separated browser model fallback order                      |
 
-Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite`, `gemini-3.8-flash`, and `gemini-3.6-flash`, then retry the full list once after 200 ms. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
+Without overrides, requests try `gemini-3.8-flash` then `gemini-3.6-flash` once each. Failed meal submissions are left to the offline queue. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
 
 ### Cloud backup
 

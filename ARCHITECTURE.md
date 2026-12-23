@@ -84,7 +84,7 @@ flowchart LR
 | `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesGeminiKey`                                                | Schema policy, key stripping, merge, replace                 |
 | `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                | Merge math, snapshot shape, key stripping                    |
 | `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                | Storage reads, chart rendering                               |
-| `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model retry/failover via injected API-key getter and model client                             | API-key storage/cache, log/catalog persistence               |
+| `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model failover via injected API-key getter and model client                                   | API-key storage/cache, log/catalog persistence               |
 | `core/queue`                      | Offline meal outbox schema, reconnect/interval retry scheduling, queue state and persistence port                                            | Gemini calls, IndexedDB, React                               |
 | `core/shared`                     | Pure nutrient presentation, name normalization, totals, typed-object helpers, UUID                                                           | Storage, transports                                          |
 

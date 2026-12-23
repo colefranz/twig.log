@@ -103,7 +103,7 @@ describe('gemini', () => {
     ]);
   });
 
-  it('retries the full model list once when every model fails', async () => {
+  it('tries each configured model once when every model fails', async () => {
     generateContentMock.mockRejectedValue(new Error('down'));
 
     const { gemini } = await import('./gemini');
@@ -111,7 +111,21 @@ describe('gemini', () => {
     await expect(
       gemini.parseMeals({ rawText: 'oats', images: [], attachedFoods: [] }),
     ).rejects.toThrow(/All Gemini models failed/);
-    expect(generateContentMock).toHaveBeenCalledTimes(4);
+    expect(generateContentMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('tries the two strongest models once each by default', async () => {
+    vi.stubEnv('NEXT_PUBLIC_GEMINI_MODELS', '');
+    generateContentMock.mockRejectedValue(new Error('down'));
+
+    const { gemini } = await import('./gemini');
+
+    await expect(
+      gemini.parseMeals({ rawText: 'oats', images: [], attachedFoods: [] }),
+    ).rejects.toThrow(/All Gemini models failed/);
+    expect(
+      generateContentMock.mock.calls.map(([request]) => request.model),
+    ).toEqual(['gemini-3.8-flash', 'gemini-3.6-flash']);
   });
 
   it('rounds and clamps parsed meals', async () => {
