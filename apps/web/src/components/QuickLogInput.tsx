@@ -2,7 +2,6 @@
 
 import {
   AddAPhoto as AddAPhotoIcon,
-  Close as CloseIcon,
   PhotoLibrary as PhotoLibraryIcon,
   Send as SendIcon,
 } from '@mui/icons-material';
@@ -33,12 +32,13 @@ import {
 import type { CatalogItem, ImageAttachment } from '@branz/contracts';
 import { planningAccent } from '@/lib/accent';
 import { AiIcon } from '@/components/AiIcon';
-import { AttachedFoodChip } from '@/components/AttachedFoodChip';
 import { CatalogSearchList } from '@/components/CatalogSearchList';
+import { MealAttachments } from '@/components/MealAttachments';
 import { QuickAddChips } from '@/components/QuickAddChips';
 import { usePlatform } from '@/hooks/usePlatform';
 import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 import { sortCatalogItems } from '@/lib/catalog-sort';
+import { inlineItemLabel } from '@/lib/inline-catalog';
 
 const MAX_DIMENSION = 1536;
 const JPEG_QUALITY = 0.8;
@@ -51,7 +51,7 @@ interface ImageAttachmentDraft {
 }
 
 interface AttachedFoodDraft {
-  key: number;
+  key: string;
   item: CatalogItem;
 }
 
@@ -119,7 +119,7 @@ export const QuickLogInput = forwardRef<
   ref,
 ) {
   const platform = usePlatform();
-  const aiEnabled = aiDisabledReason === null;
+  const aiEnabled = aiDisabledReason !== 'missing-key';
   const [text, setText] = useState('');
   const [attachedFoods, setAttachedFoods] = useState<AttachedFoodDraft[]>([]);
   const favoriteItems = useMemo(
@@ -165,7 +165,7 @@ export const QuickLogInput = forwardRef<
     : 'Enter what you ate or attach a photo.';
   const placeholder =
     aiDisabledReason === 'offline'
-      ? 'AI logging is paused while offline. Logging old entries still works.'
+      ? 'Offline — entries will be queued and logged when you reconnect.'
       : aiDisabledReason === 'missing-key'
         ? 'Add a Gemini API key in Account to log with text and photos.'
         : inputHelp;
@@ -184,20 +184,26 @@ export const QuickLogInput = forwardRef<
     setImageAttachments((prev) => [...prev, ...results]);
   };
 
-  const removeImage = (index: number) => {
+  const removeImage = (key: string) => {
     setImageAttachments((prev) => {
-      URL.revokeObjectURL(prev[index].preview);
-      return prev.filter((_, i) => i !== index);
+      const image = prev.find((entry) => entry.preview === key);
+      if (image) {
+        URL.revokeObjectURL(image.preview);
+      }
+      return prev.filter((entry) => entry.preview !== key);
     });
   };
 
   const addAttachedFood = (item: CatalogItem) => {
     draftCounter.current += 1;
-    setAttachedFoods((prev) => [...prev, { key: draftCounter.current, item }]);
+    setAttachedFoods((prev) => [
+      ...prev,
+      { key: String(draftCounter.current), item },
+    ]);
     textInputRef.current?.focus();
   };
 
-  const removeAttachedFood = (key: number) => {
+  const removeAttachedFood = (key: string) => {
     setAttachedFoods((prev) => prev.filter((draft) => draft.key !== key));
   };
 
@@ -326,68 +332,26 @@ export const QuickLogInput = forwardRef<
             />
           </Box>
 
-          {hasAttachments && (
-            <Box
-              sx={{
-                display: 'flex',
-                gap: 1,
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                px: 2,
-                pt: 1,
-              }}
-            >
-              {imageAttachments.map((img, i) => (
-                <Box
-                  key={img.preview}
-                  sx={{ position: 'relative', width: 64, height: 64 }}
-                >
-                  <Box
-                    component="img"
-                    src={img.preview}
-                    alt={`Attachment ${i + 1}`}
-                    sx={{
-                      width: 64,
-                      height: 64,
-                      objectFit: 'cover',
-                      borderRadius: 1,
-                    }}
-                  />
-                  <IconButton
-                    size="small"
-                    onClick={() => removeImage(i)}
-                    aria-label={`Remove attachment ${i + 1}`}
-                    sx={{
-                      position: 'absolute',
-                      top: -7,
-                      right: -7,
-                      bgcolor: 'background.paper',
-                      boxShadow: 1,
-                      p: 0.25,
-                    }}
-                  >
-                    <CloseIcon sx={{ fontSize: 14 }} />
-                  </IconButton>
-                </Box>
-              ))}
+          {(hasAttachments || attachedFoods.length > 0) && (
+            <Box sx={{ px: 2, pt: 1 }}>
+              <MealAttachments
+                photos={imageAttachments.map((image, index) => ({
+                  key: image.preview,
+                  src: image.preview,
+                  alt: `Attachment ${index + 1}`,
+                  removeLabel: `Remove attachment ${index + 1}`,
+                }))}
+                foods={attachedFoods.map((draft) => ({
+                  key: draft.key,
+                  label: `${inlineItemLabel(draft.item.name)} · ${draft.item.calories}`,
+                  removeLabel: `Remove ${draft.item.name}`,
+                }))}
+                color={accent}
+                disabled={isPending}
+                onRemovePhoto={removeImage}
+                onRemoveFood={removeAttachedFood}
+              />
             </Box>
-          )}
-
-          {attachedFoods.length > 0 && (
-            <Stack
-              direction="row"
-              sx={{ flexWrap: 'wrap', gap: 1, px: 2, pt: 1 }}
-            >
-              {attachedFoods.map((draft) => (
-                <AttachedFoodChip
-                  key={draft.key}
-                  item={draft.item}
-                  color={accent}
-                  disabled={isPending}
-                  onDelete={() => removeAttachedFood(draft.key)}
-                />
-              ))}
-            </Stack>
           )}
 
           <Stack

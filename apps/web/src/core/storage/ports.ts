@@ -86,6 +86,8 @@ export interface JournalStore {
 export interface SettingsStore {
   readGeminiApiKey(): Promise<string | null>;
   writeGeminiApiKey(apiKey: string | null): Promise<void>;
+  readSetting(key: string): Promise<string | null>;
+  writeSetting(key: string, value: string | null): Promise<void>;
 }
 
 export interface SnapshotStore {

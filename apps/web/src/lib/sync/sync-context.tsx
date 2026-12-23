@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { OfflineQueueProvider } from '../queue/offline-queue-context';
 import { createIndexedDbRuntime } from '../storage/indexed-db/indexed-db-storage-adapter';
 import { StorageProvider } from '../storage/storage-context';
 import {
@@ -76,7 +77,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   return (
     <SyncContext.Provider value={value}>
-      <StorageProvider runtime={system.runtime}>{children}</StorageProvider>
+      <StorageProvider runtime={system.runtime}>
+        <OfflineQueueProvider>{children}</OfflineQueueProvider>
+      </StorageProvider>
     </SyncContext.Provider>
   );
 }

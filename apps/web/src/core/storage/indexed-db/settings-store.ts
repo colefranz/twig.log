@@ -18,36 +18,40 @@ type SettingRecord = z.infer<typeof settingRecordSchema>;
 export function createSettingsStore(
   database: IndexedDbDatabase,
 ): SettingsStore {
+  async function readSetting(key: string): Promise<string | null> {
+    return database.read([SETTINGS_STORE], async (transaction) => {
+      const record = await requestToPromise<unknown | undefined>(
+        transaction.objectStore(SETTINGS_STORE).get(key),
+      );
+      if (record === undefined) {
+        return null;
+      }
+      return settingRecordSchema.parse(record).value;
+    });
+  }
+
+  function writeSetting(key: string, value: string | null): Promise<void> {
+    return database.write([SETTINGS_STORE], async (transaction) => {
+      const store = transaction.objectStore(SETTINGS_STORE);
+
+      if (value !== null) {
+        const record: SettingRecord = { key, value };
+        await requestToPromise(store.put(record));
+        return;
+      }
+
+      await requestToPromise(store.delete(key));
+    });
+  }
+
   return {
-    async readGeminiApiKey() {
-      return database.read([SETTINGS_STORE], async (transaction) => {
-        const record = await requestToPromise<unknown | undefined>(
-          transaction.objectStore(SETTINGS_STORE).get(GEMINI_API_KEY_SETTING),
-        );
-        if (record === undefined) {
-          return null;
-        }
-        return settingRecordSchema.parse(record).value;
-      });
-    },
+    readGeminiApiKey: () => readSetting(GEMINI_API_KEY_SETTING),
 
     writeGeminiApiKey(apiKey) {
-      const value = apiKey?.trim() || null;
-
-      return database.write([SETTINGS_STORE], async (transaction) => {
-        const store = transaction.objectStore(SETTINGS_STORE);
-
-        if (value) {
-          const record: SettingRecord = {
-            key: GEMINI_API_KEY_SETTING,
-            value,
-          };
-          await requestToPromise(store.put(record));
-          return;
-        }
-
-        await requestToPromise(store.delete(GEMINI_API_KEY_SETTING));
-      });
+      return writeSetting(GEMINI_API_KEY_SETTING, apiKey?.trim() || null);
     },
+
+    readSetting,
+    writeSetting,
   };
 }

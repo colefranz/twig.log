@@ -501,6 +501,18 @@ describe('createIndexedDbStorageAdapter', () => {
     expect(catalog).toHaveLength(1);
   });
 
+  it('reads and writes arbitrary settings', async () => {
+    const adapter = createIndexedDbStorageAdapter({
+      databaseName: databaseName(),
+    });
+
+    expect(await adapter.readSetting('offlineQueue')).toBeNull();
+    await adapter.writeSetting('offlineQueue', '[{"id":"1"}]');
+    expect(await adapter.readSetting('offlineQueue')).toBe('[{"id":"1"}]');
+    await adapter.writeSetting('offlineQueue', null);
+    expect(await adapter.readSetting('offlineQueue')).toBeNull();
+  });
+
   it('carries the Gemini API key in snapshots', async () => {
     const source = createIndexedDbStorageAdapter({
       databaseName: databaseName(),

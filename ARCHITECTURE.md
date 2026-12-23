@@ -50,6 +50,7 @@ flowchart LR
     Sync["Sync<br/>schedule · connection · dirty"]
     Trends["Trends<br/>windows · chart series · CSV"]
     AI["AI<br/>parseMeals · recalc drafts"]
+    Queue["Queue<br/>offline meal outbox · retry schedule"]
     Shared["Shared<br/>presentation · normalize · sum · uuid"]
     Settings["Settings<br/>KeyValue port"]
   end
@@ -68,6 +69,7 @@ flowchart LR
   Trends --> Contracts
   AI --> Contracts
   AI --> Shared
+  Queue --> Contracts
   Storage --> Contracts
 ```
 
@@ -83,13 +85,14 @@ flowchart LR
 | `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                | Merge math, snapshot shape, key stripping                    |
 | `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                | Storage reads, chart rendering                               |
 | `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model retry/failover via injected API-key getter and model client                             | API-key storage/cache, log/catalog persistence               |
+| `core/queue`                      | Offline meal outbox schema, reconnect/interval retry scheduling, queue state and persistence port                                            | Gemini calls, IndexedDB, React                               |
 | `core/shared`                     | Pure nutrient presentation, name normalization, totals, typed-object helpers, UUID                                                           | Storage, transports                                          |
 
 ### App bindings and compatibility layer
 
 `lib/storage/indexed-db/indexed-db-storage-adapter.ts` creates one shared `IndexedDbDatabase`, a core `Storage`, a core `Snapshot`, and the legacy `StorageAdapter` facade (`createIndexedDbRuntime`). `StorageProvider` exposes the adapter and Snapshot context, hydrates the Gemini key, and subscribes once to Snapshot applied events to refresh the cached key and invalidate React Query caches.
 
-`lib/ai/api-key.ts` owns the in-memory key cache and the one-time legacy `branz_gemini_api_key` localStorage migration into IndexedDB settings. `lib/ai/gemini.ts` wires core AI to that key cache and the Google GenAI adapter. `lib/sync` owns browser-local connection settings and GitHub token persistence; `SyncProvider` builds the core engine and passes runtime writes to `markDirty()`.
+`lib/ai/api-key.ts` owns the in-memory key cache and the one-time legacy `branz_gemini_api_key` localStorage migration into IndexedDB settings. `lib/ai/gemini.ts` wires core AI to that key cache and the Google GenAI adapter. `lib/queue/offline-queue-context.tsx` wires the core queue to the IndexedDB settings store, `gemini.parseMeals`, and Journal writes; the home screen surfaces queued items in a persistent banner that opens a responsive queue sheet. `lib/sync` owns browser-local connection settings and GitHub token persistence; `SyncProvider` builds the core engine and passes runtime writes to `markDirty()`.
 
 The remaining legacy surface is limited to live adapters: the `StorageAdapter` modules under `lib/storage/indexed-db/` (still consumed by existing views and tests), browser auth/settings adapters in `lib/sync`, the BYOK key cache/binding in `lib/ai`, and browser identity/onboarding wrappers. Core tests live beside core modules; dead compatibility facades and their duplicate tests were removed.
 
@@ -97,7 +100,7 @@ The remaining legacy surface is limited to live adapters: the `StorageAdapter` m
 
 The physical shape is frozen; the rewrite added no migration.
 
-- **IndexedDB:** `branz-calories`, version `2`; stores `people(id)`, `logEntries(id)`, `catalogItems(id)`, `settings(key)`. Indexes: unique `people.by_name_key`, `logEntries.by_person`, `logEntries.by_person_date`, `catalogItems.by_person`, unique `catalogItems.by_person_name`. Stored records retain `updatedAt`, `deletedAt`, `nameKey`, `normalizedName`.
+- **IndexedDB:** `branz-calories`, version `2`; stores `people(id)`, `logEntries(id)`, `catalogItems(id)`, `settings(key)`. Indexes: unique `people.by_name_key`, `logEntries.by_person`, `logEntries.by_person_date`, `catalogItems.by_person`, unique `catalogItems.by_person_name`. Stored records retain `updatedAt`, `deletedAt`, `nameKey`, `normalizedName`. The device-local offline queue lives in the `settings` store under `offlineQueue` and is not part of snapshots.
 - **Snapshot wire format:** `StorageSnapshot` version `1` everywhere (`.json` file, `twiglog1.` transfer code, `twig-log-snapshot.json` gist).
 - **localStorage keys:** `calorie_tracker_user`, `branz_onboarding_session`, `branz_onboarding_done_<personId>`, `branz_gist_token`, `branz_gist_backup`; legacy `branz_gemini_api_key` is only read for migration then removed.
 
@@ -225,7 +228,7 @@ flowchart LR
 3. **Dirty semantics live at the Snapshot/Sync seam.** User restores are dirty; remote applies are not.
 4. **Snapshot applied side effects happen once.** Key refresh and query invalidation subscribe to the Snapshot event; do not duplicate them in views or sync.
 5. **Storage stays physical.** No schema/version/index changes or migrations; domain semantics live in core modules.
-6. **AI never persists.** AI returns drafts; Journal owns log/catalog writes and projection.
+6. **AI never persists.** AI returns drafts; Journal owns log/catalog writes and projection. Failed or offline AI meal submissions are retried through the offline queue binding, never inside core AI.
 7. **Legacy imports remain thin.** `lib/*` compatibility files should re-export or adapt core code rather than accumulating duplicate rules.
 
 ## Verification

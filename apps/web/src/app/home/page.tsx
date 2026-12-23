@@ -14,14 +14,17 @@ import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
 import { NutrientCard } from '@/components/NutrientCard';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
+import { QueueBanner } from '@/components/QueueBanner';
 import {
   QuickLogInput,
   type QuickLogInputHandle,
   type QuickLogSubmission,
 } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
+import { useOfflineQueue } from '@/lib/queue/offline-queue-context';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 import {
@@ -38,6 +41,8 @@ const getServerSnapshot = () => '';
 export default function TrackerPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
+  const queue = useOfflineQueue();
+  const isOnline = useOnlineStatus();
   const { reason: aiDisabledReason } = useAiAvailability();
   const today = useSyncExternalStore(
     emptySubscribe,
@@ -200,6 +205,9 @@ export default function TrackerPage() {
     isCatalogOnly,
     isPlanning: submittedInPlanningMode,
   }: QuickLogSubmission) => {
+    if (!selectedDate) {
+      return;
+    }
     if (isCatalogOnly) {
       await quickLogMutation.mutateAsync({
         catalogItemIds: attachedFoods.map((item) => item.id),
@@ -207,12 +215,35 @@ export default function TrackerPage() {
       });
       return;
     }
-    await parseMutation.mutateAsync({
+
+    const queuedMeal = {
+      personId: person.id,
+      date: selectedDate,
       rawText,
       images,
-      attachedFoods,
+      attachedFoods: attachedFoods.map((item) => ({
+        name: item.name,
+        ...pickNutrients(item),
+      })),
       isPlanned: submittedInPlanningMode,
-    });
+    };
+
+    if (!isOnline) {
+      await queue.enqueue(queuedMeal);
+      return;
+    }
+
+    try {
+      await parseMutation.mutateAsync({
+        rawText,
+        images,
+        attachedFoods,
+        isPlanned: submittedInPlanningMode,
+      });
+    } catch {
+      parseMutation.reset();
+      await queue.enqueue(queuedMeal);
+    }
   };
 
   const startEditing = (entry: LogEntry) => {
@@ -240,6 +271,8 @@ export default function TrackerPage() {
               }}
             />
           )}
+
+          <QueueBanner />
 
           {aiDisabledReason === 'missing-key' && <GeminiSetupNotice />}
 
