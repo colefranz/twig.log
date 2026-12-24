@@ -10,6 +10,8 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NutrientValues } from '@/components/NutrientValues';
@@ -30,6 +32,8 @@ export function CatalogSearchList({
   color,
   onSelect,
 }: CatalogSearchListProps) {
+  const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [resultsHeight, setResultsHeight] = useState<number | null>(null);
@@ -62,7 +66,7 @@ export function CatalogSearchList({
   }, []);
 
   useEffect(() => {
-    if (!isFocused) return;
+    if (!isFocused || !isCompact) return;
     const viewport = window.visualViewport;
     measureResultsHeight();
     const frame = requestAnimationFrame(measureResultsHeight);
@@ -77,7 +81,7 @@ export function CatalogSearchList({
       window.removeEventListener('resize', measureResultsHeight);
       window.removeEventListener('scroll', measureResultsHeight);
     };
-  }, [isFocused, measureResultsHeight]);
+  }, [isFocused, isCompact, measureResultsHeight]);
 
   const blurSearch = () => {
     setIsFocused(false);
@@ -90,14 +94,15 @@ export function CatalogSearchList({
       spacing={1}
       sx={{
         scrollMarginTop: APP_HEADER_TOP,
-        ...(isFocused && {
-          position: 'sticky',
-          top: APP_HEADER_TOP,
-          zIndex: (theme) => theme.zIndex.appBar - 1,
-          bgcolor: 'background.default',
-          mx: -1,
-          px: 1,
-        }),
+        ...(isFocused &&
+          isCompact && {
+            position: 'sticky',
+            top: APP_HEADER_TOP,
+            zIndex: (theme) => theme.zIndex.appBar - 1,
+            bgcolor: 'background.default',
+            mx: -1,
+            px: 1,
+          }),
       }}
     >
       <TextField
@@ -109,7 +114,9 @@ export function CatalogSearchList({
         autoComplete="off"
         onFocus={() => {
           setIsFocused(true);
-          containerRef.current?.scrollIntoView({ block: 'start' });
+          if (isCompact) {
+            containerRef.current?.scrollIntoView({ block: 'start' });
+          }
         }}
         onBlur={blurSearch}
         onChange={(event) => setQuery(event.target.value)}
@@ -142,7 +149,8 @@ export function CatalogSearchList({
               disablePadding
               aria-label="Catalog search results"
               sx={{
-                maxHeight: resultsHeight ?? 260,
+                maxHeight:
+                  isCompact && resultsHeight !== null ? resultsHeight : 260,
                 overflowY: 'auto',
                 overscrollBehavior: 'contain',
               }}
