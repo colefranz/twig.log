@@ -37,28 +37,34 @@ export function createSnapshotStore(
       });
     },
 
-    writeAll(contents: SnapshotContents) {
-      return database.write(ALL_STORES, async (stores) => {
-        await Promise.all([
-          stores.people.clear(),
-          stores.logEntries.clear(),
-          stores.catalogItems.clear(),
-        ]);
+    writeAll(contents: SnapshotContents, options) {
+      return database.write(
+        ALL_STORES,
+        async (stores) => {
+          await Promise.all([
+            stores.people.clear(),
+            stores.logEntries.clear(),
+            stores.catalogItems.clear(),
+          ]);
 
-        await Promise.all([
-          ...contents.people.map((person) => stores.people.put(person)),
-          ...contents.logEntries.map((entry) => stores.logEntries.put(entry)),
-          ...contents.catalogItems.map((item) => stores.catalogItems.put(item)),
-          ...(contents.geminiApiKey
-            ? [
-                stores.settings.put({
-                  key: GEMINI_API_KEY_SETTING,
-                  value: contents.geminiApiKey,
-                }),
-              ]
-            : []),
-        ]);
-      });
+          await Promise.all([
+            ...contents.people.map((person) => stores.people.put(person)),
+            ...contents.logEntries.map((entry) => stores.logEntries.put(entry)),
+            ...contents.catalogItems.map((item) =>
+              stores.catalogItems.put(item),
+            ),
+            ...(contents.geminiApiKey
+              ? [
+                  stores.settings.put({
+                    key: GEMINI_API_KEY_SETTING,
+                    value: contents.geminiApiKey,
+                  }),
+                ]
+              : []),
+          ]);
+        },
+        options,
+      );
     },
   };
 }

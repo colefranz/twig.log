@@ -324,7 +324,11 @@ describe('SyncEngine', () => {
     let notifyWrite: () => void = () => undefined;
     const storage = createIndexedDbRuntime({
       databaseName: `branz-sync-test-${crypto.randomUUID()}`,
-      onWrite: () => notifyWrite(),
+      onWrite: (event) => {
+        if (event.origin === 'local') {
+          notifyWrite();
+        }
+      },
     });
     const engine = new SyncEngine({
       snapshot: storage.snapshot,
@@ -530,7 +534,11 @@ describe('SyncEngine', () => {
     let notifyWrite: () => void = () => undefined;
     const writable = createIndexedDbRuntime({
       databaseName: `branz-sync-test-${crypto.randomUUID()}`,
-      onWrite: () => notifyWrite(),
+      onWrite: (event) => {
+        if (event.origin === 'local') {
+          notifyWrite();
+        }
+      },
     });
     const engine = new SyncEngine({
       snapshot: writable.snapshot,

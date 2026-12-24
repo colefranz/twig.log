@@ -39,7 +39,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const backend = createCloudBackupBackend();
     let notifyWrite: () => void = () => undefined;
     const runtime = createIndexedDbRuntime({
-      onWrite: () => notifyWrite(),
+      onWrite: (event) => {
+        if (event.origin === 'local') {
+          notifyWrite();
+        }
+      },
     });
 
     const engine = new SyncEngine({

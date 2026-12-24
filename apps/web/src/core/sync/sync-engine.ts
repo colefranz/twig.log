@@ -60,7 +60,6 @@ export class SyncEngine {
   private settings: CloudBackupSettings;
   private state: SyncState;
   private syncing = false;
-  private applyingRemote = false;
   private dirtyGeneration = 0;
   private autoSyncStarted = false;
   private autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -99,7 +98,7 @@ export class SyncEngine {
   getServerState = (): SyncState => DISCONNECTED_STATE;
 
   markDirty(): void {
-    if (this.applyingRemote || !this.settings.enabled) {
+    if (!this.settings.enabled) {
       return;
     }
 
@@ -342,12 +341,7 @@ export class SyncEngine {
   }
 
   private async importRemote(value: StorageSnapshot): Promise<void> {
-    this.applyingRemote = true;
-    try {
-      await this.snapshot.apply(value, { dirty: false });
-    } finally {
-      this.applyingRemote = false;
-    }
+    await this.snapshot.apply(value, { dirty: false });
   }
 
   private isRemoteNewerThanLastSync(file: RemoteSnapshotFile): boolean {
