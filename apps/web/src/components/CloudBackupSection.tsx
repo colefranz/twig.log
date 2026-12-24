@@ -23,6 +23,7 @@ import {
   CloudBackupStatusIcon,
   cloudStatusLabel,
 } from '@/components/CloudBackupStatusIcon';
+import { isSettingsError } from '@branz/local-first/settings';
 import { useCloudBackup } from '@/lib/sync/sync-context';
 
 interface CloudBackupSectionProps {
@@ -58,9 +59,11 @@ export function CloudBackupSection({
       await action();
     } catch (actionError) {
       setError(
-        actionError instanceof Error
-          ? actionError.message
-          : 'Cloud backup failed.',
+        isSettingsError(actionError)
+          ? 'Cloud backup settings could not be saved in this browser.'
+          : actionError instanceof Error
+            ? actionError.message
+            : 'Cloud backup failed.',
       );
     } finally {
       setBusy(false);

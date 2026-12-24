@@ -3,6 +3,7 @@
 import {
   createJsonSettings,
   createLocalStorageKeyValue,
+  isSettingsError,
 } from '@branz/local-first/settings';
 import {
   cloudBackupSettingsSchema,
@@ -52,8 +53,21 @@ export function createCloudBackupSettingsStore(
   });
 
   return {
-    read: () => settings.read(),
-    write: (value) => settings.write(value),
-    clear: () => settings.clear(),
+    read() {
+      try {
+        return settings.read();
+      } catch (error) {
+        if (isSettingsError(error)) {
+          return DISABLED_CLOUD_BACKUP;
+        }
+        throw error;
+      }
+    },
+    write(value) {
+      settings.write(value);
+    },
+    clear() {
+      settings.clear();
+    },
   };
 }
