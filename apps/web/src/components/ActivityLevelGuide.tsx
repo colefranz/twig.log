@@ -2,13 +2,11 @@
 
 import type { ActivityLevel } from '@branz/contracts';
 import {
+  Box,
   Button,
   Card,
   CardContent,
   Chip,
-  List,
-  ListItem,
-  ListItemText,
   Stack,
   Typography,
 } from '@mui/material';
@@ -115,19 +113,31 @@ export function ActivityLevelGuide({
                 <Typography variant="body2" color="text.secondary">
                   {option.detail}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Sounds like you if…
-                </Typography>
-                <List dense disablePadding>
-                  {option.lifestyles.map((lifestyle) => (
-                    <ListItem key={lifestyle} disableGutters>
-                      <ListItemText
-                        primary={lifestyle}
-                        slotProps={{ primary: { variant: 'body2' } }}
-                      />
-                    </ListItem>
-                  ))}
-                </List>
+                <Stack spacing={0.5}>
+                  <Typography variant="caption" color="text.secondary">
+                    Sounds like you if…
+                  </Typography>
+                  <Box
+                    component="ul"
+                    sx={{
+                      m: 0,
+                      pl: 2.5,
+                      listStyleType: 'disc',
+                      '& > li + li': { mt: 0.5 },
+                    }}
+                  >
+                    {option.lifestyles.map((lifestyle) => (
+                      <Typography
+                        key={lifestyle}
+                        component="li"
+                        variant="body2"
+                        color="text.secondary"
+                      >
+                        {lifestyle}
+                      </Typography>
+                    ))}
+                  </Box>
+                </Stack>
               </Stack>
             </CardContent>
           </Card>
