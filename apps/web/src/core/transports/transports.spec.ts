@@ -52,7 +52,7 @@ describe('transfer code transport', () => {
       },
     });
 
-    expect(transport.carriesGeminiKey).toBe(true);
+    expect(transport.carriesSecrets).toBe(true);
     await transport.writeRaw(snapshot);
     expect(text.startsWith(SNAPSHOT_TRANSFER_PREFIX)).toBe(true);
     await expect(transport.readRaw()).resolves.toEqual(snapshot);
@@ -80,7 +80,7 @@ describe('file transport', () => {
     const valid = createFileSnapshotReader({
       text: async () => JSON.stringify(snapshot),
     });
-    expect(valid.carriesGeminiKey).toBe(true);
+    expect(valid.carriesSecrets).toBe(true);
     await expect(valid.readRaw()).resolves.toEqual(snapshot);
 
     const invalid = createFileSnapshotReader({ text: async () => '{' });
@@ -93,7 +93,7 @@ describe('file transport', () => {
     const save = vi.fn();
     const writer = createFileSnapshotWriter('backup.json', save);
 
-    expect(writer.carriesGeminiKey).toBe(true);
+    expect(writer.carriesSecrets).toBe(true);
     await writer.writeRaw(snapshot);
 
     expect(save).toHaveBeenCalledWith(
@@ -122,7 +122,7 @@ describe('gist raw transport', () => {
       signOut: async () => undefined,
     });
 
-    expect(transport.carriesGeminiKey).toBe(false);
+    expect(transport.carriesSecrets).toBe(false);
     const file = await transport.writeRaw(snapshot, null);
 
     expect(file).toEqual({

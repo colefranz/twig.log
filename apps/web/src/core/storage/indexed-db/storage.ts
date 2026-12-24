@@ -1,16 +1,16 @@
 import type { Storage, StorageClock } from '../ports';
-import { IndexedDbDatabase, type IndexedDbDatabaseOptions } from './database';
+import {
+  createAppDatabase,
+  type IndexedDbDatabase,
+  type IndexedDbDatabaseOptions,
+} from './database';
 import { createJournalStore } from './journal-store';
 import { createPeopleStore } from './people-store';
 import { createSettingsStore } from './settings-store';
 import { createSnapshotStore } from './snapshot-store';
 
 export function createStorageClock(database: IndexedDbDatabase): StorageClock {
-  return {
-    now: () => database.now(),
-    nextTimestamp: () => database.nextTimestamp(),
-    createId: () => database.createId(),
-  };
+  return database.clock;
 }
 
 export function createStorageFromDatabase(
@@ -28,5 +28,5 @@ export function createStorageFromDatabase(
 export function createIndexedDbStorage(
   options: IndexedDbDatabaseOptions = {},
 ): Storage {
-  return createStorageFromDatabase(new IndexedDbDatabase(options));
+  return createStorageFromDatabase(createAppDatabase(options));
 }

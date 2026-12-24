@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  createJsonSettings,
+  createLocalStorageKeyValue,
+} from '@branz/local-first/settings';
 import { z } from 'zod';
 import {
   GITHUB_API_URL,
@@ -19,38 +23,33 @@ const storedTokenSchema = z.object({
 });
 type StoredToken = z.infer<typeof storedTokenSchema>;
 
-function readStoredToken(): StoredToken | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+const storedTokenSettings = createJsonSettings<StoredToken | null>({
+  store: createLocalStorageKeyValue(),
+  key: TOKEN_STORAGE_KEY,
+  fallback: null,
+  parse: (value) => storedTokenSchema.parse(value),
+  serialize: (value) => JSON.stringify(value),
+});
 
+function readStoredToken(): StoredToken | null {
   try {
-    const parsed = storedTokenSchema.safeParse(
-      JSON.parse(window.localStorage.getItem(TOKEN_STORAGE_KEY) ?? 'null'),
-    );
-    return parsed.success ? parsed.data : null;
+    return storedTokenSettings.read();
   } catch {
     return null;
   }
 }
 
 function writeStoredToken(token: StoredToken): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
   try {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(token));
+    storedTokenSettings.write(token);
   } catch {
     return;
   }
 }
 
 function clearStoredToken(): void {
-  if (typeof window === 'undefined') {
-    return;
-  }
   try {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    storedTokenSettings.clear();
   } catch {
     return;
   }

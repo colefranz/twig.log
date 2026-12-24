@@ -253,10 +253,10 @@ describe('snapshot module', () => {
     });
 
     expect(
-      snapshots.keyPolicy.forTransport(keyed, { carriesGeminiKey: true }),
+      snapshots.keyPolicy.forTransport(keyed, { carriesSecrets: true }),
     ).toBe(keyed);
     const stripped = snapshots.keyPolicy.forTransport(keyed, {
-      carriesGeminiKey: false,
+      carriesSecrets: false,
     });
     expect(stripped).not.toHaveProperty('geminiApiKey');
     expect(keyed.geminiApiKey).toBe('secret');

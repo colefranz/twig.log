@@ -5,8 +5,8 @@ import {
   toTargetFields,
   type PersonSummary,
 } from '@branz/contracts';
+import type { KeyValueStore } from '@branz/local-first/settings';
 import { describe, expect, it } from 'vitest';
-import type { KeyValueStore } from '../settings';
 import {
   ACTIVE_PERSON_KEY,
   createIdentity,

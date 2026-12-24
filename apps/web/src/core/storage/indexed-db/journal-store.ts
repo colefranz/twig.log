@@ -1,17 +1,17 @@
 import type { JournalStore } from '../ports';
-import { IndexedDbDatabase, LEDGER_STORES } from './database';
+import { LEDGER_STORES, type IndexedDbDatabase } from './database';
 import { createJournalReader, createJournalWriter } from './transactions';
 
 export function createJournalStore(database: IndexedDbDatabase): JournalStore {
   return {
     read(work) {
-      return database.read(LEDGER_STORES, (transaction) =>
-        work(createJournalReader(transaction)),
+      return database.read(LEDGER_STORES, (stores) =>
+        work(createJournalReader(stores)),
       );
     },
     write(work) {
-      return database.write(LEDGER_STORES, (transaction) =>
-        work(createJournalWriter(transaction)),
+      return database.write(LEDGER_STORES, (stores) =>
+        work(createJournalWriter(stores)),
       );
     },
   };
