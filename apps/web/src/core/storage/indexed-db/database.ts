@@ -2,16 +2,15 @@ import {
   storedCatalogItemSchema,
   storedLogEntrySchema,
   storedPersonSchema,
-  type StoredCatalogItem,
-  type StoredLogEntry,
-  type StoredPerson,
 } from '@branz/contracts';
 import {
+  createDatabase,
   defineDatabase,
-  IndexedDbDatabase as LocalFirstIndexedDbDatabase,
-  type DatabaseDefinition,
+  type IndexedDbDatabase as LocalFirstIndexedDbDatabase,
   type IndexedDbDatabaseOptions as LocalFirstDatabaseOptions,
+  type SchemasOf,
   type StoreHandles,
+  type StoresOf,
 } from '@branz/local-first/storage';
 import { z } from 'zod';
 
@@ -42,71 +41,76 @@ const settingRecordSchema = z.object({
 
 export type SettingRecord = z.infer<typeof settingRecordSchema>;
 
-export type AppStores = {
-  people: StoredPerson;
-  logEntries: StoredLogEntry;
-  catalogItems: StoredCatalogItem;
-  settings: SettingRecord;
-};
+const parsePerson = (value: unknown) => storedPersonSchema.parse(value);
+const parseLogEntry = (value: unknown) => storedLogEntrySchema.parse(value);
+const parseCatalogItem = (value: unknown) =>
+  storedCatalogItemSchema.parse(value);
+const parseSetting = (value: unknown) => settingRecordSchema.parse(value);
 
-export type IndexedDbDatabase = LocalFirstIndexedDbDatabase<AppStores>;
+const APP_DATABASE_DEFINITION = defineDatabase({
+  name: DATABASE_NAME,
+  version: DATABASE_VERSION,
+  stores: {
+    people: {
+      keyPath: 'id',
+      indexes: [
+        { name: PEOPLE_BY_NAME_INDEX, keyPath: 'nameKey', unique: true },
+      ],
+      parse: parsePerson,
+      validate: parsePerson,
+    },
+    logEntries: {
+      keyPath: 'id',
+      indexes: [
+        { name: LOG_ENTRIES_BY_PERSON_INDEX, keyPath: 'personId' },
+        {
+          name: LOG_ENTRIES_BY_PERSON_DATE_INDEX,
+          keyPath: ['personId', 'loggedDate'],
+        },
+      ],
+      parse: parseLogEntry,
+      validate: parseLogEntry,
+    },
+    catalogItems: {
+      keyPath: 'id',
+      indexes: [
+        { name: CATALOG_ITEMS_BY_PERSON_INDEX, keyPath: 'personId' },
+        {
+          name: CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
+          keyPath: ['personId', 'normalizedName'],
+          unique: true,
+        },
+      ],
+      parse: parseCatalogItem,
+      validate: parseCatalogItem,
+    },
+    settings: {
+      keyPath: 'key',
+      parse: parseSetting,
+      validate: parseSetting,
+    },
+  },
+});
 
+export type AppDatabaseDefinition = typeof APP_DATABASE_DEFINITION;
+export type AppSchemas = SchemasOf<AppDatabaseDefinition>;
+export type AppStores = StoresOf<AppSchemas>;
+export type IndexedDbDatabase = LocalFirstIndexedDbDatabase<AppSchemas>;
 export type LedgerStoreHandles = StoreHandles<
-  AppStores,
+  AppSchemas,
   (typeof LEDGER_STORES)[number]
 >;
-
-export type IndexedDbDatabaseOptions = LocalFirstDatabaseOptions & {
+export type IndexedDbDatabaseOptions = LocalFirstDatabaseOptions<
+  keyof AppSchemas & string
+> & {
   readonly databaseName?: string;
 };
-
-const APP_DATABASE_DEFINITION: DatabaseDefinition<AppStores> =
-  defineDatabase<AppStores>({
-    name: DATABASE_NAME,
-    version: DATABASE_VERSION,
-    stores: {
-      people: {
-        keyPath: 'id',
-        indexes: [
-          { name: PEOPLE_BY_NAME_INDEX, keyPath: 'nameKey', unique: true },
-        ],
-        parse: (value) => storedPersonSchema.parse(value),
-      },
-      logEntries: {
-        keyPath: 'id',
-        indexes: [
-          { name: LOG_ENTRIES_BY_PERSON_INDEX, keyPath: 'personId' },
-          {
-            name: LOG_ENTRIES_BY_PERSON_DATE_INDEX,
-            keyPath: ['personId', 'loggedDate'],
-          },
-        ],
-        parse: (value) => storedLogEntrySchema.parse(value),
-      },
-      catalogItems: {
-        keyPath: 'id',
-        indexes: [
-          { name: CATALOG_ITEMS_BY_PERSON_INDEX, keyPath: 'personId' },
-          {
-            name: CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
-            keyPath: ['personId', 'normalizedName'],
-            unique: true,
-          },
-        ],
-        parse: (value) => storedCatalogItemSchema.parse(value),
-      },
-      settings: {
-        keyPath: 'key',
-        parse: (value) => settingRecordSchema.parse(value),
-      },
-    },
-  });
 
 export function createAppDatabase(
   options: IndexedDbDatabaseOptions = {},
 ): IndexedDbDatabase {
   const { databaseName, ...runtimeOptions } = options;
-  return new LocalFirstIndexedDbDatabase(
+  return createDatabase(
     databaseName
       ? { ...APP_DATABASE_DEFINITION, name: databaseName }
       : APP_DATABASE_DEFINITION,

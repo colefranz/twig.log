@@ -3,6 +3,7 @@ import type {
   StoredLogEntry,
   StoredPerson,
 } from '@branz/contracts';
+import type { WriteOptions } from '@branz/local-first/storage';
 
 export interface StorageClock {
   now(): Date;
@@ -92,7 +93,7 @@ export interface SettingsStore {
 
 export interface SnapshotStore {
   readAll(): Promise<SnapshotContents>;
-  writeAll(contents: SnapshotContents): Promise<void>;
+  writeAll(contents: SnapshotContents, options?: WriteOptions): Promise<void>;
 }
 
 export interface Storage {

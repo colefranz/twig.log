@@ -354,12 +354,15 @@ export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
   ): Promise<SnapshotApplyOutcome> {
     const snapshot = normalizeSnapshot(validateSnapshot(value));
 
-    await storage.snapshot.writeAll({
-      people: snapshot.people,
-      logEntries: snapshot.logEntries,
-      catalogItems: snapshot.catalogItems,
-      geminiApiKey: snapshot.geminiApiKey ?? null,
-    });
+    await storage.snapshot.writeAll(
+      {
+        people: snapshot.people,
+        logEntries: snapshot.logEntries,
+        catalogItems: snapshot.catalogItems,
+        geminiApiKey: snapshot.geminiApiKey ?? null,
+      },
+      { origin: options.dirty ? 'local' : 'remote' },
+    );
     const hasKey = (await storage.settings.readGeminiApiKey()) !== null;
     const outcome: SnapshotApplyOutcome = {
       counts: snapshotCounts(snapshot),

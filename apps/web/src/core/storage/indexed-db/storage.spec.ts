@@ -305,5 +305,9 @@ describe('createIndexedDbStorage physical contracts', () => {
       .catch(() => undefined);
 
     expect(onWrite).toHaveBeenCalledOnce();
+    expect(onWrite).toHaveBeenCalledWith({
+      stores: [PEOPLE_STORE, LOG_ENTRIES_STORE, CATALOG_ITEMS_STORE],
+      origin: 'local',
+    });
   });
 });
