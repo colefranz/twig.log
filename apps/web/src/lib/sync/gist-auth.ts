@@ -3,6 +3,7 @@
 import {
   createJsonSettings,
   createLocalStorageKeyValue,
+  isSettingsError,
 } from '@branz/local-first/settings';
 import { z } from 'zod';
 import {
@@ -34,24 +35,33 @@ const storedTokenSettings = createJsonSettings<StoredToken | null>({
 function readStoredToken(): StoredToken | null {
   try {
     return storedTokenSettings.read();
-  } catch {
-    return null;
+  } catch (error) {
+    if (isSettingsError(error)) {
+      return null;
+    }
+    throw error;
   }
 }
 
 function writeStoredToken(token: StoredToken): void {
   try {
     storedTokenSettings.write(token);
-  } catch {
-    return;
+  } catch (error) {
+    if (isSettingsError(error)) {
+      return;
+    }
+    throw error;
   }
 }
 
 function clearStoredToken(): void {
   try {
     storedTokenSettings.clear();
-  } catch {
-    return;
+  } catch (error) {
+    if (isSettingsError(error)) {
+      return;
+    }
+    throw error;
   }
 }
 

@@ -1,5 +1,8 @@
 import type { PersonSummary } from '@branz/contracts';
-import type { KeyValueStore } from '@branz/local-first/settings';
+import {
+  isSettingsError,
+  type KeyValueStore,
+} from '@branz/local-first/settings';
 import { z } from 'zod';
 import type { People } from '../people';
 import { normalizeName } from '../shared/normalize-name';
@@ -63,14 +66,47 @@ export function createIdentity({
   store,
   channel,
 }: IdentityDependencies): Identity {
+  function readValue(key: string): string | null {
+    try {
+      return store.get(key);
+    } catch (error) {
+      if (isSettingsError(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  function writeValue(key: string, value: string): void {
+    try {
+      store.set(key, value);
+    } catch (error) {
+      if (isSettingsError(error)) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  function removeValue(key: string): void {
+    try {
+      store.remove(key);
+    } catch (error) {
+      if (isSettingsError(error)) {
+        return;
+      }
+      throw error;
+    }
+  }
+
   function activePersonName(): string | null {
-    const raw = store.get(ACTIVE_PERSON_KEY)?.trim();
+    const raw = readValue(ACTIVE_PERSON_KEY)?.trim();
     return raw ? raw : null;
   }
 
   function readOnboardingSession(): OnboardingSession | null {
     try {
-      const raw = store.get(ONBOARDING_SESSION_KEY);
+      const raw = readValue(ONBOARDING_SESSION_KEY);
       if (raw === null) {
         return null;
       }
@@ -82,13 +118,13 @@ export function createIdentity({
   }
 
   function clearOnboardingSession(): void {
-    store.remove(ONBOARDING_SESSION_KEY);
+    removeValue(ONBOARDING_SESSION_KEY);
   }
 
   function clearActivePersonIf(name: string): void {
     const active = activePersonName();
     if (active && normalizeName(active) === normalizeName(name)) {
-      store.remove(ACTIVE_PERSON_KEY);
+      removeValue(ACTIVE_PERSON_KEY);
     }
   }
 
@@ -103,7 +139,7 @@ export function createIdentity({
 
       const person = await people.findByName(name);
       if (!person) {
-        store.remove(ACTIVE_PERSON_KEY);
+        removeValue(ACTIVE_PERSON_KEY);
         channel.publish();
         return null;
       }
@@ -111,24 +147,24 @@ export function createIdentity({
     },
 
     select(name) {
-      store.set(ACTIVE_PERSON_KEY, name.trim());
+      writeValue(ACTIVE_PERSON_KEY, name.trim());
       channel.publish();
     },
 
     rename(name) {
-      store.set(ACTIVE_PERSON_KEY, name.trim());
+      writeValue(ACTIVE_PERSON_KEY, name.trim());
       channel.publish();
     },
 
     signOut() {
-      store.remove(ACTIVE_PERSON_KEY);
+      removeValue(ACTIVE_PERSON_KEY);
       channel.publish();
     },
 
     forget(person) {
-      store.remove(completionKey(person.id));
+      removeValue(completionKey(person.id));
       if (readOnboardingSession()?.personId === person.id) {
-        store.remove(ONBOARDING_SESSION_KEY);
+        removeValue(ONBOARDING_SESSION_KEY);
       }
       clearActivePersonIf(person.name);
       channel.publish();
@@ -137,7 +173,7 @@ export function createIdentity({
     readOnboardingSession,
 
     writeOnboardingSession(session) {
-      store.set(ONBOARDING_SESSION_KEY, JSON.stringify(session));
+      writeValue(ONBOARDING_SESSION_KEY, JSON.stringify(session));
       channel.publish();
     },
 
@@ -147,17 +183,17 @@ export function createIdentity({
     },
 
     isOnboardingComplete(personId) {
-      return store.get(completionKey(personId)) !== null;
+      return readValue(completionKey(personId)) !== null;
     },
 
     completeOnboarding(personId) {
-      store.set(completionKey(personId), new Date().toISOString());
+      writeValue(completionKey(personId), new Date().toISOString());
       clearOnboardingSession();
       channel.publish();
     },
 
     forgetOnboarding(personId) {
-      store.remove(completionKey(personId));
+      removeValue(completionKey(personId));
       if (readOnboardingSession()?.personId === personId) {
         clearOnboardingSession();
       }
