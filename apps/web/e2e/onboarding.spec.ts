@@ -31,7 +31,7 @@ test.describe('onboarding', () => {
     await expect(page.getByText('Step 1 of 3')).toBeVisible();
 
     await fillProfile(page);
-    await expect(page.getByText(/Maintenance ≈ 2275 kcal\/day/)).toBeVisible();
+    await expect(page.getByText('≈ 2275 kcal/day')).toHaveCount(2);
     await page.getByRole('button', { name: 'Create profile' }).click();
 
     await expect(

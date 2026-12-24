@@ -137,10 +137,11 @@ test('applies TDEE targets and keeps the profile', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Activity level' }).click();
   await page.getByRole('option', { name: 'Some extra movement' }).click();
 
-  await expect(page.getByText(/Maintenance ≈ 2275 kcal\/day/)).toBeVisible();
+  await expect(page.getByText('Maintenance', { exact: true })).toBeVisible();
+  await expect(page.getByText('Goal Target', { exact: true })).toBeVisible();
+  await expect(page.getByText('≈ 2275 kcal/day')).toHaveCount(2);
   await page.getByRole('button', { name: 'Apply to targets' }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(
     page.getByRole('progressbar', {
@@ -176,10 +177,9 @@ test('applies a weight-loss goal', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Weekly goal' }).click();
   await page.getByRole('option', { name: 'Lose 0.5 kg/week' }).click();
 
-  await expect(page.getByText(/Goal target ≈ 1775 kcal\/day/)).toBeVisible();
+  await expect(page.getByText('≈ 1775 kcal/day')).toBeVisible();
   await page.getByRole('button', { name: 'Apply to targets' }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(page.getByText('From plan', { exact: true })).toBeHidden();
   await expect(

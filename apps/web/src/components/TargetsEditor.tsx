@@ -65,29 +65,36 @@ export function TargetsEditor({ person }: TargetsEditorProps) {
     ? tdeeTargets(pendingProfile, draft.targetMeta.calorieDelta)
     : null;
 
-  const handleApply = (profile: TdeeProfile) => {
+  const handleApply = async (profile: TdeeProfile) => {
     const next = tdeeTargets(profile, draft.targetMeta.calorieDelta);
 
     if (tdeeTargetsEqual(pickTdeeTargets(draft.targets), next)) {
-      tdee.apply(profile);
+      if (await tdee.apply(profile)) {
+        router.push('/home');
+      }
       return;
     }
 
     setPendingProfile(profile);
   };
 
-  const confirmApply = () => {
+  const confirmApply = async () => {
     if (!pendingProfile) {
       return;
     }
 
-    tdee.apply(pendingProfile);
+    const profile = pendingProfile;
+
     setPendingProfile(null);
+
+    if (await tdee.apply(profile)) {
+      router.push('/home');
+    }
   };
 
   const handleRevert = () => {
     if (tdee.profile) {
-      tdee.apply(tdee.profile);
+      void tdee.apply(tdee.profile);
     }
   };
 
@@ -126,15 +133,8 @@ export function TargetsEditor({ person }: TargetsEditorProps) {
           key={`${draft.formVersion}-tdee`}
           profile={tdee.profile}
           disabled={status.isSaving}
-          onSavePlan={tdee.savePlan}
           onApply={handleApply}
         />
-
-        {currentStatus === 'plan-changed' && (
-          <Typography variant="caption" color="text.secondary">
-            Your plan was saved, but current targets have not been updated.
-          </Typography>
-        )}
 
         <DailyNutrientsEditor
           key={`${draft.formVersion}-editor`}

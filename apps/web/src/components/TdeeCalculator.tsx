@@ -9,14 +9,12 @@ import { TdeeSummary } from '@/components/TdeeSummary';
 interface TdeeCalculatorProps {
   readonly profile: TdeeProfile | null;
   readonly disabled: boolean;
-  readonly onSavePlan: (profile: TdeeProfile) => void;
   readonly onApply: (profile: TdeeProfile) => void;
 }
 
 export function TdeeCalculator({
   profile,
   disabled,
-  onSavePlan,
   onApply,
 }: TdeeCalculatorProps) {
   const [draft, setDraft] = useState<TdeeProfile | null>(profile);
@@ -49,14 +47,6 @@ export function TdeeCalculator({
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
           <Button
             size="small"
-            variant="outlined"
-            disabled={!draft || disabled}
-            onClick={() => draft && onSavePlan(draft)}
-          >
-            Save plan
-          </Button>
-          <Button
-            size="small"
             variant="contained"
             disabled={!draft || disabled}
             onClick={() => draft && onApply(draft)}
@@ -64,9 +54,6 @@ export function TdeeCalculator({
             Apply to targets
           </Button>
         </Stack>
-        <Typography variant="caption" color="text.secondary">
-          Save plan keeps your current targets. Apply recalculates them.
-        </Typography>
       </Stack>
     </Box>
   );

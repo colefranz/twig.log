@@ -47,7 +47,6 @@ export type NutrientSettingsEvent =
       readonly key: NutrientKey;
       readonly offset: -1 | 1;
     }
-  | { readonly type: 'setTdeeProfile'; readonly profile: TdeeProfile }
   | {
       readonly type: 'applyTdee';
       readonly profile: TdeeProfile;
@@ -136,15 +135,6 @@ export function nutrientSettingsReducer(
         },
       };
     }
-    case 'setTdeeProfile':
-      return {
-        ...state,
-        draft: {
-          ...state.draft,
-          tdeeProfile: event.profile,
-        },
-        error: null,
-      };
     case 'applyTdee':
       return {
         ...state,

@@ -7,7 +7,7 @@ import {
   type TdeeTargets,
 } from '@branz/contracts';
 
-export type TargetStatus = 'plan' | 'custom' | 'plan-changed';
+export type TargetStatus = 'plan' | 'custom';
 
 export function targetStatus(
   targets: TdeeTargets,
@@ -20,11 +20,7 @@ export function targetStatus(
 
   const planTargets = tdeeTargets(profile, meta.calorieDelta);
 
-  if (tdeeTargetsEqual(targets, planTargets)) {
-    return 'plan';
-  }
-
-  return meta.source === 'manual' ? 'custom' : 'plan-changed';
+  return tdeeTargetsEqual(targets, planTargets) ? 'plan' : 'custom';
 }
 
 export function targetStatusLabel(status: TargetStatus): string | null {

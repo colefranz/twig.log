@@ -16,6 +16,7 @@ import {
   initialNutrientSettingsState,
   isNutrientSettingsDirty,
   nutrientSettingsReducer,
+  type NutrientSettingsDraft,
 } from '@/core/people/settings-session';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
@@ -32,8 +33,7 @@ export interface NutrientSettingsSession {
   };
   readonly tdee: {
     readonly profile: TdeeProfile | null;
-    savePlan(profile: TdeeProfile): void;
-    apply(profile: TdeeProfile): void;
+    apply(profile: TdeeProfile): Promise<boolean>;
   };
   readonly status: {
     readonly isEditing: boolean;
@@ -79,19 +79,33 @@ export function useNutrientSettingsSession(
   const moveNutrient = (key: NutrientKey, offset: -1 | 1) =>
     dispatch({ type: 'move', key, offset });
 
-  const save = async (): Promise<boolean> => {
+  const saveDraft = async (draft: NutrientSettingsDraft): Promise<boolean> => {
     try {
       await saveMutation.mutateAsync({
-        ...toTargetFields(state.draft.targets),
-        nutrientStates: state.draft.states,
-        nutrientOrder: [...state.draft.order],
-        tdeeProfile: state.draft.tdeeProfile,
-        targetMeta: state.draft.targetMeta,
+        ...toTargetFields(draft.targets),
+        nutrientStates: draft.states,
+        nutrientOrder: [...draft.order],
+        tdeeProfile: draft.tdeeProfile,
+        targetMeta: draft.targetMeta,
       });
       return true;
     } catch {
       return false;
     }
+  };
+
+  const save = (): Promise<boolean> => saveDraft(state.draft);
+
+  const apply = (profile: TdeeProfile): Promise<boolean> => {
+    const event = {
+      type: 'applyTdee',
+      profile,
+      appliedAt: new Date().toISOString(),
+    } as const;
+    const next = nutrientSettingsReducer(state, event);
+
+    dispatch(event);
+    return saveDraft(next.draft);
   };
 
   const finish = () => {
@@ -115,13 +129,7 @@ export function useNutrientSettingsSession(
     },
     tdee: {
       profile: state.draft.tdeeProfile,
-      savePlan: (profile) => dispatch({ type: 'setTdeeProfile', profile }),
-      apply: (profile) =>
-        dispatch({
-          type: 'applyTdee',
-          profile,
-          appliedAt: new Date().toISOString(),
-        }),
+      apply,
     },
     status: {
       isEditing: state.isEditing,
