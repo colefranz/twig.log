@@ -30,6 +30,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { APP_HEADER_HEIGHT } from '@/lib/app-header';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
 import {
   SAFE_AREA_BOTTOM,
@@ -101,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Stack
             direction="row"
             sx={{
-              height: 56,
+              height: APP_HEADER_HEIGHT,
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: 2,

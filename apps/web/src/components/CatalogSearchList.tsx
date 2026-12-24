@@ -11,10 +11,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NutrientValues } from '@/components/NutrientValues';
 import type { AccentColor } from '@/lib/accent';
+import { APP_HEADER_TOP } from '@/lib/app-header';
 import { sortCatalogItems } from '@/lib/catalog-sort';
+
+const VIEWPORT_BOTTOM_MARGIN = 16;
 
 interface CatalogSearchListProps {
   items: CatalogItem[];
@@ -29,6 +32,8 @@ export function CatalogSearchList({
 }: CatalogSearchListProps) {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
+  const [resultsHeight, setResultsHeight] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleItems = useMemo(
@@ -44,8 +49,57 @@ export function CatalogSearchList({
     [items, normalizedQuery],
   );
 
+  const measureResultsHeight = useCallback(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    const viewport = window.visualViewport;
+    const viewportHeight = viewport?.height ?? window.innerHeight;
+    const offsetTop = viewport?.offsetTop ?? 0;
+    const bottom = input.getBoundingClientRect().bottom - offsetTop;
+    setResultsHeight(
+      Math.max(0, Math.floor(viewportHeight - bottom - VIEWPORT_BOTTOM_MARGIN)),
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!isFocused) return;
+    const viewport = window.visualViewport;
+    measureResultsHeight();
+    const frame = requestAnimationFrame(measureResultsHeight);
+    viewport?.addEventListener('resize', measureResultsHeight);
+    viewport?.addEventListener('scroll', measureResultsHeight);
+    window.addEventListener('resize', measureResultsHeight);
+    window.addEventListener('scroll', measureResultsHeight, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize', measureResultsHeight);
+      viewport?.removeEventListener('scroll', measureResultsHeight);
+      window.removeEventListener('resize', measureResultsHeight);
+      window.removeEventListener('scroll', measureResultsHeight);
+    };
+  }, [isFocused, measureResultsHeight]);
+
+  const blurSearch = () => {
+    setIsFocused(false);
+    setResultsHeight(null);
+  };
+
   return (
-    <Stack spacing={1}>
+    <Stack
+      ref={containerRef}
+      spacing={1}
+      sx={{
+        scrollMarginTop: APP_HEADER_TOP,
+        ...(isFocused && {
+          position: 'sticky',
+          top: APP_HEADER_TOP,
+          zIndex: (theme) => theme.zIndex.appBar - 1,
+          bgcolor: 'background.default',
+          mx: -1,
+          px: 1,
+        }),
+      }}
+    >
       <TextField
         fullWidth
         size="small"
@@ -53,14 +107,17 @@ export function CatalogSearchList({
         inputRef={inputRef}
         value={query}
         autoComplete="off"
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
+        onFocus={() => {
+          setIsFocused(true);
+          containerRef.current?.scrollIntoView({ block: 'start' });
+        }}
+        onBlur={blurSearch}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
             setQuery('');
-            setIsFocused(false);
+            blurSearch();
             inputRef.current?.blur();
           }
         }}
@@ -84,7 +141,11 @@ export function CatalogSearchList({
               dense
               disablePadding
               aria-label="Catalog search results"
-              sx={{ maxHeight: 260, overflowY: 'auto' }}
+              sx={{
+                maxHeight: resultsHeight ?? 260,
+                overflowY: 'auto',
+                overscrollBehavior: 'contain',
+              }}
             >
               {visibleItems.map((item) => (
                 <ListItemButton
