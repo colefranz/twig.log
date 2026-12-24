@@ -1,4 +1,19 @@
-import { createUuid } from '../../shared/uuid';
+import {
+  storedCatalogItemSchema,
+  storedLogEntrySchema,
+  storedPersonSchema,
+  type StoredCatalogItem,
+  type StoredLogEntry,
+  type StoredPerson,
+} from '@branz/contracts';
+import {
+  defineDatabase,
+  IndexedDbDatabase as LocalFirstIndexedDbDatabase,
+  type DatabaseDefinition,
+  type IndexedDbDatabaseOptions as LocalFirstDatabaseOptions,
+  type StoreHandles,
+} from '@branz/local-first/storage';
+import { z } from 'zod';
 
 export const DATABASE_NAME = 'branz-calories';
 export const DATABASE_VERSION = 2;
@@ -20,165 +35,81 @@ export const LEDGER_STORES = [
   CATALOG_ITEMS_STORE,
 ] as const;
 
-export interface IndexedDbDatabaseOptions {
-  databaseName?: string;
-  now?: () => Date;
-  createId?: () => string;
-  onWrite?: () => void;
-}
+const settingRecordSchema = z.object({
+  key: z.string(),
+  value: z.string(),
+});
 
-function openDatabase(databaseName: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, DATABASE_VERSION);
+export type SettingRecord = z.infer<typeof settingRecordSchema>;
 
-    request.onupgradeneeded = () => {
-      const database = request.result;
+export type AppStores = {
+  people: StoredPerson;
+  logEntries: StoredLogEntry;
+  catalogItems: StoredCatalogItem;
+  settings: SettingRecord;
+};
 
-      if (!database.objectStoreNames.contains(PEOPLE_STORE)) {
-        const people = database.createObjectStore(PEOPLE_STORE, {
-          keyPath: 'id',
-        });
-        people.createIndex(PEOPLE_BY_NAME_INDEX, 'nameKey', { unique: true });
-      }
+export type IndexedDbDatabase = LocalFirstIndexedDbDatabase<AppStores>;
 
-      if (!database.objectStoreNames.contains(LOG_ENTRIES_STORE)) {
-        const logs = database.createObjectStore(LOG_ENTRIES_STORE, {
-          keyPath: 'id',
-        });
-        logs.createIndex(LOG_ENTRIES_BY_PERSON_INDEX, 'personId');
-        logs.createIndex(LOG_ENTRIES_BY_PERSON_DATE_INDEX, [
-          'personId',
-          'loggedDate',
-        ]);
-      }
+export type LedgerStoreHandles = StoreHandles<
+  AppStores,
+  (typeof LEDGER_STORES)[number]
+>;
 
-      if (!database.objectStoreNames.contains(CATALOG_ITEMS_STORE)) {
-        const catalog = database.createObjectStore(CATALOG_ITEMS_STORE, {
-          keyPath: 'id',
-        });
-        catalog.createIndex(CATALOG_ITEMS_BY_PERSON_INDEX, 'personId');
-        catalog.createIndex(
-          CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
-          ['personId', 'normalizedName'],
-          { unique: true },
-        );
-      }
+export type IndexedDbDatabaseOptions = LocalFirstDatabaseOptions & {
+  readonly databaseName?: string;
+};
 
-      if (!database.objectStoreNames.contains(SETTINGS_STORE)) {
-        database.createObjectStore(SETTINGS_STORE, { keyPath: 'key' });
-      }
-    };
-
-    request.onsuccess = () => {
-      const database = request.result;
-      database.onversionchange = () => database.close();
-      resolve(database);
-    };
-
-    request.onerror = () => {
-      reject(request.error ?? new Error('Failed to open IndexedDB'));
-    };
+const APP_DATABASE_DEFINITION: DatabaseDefinition<AppStores> =
+  defineDatabase<AppStores>({
+    name: DATABASE_NAME,
+    version: DATABASE_VERSION,
+    stores: {
+      people: {
+        keyPath: 'id',
+        indexes: [
+          { name: PEOPLE_BY_NAME_INDEX, keyPath: 'nameKey', unique: true },
+        ],
+        parse: (value) => storedPersonSchema.parse(value),
+      },
+      logEntries: {
+        keyPath: 'id',
+        indexes: [
+          { name: LOG_ENTRIES_BY_PERSON_INDEX, keyPath: 'personId' },
+          {
+            name: LOG_ENTRIES_BY_PERSON_DATE_INDEX,
+            keyPath: ['personId', 'loggedDate'],
+          },
+        ],
+        parse: (value) => storedLogEntrySchema.parse(value),
+      },
+      catalogItems: {
+        keyPath: 'id',
+        indexes: [
+          { name: CATALOG_ITEMS_BY_PERSON_INDEX, keyPath: 'personId' },
+          {
+            name: CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
+            keyPath: ['personId', 'normalizedName'],
+            unique: true,
+          },
+        ],
+        parse: (value) => storedCatalogItemSchema.parse(value),
+      },
+      settings: {
+        keyPath: 'key',
+        parse: (value) => settingRecordSchema.parse(value),
+      },
+    },
   });
-}
 
-export function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      reject(request.error ?? new Error('IndexedDB request failed'));
-    };
-  });
-}
-
-function transactionDone(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => {
-      reject(transaction.error ?? new Error('IndexedDB transaction failed'));
-    };
-    transaction.onabort = () => {
-      reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
-    };
-  });
-}
-
-export class IndexedDbDatabase {
-  private readonly databaseName: string;
-  private readonly clock: () => Date;
-  private readonly idFactory: () => string;
-  private readonly onWrite?: () => void;
-  private databasePromise: Promise<IDBDatabase> | null = null;
-  private lastTimestamp = 0;
-
-  constructor(options: IndexedDbDatabaseOptions = {}) {
-    this.databaseName = options.databaseName ?? DATABASE_NAME;
-    this.clock = options.now ?? (() => new Date());
-    this.idFactory = options.createId ?? createUuid;
-    this.onWrite = options.onWrite;
-  }
-
-  read<T>(
-    stores: readonly string[],
-    work: (transaction: IDBTransaction) => Promise<T>,
-  ): Promise<T> {
-    return this.run(stores, 'readonly', work);
-  }
-
-  async write<T>(
-    stores: readonly string[],
-    work: (transaction: IDBTransaction) => Promise<T>,
-  ): Promise<T> {
-    const result = await this.run(stores, 'readwrite', work);
-    this.onWrite?.();
-    return result;
-  }
-
-  now(): Date {
-    return this.clock();
-  }
-
-  createId(): string {
-    return this.idFactory();
-  }
-
-  nextTimestamp(): string {
-    const next = Math.max(this.clock().getTime(), this.lastTimestamp + 1);
-    this.lastTimestamp = next;
-    return new Date(next).toISOString();
-  }
-
-  private async run<T>(
-    stores: readonly string[],
-    mode: IDBTransactionMode,
-    work: (transaction: IDBTransaction) => Promise<T>,
-  ): Promise<T> {
-    const database = await this.getDatabase();
-    const transaction = database.transaction([...stores], mode);
-    const done = transactionDone(transaction);
-    done.catch(() => undefined);
-
-    try {
-      const result = await work(transaction);
-      await done;
-      return result;
-    } catch (error) {
-      this.abort(transaction);
-      throw error;
-    }
-  }
-
-  private abort(transaction: IDBTransaction): void {
-    try {
-      transaction.abort();
-    } catch {
-      return;
-    }
-  }
-
-  private async getDatabase(): Promise<IDBDatabase> {
-    if (!this.databasePromise) {
-      this.databasePromise = openDatabase(this.databaseName);
-    }
-    return this.databasePromise;
-  }
+export function createAppDatabase(
+  options: IndexedDbDatabaseOptions = {},
+): IndexedDbDatabase {
+  const { databaseName, ...runtimeOptions } = options;
+  return new LocalFirstIndexedDbDatabase(
+    databaseName
+      ? { ...APP_DATABASE_DEFINITION, name: databaseName }
+      : APP_DATABASE_DEFINITION,
+    runtimeOptions,
+  );
 }

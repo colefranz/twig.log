@@ -1,6 +1,6 @@
 # Architecture
 
-twig.log is a local-first, browser-only PWA. All user data lives in IndexedDB; AI calls go directly from the browser to Gemini with the user's own key; GitHub Gist sync is optional. `packages/contracts` is the shared contract and nutrient kernel; `apps/web/src/core` contains headless domain modules; `apps/web/src/lib`, hooks, components, and routes form the React/app adapter shell.
+twig.log is a local-first, browser-only PWA. All user data lives in IndexedDB; AI calls go directly from the browser to Gemini with the user's own key; GitHub Gist sync is optional. the external [`@branz/local-first`](https://github.com/colefranz/local-first) package provides generic IndexedDB, key-value settings, and backup transport primitives with no domain logic; `packages/contracts` is the shared contract and nutrient kernel; `apps/web/src/core` contains headless domain modules; `apps/web/src/lib`, hooks, components, and routes form the React/app adapter shell.
 
 ## System shape
 
@@ -52,11 +52,14 @@ flowchart LR
     AI["AI<br/>parseMeals · recalc drafts"]
     Queue["Queue<br/>offline meal outbox · retry schedule"]
     Shared["Shared<br/>presentation · normalize · sum · uuid"]
-    Settings["Settings<br/>KeyValue port"]
   end
 
+  LocalFirst["@branz/local-first (external)<br/>storage · settings · backup"]
+
   Identity --> People
-  Identity --> Settings
+  Identity --> LocalFirst
+  Storage --> LocalFirst
+  Transports --> LocalFirst
   People --> Storage
   Journal --> Storage
   Snapshot --> Storage
@@ -75,13 +78,13 @@ flowchart LR
 
 | Module                            | Owns                                                                                                                                         | Does not own                                                 |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `core/storage`                    | The unchanged `branz-calories` v2 stores/indexes, typed transactions, monotonic timestamps, UUIDs, `onWrite` notification                    | Domain rules, projections, sync policy, key transport policy |
+| `core/storage`                    | The unchanged `branz-calories` v2 stores/indexes and record codecs over `@branz/local-first` transactions, clock, and `onWrite`              | Domain rules, projections, sync policy, key transport policy |
 | `core/people`                     | Profile CRUD, settings updates, TDEE-derived targets, atomic delete tombstones across people/logs/catalog                                    | Active-person pointer, journal reads                         |
 | `core/people/settings-session.ts` | Pure nutrient-settings draft reducer and dirty check                                                                                         | Persistence, React state                                     |
 | `core/identity`                   | Active-person pointer, onboarding session/completion keys, rename/select/sign-out/forget                                                     | Person records, UI routing                                   |
 | `core/journal`                    | Log/catalog commands, eaten-only catalog projection in the same write transaction, slim day/range reads                                      | React, cache keys, AI transport                              |
 | `core/snapshot`                   | Snapshot v1 validation/normalization/equality/reconcile, Gemini-key transport policy, replaces/apply, `dirty` outcome, awaited applied event | File/clipboard/gist IO, sync scheduling, React               |
-| `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesGeminiKey`                                                | Schema policy, key stripping, merge, replace                 |
+| `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesSecrets` via `@branz/local-first` backup primitives       | Schema policy, key stripping, merge, replace                 |
 | `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                | Merge math, snapshot shape, key stripping                    |
 | `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                | Storage reads, chart rendering                               |
 | `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model failover via injected API-key getter and model client                                   | API-key storage/cache, log/catalog persistence               |
@@ -113,7 +116,7 @@ One Snapshot module owns all backup semantics:
 - `exportLocal()` reads full local state including the Gemini key when present.
 - `validate` / `normalize` repair old snapshots (duplicate people are collapsed and dependent records remapped) without changing the wire shape.
 - `reconcile(local, remote)` unions records by `id` and picks newest `updatedAt`; duplicate people by `nameKey` are remapped, tombstones win over older live copies, catalog rows are unique per person + normalized name, and the key prefers local then remote.
-- `keyPolicy.forTransport(snapshot, transport)` strips the Gemini key only for transports with `carriesGeminiKey: false` (gist). File and clipboard carry the key.
+- `keyPolicy.forTransport(snapshot, transport)` strips the Gemini key only for transports with `carriesSecrets: false` (gist). File and clipboard carry the key.
 - `apply(snapshot, { dirty })` writes normalized data, preserves a local key when the incoming snapshot has none, returns `{ counts, hasKey, dirty, people }`, and awaits the applied event.
 
 ```mermaid
@@ -179,7 +182,7 @@ sequenceDiagram
   end
 ```
 
-`Storage.onWrite` notifies the app that local writes happened, so `SyncEngine.markDirty()` persists pending state and schedules a debounced sync. During a remote apply, the engine guards its own write notification so the applied snapshot does not mark itself dirty. Gist transport capability is `carriesGeminiKey: false`; a keyless remote snapshot applied locally preserves any local Gemini key.
+`Storage.onWrite` notifies the app that local writes happened, so `SyncEngine.markDirty()` persists pending state and schedules a debounced sync. During a remote apply, the engine guards its own write notification so the applied snapshot does not mark itself dirty. Gist transport capability is `carriesSecrets: false`; a keyless remote snapshot applied locally preserves any local Gemini key.
 
 Connection metadata uses `branz_gist_backup`; the personal access token lives under `branz_gist_token` and stale legacy cloud-backup keys are cleaned on startup. A deleted remote gist is recreated by finding by filename again.
 

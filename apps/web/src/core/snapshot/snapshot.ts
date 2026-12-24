@@ -9,7 +9,14 @@ import {
   type StoredLogEntry,
   type StoredPerson,
 } from '@branz/contracts';
+import {
+  createSnapshotEvents,
+  type SnapshotAppliedListener as SnapshotEventAppliedListener,
+  type SnapshotTransportCapability,
+} from '@branz/local-first/backup';
 import type { Storage } from '../storage';
+
+export type { SnapshotTransportCapability } from '@branz/local-first/backup';
 
 export interface SnapshotCounts {
   readonly people: number;
@@ -21,10 +28,6 @@ export interface StagedSnapshot {
   readonly snapshot: StorageSnapshot;
   readonly counts: SnapshotCounts;
   readonly hasKey: boolean;
-}
-
-export interface SnapshotTransportCapability {
-  readonly carriesGeminiKey: boolean;
 }
 
 export interface SnapshotKeyPolicy {
@@ -52,9 +55,8 @@ export interface SnapshotAppliedEvent {
   readonly dirty: boolean;
 }
 
-export type SnapshotAppliedListener = (
-  event: SnapshotAppliedEvent,
-) => void | Promise<void>;
+export type SnapshotAppliedListener =
+  SnapshotEventAppliedListener<SnapshotAppliedEvent>;
 
 export interface Snapshot {
   exportLocal(): Promise<StorageSnapshot>;
@@ -324,14 +326,14 @@ export function forTransport(
   snapshot: StorageSnapshot,
   transport: SnapshotTransportCapability,
 ): StorageSnapshot {
-  if (transport.carriesGeminiKey) {
+  if (transport.carriesSecrets) {
     return snapshot;
   }
   return withoutGeminiKey(snapshot);
 }
 
 export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
-  const listeners = new Set<SnapshotAppliedListener>();
+  const events = createSnapshotEvents<SnapshotAppliedEvent>();
   const keyPolicy: SnapshotKeyPolicy = {
     forTransport,
     hasKey: snapshotHasGeminiKey,
@@ -371,9 +373,7 @@ export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
       dirty: options.dirty,
     };
 
-    for (const listener of [...listeners]) {
-      await listener(event);
-    }
+    await events.emit(event);
 
     return outcome;
   }
@@ -403,11 +403,6 @@ export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
     },
     reconcile: reconcileSnapshots,
     apply,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: events.subscribe,
   };
 }

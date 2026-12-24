@@ -53,7 +53,7 @@ class MemorySettings implements CloudBackupSettingsStore {
 }
 
 class MemoryRemote implements GistRawTransport {
-  readonly carriesGeminiKey = false;
+  readonly carriesSecrets = false;
   file: (RemoteSnapshotFile & { snapshot: StorageSnapshot }) | null = null;
   uploads = 0;
   private clock = 0;

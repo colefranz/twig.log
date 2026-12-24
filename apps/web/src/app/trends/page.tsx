@@ -14,10 +14,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { downloadTextFile } from '@branz/local-first/backup';
 import { pickTargets } from '@branz/contracts';
 import { TrendCard } from '@/components/TrendCard';
 import { useActivePerson } from '@/hooks/useActivePerson';
-import { downloadTextFile } from '@/core/platform/download';
 import {
   buildNutrientTrends,
   DEFAULT_TRENDS_RANGE,

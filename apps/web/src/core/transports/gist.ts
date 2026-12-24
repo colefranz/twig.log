@@ -192,7 +192,7 @@ export function createGistRawTransport(
   }
 
   return {
-    carriesGeminiKey: false,
+    carriesSecrets: false,
 
     async findFile(fileId) {
       if (fileId) {

@@ -1,7 +1,7 @@
 import type { PersonSummary } from '@branz/contracts';
+import type { KeyValueStore } from '@branz/local-first/settings';
 import { z } from 'zod';
 import type { People } from '../people';
-import type { KeyValueStore } from '../settings';
 import { normalizeName } from '../shared/normalize-name';
 
 export const ACTIVE_PERSON_KEY = 'calorie_tracker_user';

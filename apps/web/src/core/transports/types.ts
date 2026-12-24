@@ -1,12 +1,15 @@
+import type {
+  SnapshotReader as RawSnapshotReader,
+  SnapshotTransport as RawSnapshotTransport,
+  SnapshotWriter as RawSnapshotWriter,
+} from '@branz/local-first/backup';
 import type { StorageSnapshot } from '@branz/contracts';
-import type { SnapshotTransportCapability } from '../snapshot';
 
-export interface SnapshotReader extends SnapshotTransportCapability {
-  readRaw(): Promise<unknown>;
-}
+export type {
+  SnapshotTransportCapability,
+  SnapshotReader as RawSnapshotReader,
+} from '@branz/local-first/backup';
 
-export interface SnapshotWriter extends SnapshotTransportCapability {
-  writeRaw(snapshot: StorageSnapshot): Promise<void>;
-}
-
-export interface SnapshotTransport extends SnapshotReader, SnapshotWriter {}
+export type SnapshotReader = RawSnapshotReader;
+export type SnapshotWriter = RawSnapshotWriter<StorageSnapshot>;
+export type SnapshotTransport = RawSnapshotTransport<StorageSnapshot>;

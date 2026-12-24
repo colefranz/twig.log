@@ -1,4 +1,4 @@
-import { createBrowserKeyValueStore } from '../settings';
+import { createLocalStorageKeyValue } from '@branz/local-first/settings';
 import { createIdentity, type IdentityChannel } from './identity';
 
 const AUTH_EVENT = 'calorie-auth-change';
@@ -34,6 +34,6 @@ export function createBrowserIdentityChannel(): IdentityChannel {
 }
 
 export const browserIdentity = createIdentity({
-  store: createBrowserKeyValueStore(),
+  store: createLocalStorageKeyValue(),
   channel: createBrowserIdentityChannel(),
 });

@@ -2,7 +2,7 @@ import { createSnapshot, type Snapshot } from '../../../core/snapshot';
 import { createStorageFromDatabase, type Storage } from '../../../core/storage';
 import type { StorageAdapter } from '../storage-adapter';
 import {
-  IndexedDbDatabase,
+  createAppDatabase,
   type IndexedDbDatabaseOptions,
 } from '../../../core/storage/indexed-db/database';
 import { createJournal } from './journal';
@@ -19,7 +19,7 @@ export interface IndexedDbRuntime {
 export function createIndexedDbRuntime(
   options: IndexedDbDatabaseOptions = {},
 ): IndexedDbRuntime {
-  const database = new IndexedDbDatabase(options);
+  const database = createAppDatabase(options);
   const storage = createStorageFromDatabase(database);
   const snapshot = createSnapshot({ storage });
 

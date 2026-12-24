@@ -1,10 +1,7 @@
-import {
-  storedCatalogItemSchema,
-  storedLogEntrySchema,
-  storedPersonSchema,
-  type StoredCatalogItem,
-  type StoredLogEntry,
-  type StoredPerson,
+import type {
+  StoredCatalogItem,
+  StoredLogEntry,
+  StoredPerson,
 } from '@branz/contracts';
 import type {
   CatalogReader,
@@ -19,170 +16,112 @@ import type {
 import {
   CATALOG_ITEMS_BY_PERSON_INDEX,
   CATALOG_ITEMS_BY_PERSON_NAME_INDEX,
-  CATALOG_ITEMS_STORE,
   LOG_ENTRIES_BY_PERSON_DATE_INDEX,
   LOG_ENTRIES_BY_PERSON_INDEX,
-  LOG_ENTRIES_STORE,
   PEOPLE_BY_NAME_INDEX,
-  PEOPLE_STORE,
-  requestToPromise,
+  type LedgerStoreHandles,
 } from './database';
 
-function parsePerson(record: unknown): StoredPerson {
-  return storedPersonSchema.parse(record);
-}
-
-function parseLogEntry(record: unknown): StoredLogEntry {
-  return storedLogEntrySchema.parse(record);
-}
-
-function parseCatalogItem(record: unknown): StoredCatalogItem {
-  return storedCatalogItemSchema.parse(record);
-}
-
-export function createPeopleReader(transaction: IDBTransaction): PeopleReader {
-  const store = transaction.objectStore(PEOPLE_STORE);
-  const byName = store.index(PEOPLE_BY_NAME_INDEX);
-
+export function createPeopleReader(
+  stores: Pick<LedgerStoreHandles, 'people'>,
+): PeopleReader {
   return {
-    async get(id) {
-      const record = await requestToPromise<unknown | undefined>(store.get(id));
-      return record === undefined ? null : parsePerson(record);
-    },
-    async getByNameKey(nameKey) {
-      const record = await requestToPromise<unknown | undefined>(
-        byName.get(nameKey),
-      );
-      return record === undefined ? null : parsePerson(record);
-    },
-    async list() {
-      const records = await requestToPromise<unknown[]>(store.getAll());
-      return records.map(parsePerson);
-    },
+    get: (id) => stores.people.get(id),
+    getByNameKey: (nameKey) =>
+      stores.people.getByIndex(PEOPLE_BY_NAME_INDEX, nameKey),
+    list: () => stores.people.getAll(),
   };
 }
 
-export function createPeopleWriter(transaction: IDBTransaction): PeopleWriter {
-  const store = transaction.objectStore(PEOPLE_STORE);
-
+export function createPeopleWriter(
+  stores: Pick<LedgerStoreHandles, 'people'>,
+): PeopleWriter {
   return {
-    ...createPeopleReader(transaction),
-    async put(person) {
-      await requestToPromise(store.put(person));
+    ...createPeopleReader(stores),
+    async put(person: StoredPerson) {
+      await stores.people.put(person);
     },
   };
 }
 
 export function createLogEntriesReader(
-  transaction: IDBTransaction,
+  stores: Pick<LedgerStoreHandles, 'logEntries'>,
 ): LogEntriesReader {
-  const store = transaction.objectStore(LOG_ENTRIES_STORE);
-  const byPerson = store.index(LOG_ENTRIES_BY_PERSON_INDEX);
-  const byPersonDate = store.index(LOG_ENTRIES_BY_PERSON_DATE_INDEX);
-
   return {
-    async get(id) {
-      const record = await requestToPromise<unknown | undefined>(store.get(id));
-      return record === undefined ? null : parseLogEntry(record);
-    },
-    async getByPerson(personId) {
-      const records = await requestToPromise<unknown[]>(
-        byPerson.getAll(personId),
-      );
-      return records.map(parseLogEntry);
-    },
-    async getByPersonDate(personId, date) {
-      const records = await requestToPromise<unknown[]>(
-        byPersonDate.getAll([personId, date]),
-      );
-      return records.map(parseLogEntry);
-    },
-    async getByPersonRange(personId, from, to) {
-      const records = await requestToPromise<unknown[]>(
-        byPersonDate.getAll(
-          IDBKeyRange.bound([personId, from], [personId, to]),
-        ),
-      );
-      return records.map(parseLogEntry);
-    },
+    get: (id) => stores.logEntries.get(id),
+    getByPerson: (personId) =>
+      stores.logEntries.getAllByIndex(LOG_ENTRIES_BY_PERSON_INDEX, personId),
+    getByPersonDate: (personId, date) =>
+      stores.logEntries.getAllByIndex(LOG_ENTRIES_BY_PERSON_DATE_INDEX, [
+        personId,
+        date,
+      ]),
+    getByPersonRange: (personId, from, to) =>
+      stores.logEntries.getAllByIndex(
+        LOG_ENTRIES_BY_PERSON_DATE_INDEX,
+        IDBKeyRange.bound([personId, from], [personId, to]),
+      ),
   };
 }
 
 export function createLogEntriesWriter(
-  transaction: IDBTransaction,
+  stores: Pick<LedgerStoreHandles, 'logEntries'>,
 ): LogEntriesWriter {
-  const store = transaction.objectStore(LOG_ENTRIES_STORE);
-
   return {
-    ...createLogEntriesReader(transaction),
-    async add(entry) {
-      await requestToPromise(store.add(entry));
+    ...createLogEntriesReader(stores),
+    async add(entry: StoredLogEntry) {
+      await stores.logEntries.add(entry);
     },
-    async put(entry) {
-      await requestToPromise(store.put(entry));
+    async put(entry: StoredLogEntry) {
+      await stores.logEntries.put(entry);
     },
   };
 }
 
 export function createCatalogReader(
-  transaction: IDBTransaction,
+  stores: Pick<LedgerStoreHandles, 'catalogItems'>,
 ): CatalogReader {
-  const store = transaction.objectStore(CATALOG_ITEMS_STORE);
-  const byPerson = store.index(CATALOG_ITEMS_BY_PERSON_INDEX);
-  const byPersonName = store.index(CATALOG_ITEMS_BY_PERSON_NAME_INDEX);
-
   return {
-    async get(id) {
-      const record = await requestToPromise<unknown | undefined>(store.get(id));
-      return record === undefined ? null : parseCatalogItem(record);
-    },
-    async getByPerson(personId) {
-      const records = await requestToPromise<unknown[]>(
-        byPerson.getAll(personId),
-      );
-      return records.map(parseCatalogItem);
-    },
-    async getByName(personId, normalizedName) {
-      const record = await requestToPromise<unknown | undefined>(
-        byPersonName.get([personId, normalizedName]),
-      );
-      return record === undefined ? null : parseCatalogItem(record);
-    },
+    get: (id) => stores.catalogItems.get(id),
+    getByPerson: (personId) =>
+      stores.catalogItems.getAllByIndex(
+        CATALOG_ITEMS_BY_PERSON_INDEX,
+        personId,
+      ),
+    getByName: (personId, normalizedName) =>
+      stores.catalogItems.getByIndex(CATALOG_ITEMS_BY_PERSON_NAME_INDEX, [
+        personId,
+        normalizedName,
+      ]),
   };
 }
 
 export function createCatalogWriter(
-  transaction: IDBTransaction,
+  stores: Pick<LedgerStoreHandles, 'catalogItems'>,
 ): CatalogWriter {
-  const store = transaction.objectStore(CATALOG_ITEMS_STORE);
-
   return {
-    ...createCatalogReader(transaction),
-    async add(item) {
-      await requestToPromise(store.add(item));
+    ...createCatalogReader(stores),
+    async add(item: StoredCatalogItem) {
+      await stores.catalogItems.add(item);
     },
-    async put(item) {
-      await requestToPromise(store.put(item));
+    async put(item: StoredCatalogItem) {
+      await stores.catalogItems.put(item);
     },
   };
 }
 
-export function createJournalReader(
-  transaction: IDBTransaction,
-): JournalReader {
+export function createJournalReader(stores: LedgerStoreHandles): JournalReader {
   return {
-    people: createPeopleReader(transaction),
-    logs: createLogEntriesReader(transaction),
-    catalog: createCatalogReader(transaction),
+    people: createPeopleReader(stores),
+    logs: createLogEntriesReader(stores),
+    catalog: createCatalogReader(stores),
   };
 }
 
-export function createJournalWriter(
-  transaction: IDBTransaction,
-): JournalWriter {
+export function createJournalWriter(stores: LedgerStoreHandles): JournalWriter {
   return {
-    people: createPeopleReader(transaction),
-    logs: createLogEntriesWriter(transaction),
-    catalog: createCatalogWriter(transaction),
+    people: createPeopleReader(stores),
+    logs: createLogEntriesWriter(stores),
+    catalog: createCatalogWriter(stores),
   };
 }
