@@ -14,6 +14,7 @@ import { createPeople } from './people';
 const TDEE_PROFILE: TdeeProfile = {
   ageYears: 22,
   sex: 'female',
+  weeklyRateLb: 0,
   heightCm: 165,
   weightKg: 63,
   activityLevel: 'low-active',
@@ -76,6 +77,11 @@ describe('createPeople', () => {
       targetFat: 76,
       targetFibre: 32,
       tdeeProfile: TDEE_PROFILE,
+      targetMeta: {
+        source: 'plan',
+        planAppliedAt: '2026-11-29T18:00:00.000Z',
+        calorieDelta: 0,
+      },
     });
   });
 

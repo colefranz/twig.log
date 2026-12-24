@@ -27,6 +27,7 @@ describe('createIndexedDbStorageAdapter', () => {
       tdeeProfile: {
         ageYears: 34,
         sex: 'male',
+        weeklyRateLb: 0,
         heightCm: 180,
         weightKg: 90,
         activityLevel: 'active',
@@ -70,6 +71,7 @@ describe('createIndexedDbStorageAdapter', () => {
       tdeeProfile: {
         ageYears: 22,
         sex: 'female',
+        weeklyRateLb: 0,
         heightCm: 165,
         weightKg: 63,
         activityLevel: 'low-active',

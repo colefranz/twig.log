@@ -7,9 +7,7 @@ import {
   type NutrientValues,
   type PersonSummary,
 } from '@branz/contracts';
-import { NutrientEditing } from '@/components/NutrientEditing';
 import { NutrientSummary } from '@/components/NutrientSummary';
-import { useNutrientSettingsSession } from '@/hooks/useNutrientSettingsSession';
 
 const EMPTY_TOTALS: NutrientValues = emptyNutrientValues();
 
@@ -28,18 +26,6 @@ export function NutrientCard({
   targets,
   states,
 }: NutrientCardProps) {
-  const session = useNutrientSettingsSession(person);
-
-  if (session.status.isEditing) {
-    return (
-      <NutrientEditing
-        session={session}
-        totals={totals}
-        plannedTotals={plannedTotals}
-      />
-    );
-  }
-
   return (
     <NutrientSummary
       person={person}
@@ -47,7 +33,6 @@ export function NutrientCard({
       plannedTotals={plannedTotals}
       targets={targets}
       states={states}
-      onBegin={session.begin}
     />
   );
 }

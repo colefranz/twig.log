@@ -1,4 +1,5 @@
 import {
+  normalizeTargetMeta,
   pickTargetFields,
   STORAGE_SNAPSHOT_VERSION,
   storageSnapshotSchema,
@@ -227,8 +228,24 @@ function activePersonSummaries(
       nutrientStates: person.nutrientStates,
       nutrientOrder: person.nutrientOrder,
       tdeeProfile: person.tdeeProfile,
+      targetMeta: normalizeTargetMeta(person.targetMeta, person.tdeeProfile),
     }))
     .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+function normalizePeopleTargetMeta(
+  people: readonly StoredPerson[],
+): StoredPerson[] {
+  return people.map((person) => {
+    const targetMeta = normalizeTargetMeta(
+      person.targetMeta,
+      person.tdeeProfile,
+    );
+
+    return targetMeta === person.targetMeta
+      ? person
+      : { ...person, targetMeta };
+  });
 }
 
 function withoutGeminiKey(snapshot: StorageSnapshot): StorageSnapshot {
@@ -254,7 +271,7 @@ export function reconcileSnapshots(
   return {
     version: local.version,
     exportedAt: new Date().toISOString(),
-    people,
+    people: normalizePeopleTargetMeta(people),
     logEntries: mergeLogEntries(local.logEntries, remote.logEntries, remap),
     catalogItems: mergeCatalogItems(
       local.catalogItems,

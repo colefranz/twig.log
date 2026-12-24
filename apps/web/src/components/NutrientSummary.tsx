@@ -9,13 +9,26 @@ import {
   type PersonSummary,
 } from '@branz/contracts';
 import { Tune as TuneIcon } from '@mui/icons-material';
-import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import {
+  Box,
+  Chip,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import Link from 'next/link';
 import { NutrientDisplay } from '@/components/NutrientDisplay';
 import { NutrientProgressBar } from '@/components/NutrientProgressBar';
 import {
   nutrientPresentation,
   type NutrientPresentation,
 } from '@/core/shared/nutrient-presentation';
+import {
+  pickTdeeTargets,
+  targetStatus,
+  targetStatusLabel,
+} from '@/lib/target-status';
 
 interface NutrientSummaryProps {
   person: PersonSummary;
@@ -23,7 +36,6 @@ interface NutrientSummaryProps {
   plannedTotals: NutrientValues;
   targets: NutrientTargets;
   states: NutrientStates;
-  onBegin(): void;
 }
 
 interface NutrientRowProps {
@@ -67,22 +79,34 @@ export function NutrientSummary({
   plannedTotals,
   targets,
   states,
-  onBegin,
 }: NutrientSummaryProps) {
+  const statusLabel = targetStatusLabel(
+    targetStatus(
+      pickTdeeTargets(targets),
+      person.tdeeProfile,
+      person.targetMeta,
+    ),
+  );
+
   return (
     <NutrientDisplay
       action={
-        <Tooltip title="Edit nutrient targets">
-          <IconButton
-            edge="end"
-            size="small"
-            aria-label="Edit nutrient targets"
-            aria-pressed={false}
-            onClick={onBegin}
-          >
-            <TuneIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          {statusLabel && (
+            <Chip size="small" variant="outlined" label={statusLabel} />
+          )}
+          <Tooltip title="Edit nutrient targets">
+            <IconButton
+              component={Link}
+              href="/targets"
+              edge="end"
+              size="small"
+              aria-label="Edit nutrient targets"
+            >
+              <TuneIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       }
     >
       {orderedNutrientKeys(person.nutrientOrder, states).map((key) => (

@@ -8,6 +8,12 @@ import {
 export const TDEE_SEXES = ['female', 'male'] as const;
 export type TdeeSex = (typeof TDEE_SEXES)[number];
 
+export const TDEE_WEEKLY_RATES_LB = [-1, -0.5, 0, 0.5] as const;
+export type TdeeWeeklyRateLb = (typeof TDEE_WEEKLY_RATES_LB)[number];
+
+export const TARGET_SOURCES = ['plan', 'manual'] as const;
+export type TargetSource = (typeof TARGET_SOURCES)[number];
+
 export const ACTIVITY_LEVELS = [
   'inactive',
   'low-active',
@@ -26,8 +32,27 @@ export const TDEE_PROFILE_LIMITS = {
 } as const;
 
 export const tdeeSexSchema = z.enum(TDEE_SEXES);
+export const tdeeWeeklyRateLbSchema = z.union([
+  z.literal(-1),
+  z.literal(-0.5),
+  z.literal(0),
+  z.literal(0.5),
+]);
 export const activityLevelSchema = z.enum(ACTIVITY_LEVELS);
 export const unitSystemSchema = z.enum(UNIT_SYSTEMS);
+
+export const targetMetaSchema = z.object({
+  source: z.enum(TARGET_SOURCES).default('manual'),
+  planAppliedAt: z.string().nullable().default(null),
+  calorieDelta: z.number().int().default(0),
+});
+export type TargetMeta = z.infer<typeof targetMetaSchema>;
+
+export const DEFAULT_TARGET_META: TargetMeta = {
+  source: 'manual',
+  planAppliedAt: null,
+  calorieDelta: 0,
+};
 
 export const tdeeProfileSchema = z.object({
   ageYears: z
@@ -36,6 +61,7 @@ export const tdeeProfileSchema = z.object({
     .min(TDEE_PROFILE_LIMITS.ageYears.min)
     .max(TDEE_PROFILE_LIMITS.ageYears.max),
   sex: tdeeSexSchema,
+  weeklyRateLb: tdeeWeeklyRateLbSchema.default(0),
   heightCm: z
     .number()
     .min(TDEE_PROFILE_LIMITS.heightCm.min)
@@ -135,6 +161,20 @@ export const TDEE_MACRO_SPLIT = {
 } as const;
 
 export const FIBRE_GRAMS_PER_1000_KCAL = 14;
+export const TDEE_GOAL_CALORIE_FLOOR = 1000;
+
+const KCAL_PER_POUND = 3500;
+const DAYS_PER_WEEK = 7;
+const PROTEIN_MAX_ENERGY_SHARE = 0.3;
+
+interface GoalConfig {
+  readonly proteinPerKg: number | null;
+  readonly fatShare: number | null;
+}
+
+const MAINTAIN_CONFIG: GoalConfig = { proteinPerKg: null, fatShare: null };
+const LOSE_CONFIG: GoalConfig = { proteinPerKg: 2, fatShare: 0.25 };
+const GAIN_CONFIG: GoalConfig = { proteinPerKg: 1.8, fatShare: 0.25 };
 
 export type TdeeTargets = Pick<
   NutrientTargets,
@@ -152,19 +192,116 @@ export function estimateMaintenanceCalories(profile: TdeeProfile): number {
   );
 }
 
-export function tdeeTargets(profile: TdeeProfile): TdeeTargets {
-  const calories = estimateMaintenanceCalories(profile);
+export function tdeeTargets(
+  profile: TdeeProfile,
+  calorieDelta = 0,
+): TdeeTargets {
+  const maintenance = estimateMaintenanceCalories(profile);
+  const dailyAdjustment =
+    (profile.weeklyRateLb * KCAL_PER_POUND) / DAYS_PER_WEEK;
+  const calories = clampGoalCalories(
+    Math.round(maintenance + dailyAdjustment) + calorieDelta,
+  );
+  const macros = allocateMacros(
+    profile,
+    calories,
+    goalConfigForRate(profile.weeklyRateLb),
+  );
 
   return {
-    calories: clampTarget('calories', calories),
-    protein: clampTarget('protein', calculateMacroGrams(calories, 'protein')),
-    carbs: clampTarget('carbs', calculateMacroGrams(calories, 'carbs')),
-    fat: clampTarget('fat', calculateMacroGrams(calories, 'fat')),
+    calories,
+    protein: clampTarget('protein', macros.protein),
+    carbs: clampTarget('carbs', macros.carbs),
+    fat: clampTarget('fat', macros.fat),
     fibre: clampTarget(
       'fibre',
       Math.round((calories / 1000) * FIBRE_GRAMS_PER_1000_KCAL),
     ),
   };
+}
+
+export function tdeeTargetsEqual(
+  left: TdeeTargets,
+  right: TdeeTargets,
+): boolean {
+  return (
+    left.calories === right.calories &&
+    left.protein === right.protein &&
+    left.carbs === right.carbs &&
+    left.fat === right.fat &&
+    left.fibre === right.fibre
+  );
+}
+
+export function targetMetaEqual(left: TargetMeta, right: TargetMeta): boolean {
+  return (
+    left.source === right.source &&
+    left.planAppliedAt === right.planAppliedAt &&
+    left.calorieDelta === right.calorieDelta
+  );
+}
+
+export function normalizeTargetMeta(
+  meta: TargetMeta,
+  tdeeProfile: TdeeProfile | null,
+): TargetMeta {
+  if (
+    meta.source === 'manual' &&
+    meta.planAppliedAt === null &&
+    tdeeProfile !== null
+  ) {
+    return { ...meta, source: 'plan' };
+  }
+
+  return meta;
+}
+
+function goalConfigForRate(rateLb: TdeeWeeklyRateLb): GoalConfig {
+  if (rateLb < 0) {
+    return LOSE_CONFIG;
+  }
+
+  if (rateLb > 0) {
+    return GAIN_CONFIG;
+  }
+
+  return MAINTAIN_CONFIG;
+}
+
+function clampGoalCalories(value: number): number {
+  const { max } = NUTRIENT_DEFINITIONS.calories.target;
+
+  return Math.min(max, Math.max(TDEE_GOAL_CALORIE_FLOOR, value));
+}
+
+function allocateMacros(
+  profile: TdeeProfile,
+  calories: number,
+  config: GoalConfig,
+): Pick<TdeeTargets, 'protein' | 'carbs' | 'fat'> {
+  if (config.proteinPerKg === null || config.fatShare === null) {
+    return {
+      protein: calculateMacroGrams(calories, 'protein'),
+      carbs: calculateMacroGrams(calories, 'carbs'),
+      fat: calculateMacroGrams(calories, 'fat'),
+    };
+  }
+
+  const proteinCap =
+    (calories * PROTEIN_MAX_ENERGY_SHARE) / KCAL_PER_GRAM.protein;
+  const protein = Math.round(
+    Math.min(profile.weightKg * config.proteinPerKg, proteinCap),
+  );
+  const fat = Math.round((calories * config.fatShare) / KCAL_PER_GRAM.fat);
+  const carbs = Math.max(
+    0,
+    Math.round(
+      (calories - protein * KCAL_PER_GRAM.protein - fat * KCAL_PER_GRAM.fat) /
+        KCAL_PER_GRAM.carbs,
+    ),
+  );
+
+  return { protein, carbs, fat };
 }
 
 function clampTarget(key: keyof TdeeTargets, value: number): number {
@@ -197,6 +334,7 @@ export function tdeeProfileEqual(
   return (
     left.ageYears === right.ageYears &&
     left.sex === right.sex &&
+    left.weeklyRateLb === right.weeklyRateLb &&
     left.heightCm === right.heightCm &&
     left.weightKg === right.weightKg &&
     left.activityLevel === right.activityLevel &&

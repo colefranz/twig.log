@@ -25,6 +25,7 @@ function snapshot(): StorageSnapshot {
         nutrientStates: defaultNutrientStates(),
         nutrientOrder: defaultNutrientOrder(),
         tdeeProfile: null,
+        targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
         createdAt: '2026-11-29T11:00:00.000Z',
         updatedAt: '2026-11-29T11:00:00.000Z',
         deletedAt: null,

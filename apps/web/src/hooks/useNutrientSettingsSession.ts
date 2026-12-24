@@ -6,6 +6,7 @@ import {
   type NutrientStates,
   type NutrientTargets,
   type PersonSummary,
+  type TargetMeta,
   type TdeeProfile,
   type UpdateNutrientSettingsInput,
 } from '@branz/contracts';
@@ -24,12 +25,14 @@ export interface NutrientSettingsSession {
     readonly targets: NutrientTargets;
     readonly states: NutrientStates;
     readonly order: readonly NutrientKey[];
+    readonly targetMeta: TargetMeta;
     readonly formVersion: number;
     setTarget(key: NutrientKey, value: number): void;
     moveNutrient(key: NutrientKey, offset: -1 | 1): void;
   };
   readonly tdee: {
     readonly profile: TdeeProfile | null;
+    savePlan(profile: TdeeProfile): void;
     apply(profile: TdeeProfile): void;
   };
   readonly status: {
@@ -83,6 +86,7 @@ export function useNutrientSettingsSession(
         nutrientStates: state.draft.states,
         nutrientOrder: [...state.draft.order],
         tdeeProfile: state.draft.tdeeProfile,
+        targetMeta: state.draft.targetMeta,
       });
       return true;
     } catch {
@@ -104,13 +108,20 @@ export function useNutrientSettingsSession(
       targets: state.draft.targets,
       states: state.draft.states,
       order: state.draft.order,
+      targetMeta: state.draft.targetMeta,
       formVersion: state.formVersion,
       setTarget,
       moveNutrient,
     },
     tdee: {
       profile: state.draft.tdeeProfile,
-      apply: (profile) => dispatch({ type: 'applyTdee', profile }),
+      savePlan: (profile) => dispatch({ type: 'setTdeeProfile', profile }),
+      apply: (profile) =>
+        dispatch({
+          type: 'applyTdee',
+          profile,
+          appliedAt: new Date().toISOString(),
+        }),
     },
     status: {
       isEditing: state.isEditing,

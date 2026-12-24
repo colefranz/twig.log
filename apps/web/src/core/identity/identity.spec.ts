@@ -70,6 +70,7 @@ function personSummary(name: string): PersonSummary {
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
     tdeeProfile: null,
+    targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
   };
 }
 

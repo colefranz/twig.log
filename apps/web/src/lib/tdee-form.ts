@@ -3,6 +3,7 @@ import {
   type ActivityLevel,
   type TdeeProfile,
   type TdeeSex,
+  type TdeeWeeklyRateLb,
   type UnitSystem,
 } from '@branz/contracts';
 
@@ -15,6 +16,7 @@ export interface TdeeDraft {
   readonly unitSystem: UnitSystem;
   readonly age: string;
   readonly sex: TdeeSex | '';
+  readonly weeklyRateLb: TdeeWeeklyRateLb;
   readonly activityLevel: ActivityLevel | '';
   readonly feet: string;
   readonly inches: string;
@@ -28,6 +30,7 @@ export function emptyTdeeDraft(): TdeeDraft {
     unitSystem: 'imperial',
     age: '',
     sex: '',
+    weeklyRateLb: 0,
     activityLevel: '',
     feet: '',
     inches: '',
@@ -50,6 +53,7 @@ export function tdeeDraftFromProfile(profile: TdeeProfile | null): TdeeDraft {
     unitSystem: profile.unitSystem,
     age: String(profile.ageYears),
     sex: profile.sex,
+    weeklyRateLb: profile.weeklyRateLb,
     activityLevel: profile.activityLevel,
     feet: String(feet),
     inches: String(inches),
@@ -142,6 +146,7 @@ export function tdeeProfileFromDraft(draft: TdeeDraft): TdeeProfile | null {
   const parsed = tdeeProfileSchema.safeParse({
     ageYears: age,
     sex: draft.sex,
+    weeklyRateLb: draft.weeklyRateLb,
     heightCm,
     weightKg,
     activityLevel: draft.activityLevel,
@@ -149,6 +154,28 @@ export function tdeeProfileFromDraft(draft: TdeeDraft): TdeeProfile | null {
   });
 
   return parsed.success ? parsed.data : null;
+}
+
+export function formatWeeklyRate(
+  rateLb: TdeeWeeklyRateLb,
+  unitSystem: UnitSystem,
+): string {
+  if (rateLb === 0) {
+    return 'Maintain weight';
+  }
+
+  const direction = rateLb < 0 ? 'Lose' : 'Gain';
+  const magnitude = Math.abs(rateLb);
+
+  if (unitSystem === 'imperial') {
+    return `${direction} ${formatRateNumber(magnitude)} lb/week`;
+  }
+
+  return `${direction} ${formatRateNumber(magnitude * KG_PER_POUND)} kg/week`;
+}
+
+function formatRateNumber(value: number): string {
+  return String(roundTo(value, DECIMAL_FACTOR));
 }
 
 function parseTdeeNumber(text: string): number | null {

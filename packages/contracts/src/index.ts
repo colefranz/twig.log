@@ -8,7 +8,11 @@ import {
   nutrientStateSchema,
   nutrientTargetShape,
 } from './nutrients.js';
-import { tdeeProfileSchema } from './tdee.js';
+import {
+  DEFAULT_TARGET_META,
+  targetMetaSchema,
+  tdeeProfileSchema,
+} from './tdee.js';
 
 export * from './nutrients.js';
 export * from './tdee.js';
@@ -113,6 +117,7 @@ export const personSchema = z.object({
   nutrientStates: nutrientStatesSchema,
   nutrientOrder: nutrientOrderSchema,
   tdeeProfile: tdeeProfileSchema.nullable().default(null),
+  targetMeta: targetMetaSchema.default(DEFAULT_TARGET_META),
 });
 export type PersonSummary = z.infer<typeof personSchema>;
 
@@ -123,6 +128,7 @@ export const updateNutrientSettingsSchema = z.object({
     .optional(),
   nutrientOrder: nutrientOrderSchema.optional(),
   tdeeProfile: tdeeProfileSchema.nullable().optional(),
+  targetMeta: targetMetaSchema.optional(),
 });
 export type UpdateNutrientSettingsInput = z.infer<
   typeof updateNutrientSettingsSchema

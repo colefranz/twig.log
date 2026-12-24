@@ -14,9 +14,22 @@ Where a number in the app comes from a published source, it is listed here.
 - **NIDDK Body Weight Planner.** Supports the same monitor-and-adjust guidance and its 1,000 kcal/day floor.
   - https://www.niddk.nih.gov/bwp
 
+## Weight goals
+
+- **Jensen MD, Ryan DH, Apovian CM, et al. 2013 AHA/ACC/TOS Guideline for the Management of Overweight and Obesity in Adults. _Circulation_. 2014;129(25 Suppl 2):S102–S138.** Supports a sustained energy deficit (typically 500–750 kcal/day) for weight reduction, paired with ongoing weight monitoring and adjustment. The app offers weekly rates of 0.5 and 1 lb/week, converted to a daily energy offset with the approximate 3,500 kcal/lb rule (250 and 500 kcal/day); the conversion is an approximation, not a dose prescribed by the guideline.
+  - https://www.ahajournals.org/doi/10.1161/01.cir.0000437739.71477.ee
+- **Slater GJ, Dieter BP, Marsh DJ, Helms ER, Shaw G, Iraki J. Is an Energy Surplus Required to Maximize Skeletal Muscle Hypertrophy Associated With Resistance Training. _Front Nutr_. 2019;6:131.** Supports a modest energy surplus to facilitate lean tissue accretion while limiting excess fat gain. The app offers a 0.5 lb/week gain rate (about 250 kcal/day) and omits faster gain rates as an app heuristic.
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC6710320/
+- **Morton RW, Murphy KT, McKellar SR, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. _Br J Sports Med_. 2018;52(6):376–384.** Supports protein intakes around 1.6–1.8 g/kg/day for lean mass accretion during resistance training; the app uses 1.8 g/kg/day for weight gain.
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC5867436/
+- **Phillips SM, Van Loon LJC. Dietary protein for athletes: from requirements to optimum adaptation. _J Sports Sci_. 2011;29(Suppl 1):S29–S38.** Supports higher protein intakes for athletes and energy-restricted individuals; the app uses 2.0 g/kg/day during weight loss, capped at 30% of calories.
+  - https://pubmed.ncbi.nlm.nih.gov/22150425/
+- **Longland TM, Oikawa SY, Mitchell CJ, Devries MC, Phillips SM. Higher compared with lower dietary protein during an energy deficit combined with intense exercise promotes greater lean mass gain and fat mass loss: a randomized trial. _Am J Clin Nutr_. 2016;103(3):738–746.** Supports higher protein intake during an energy deficit to preserve lean mass.
+  - https://pubmed.ncbi.nlm.nih.gov/26791185/
+
 ## Macronutrient targets
 
-- **Institute of Medicine. _Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids_. 2002/2005.** Adult acceptable macronutrient distribution ranges: carbohydrate 45–65%, fat 20–35%, protein 10–35% of energy. The starting split of 50% carbohydrate, 30% fat, and 20% protein sits inside all three.
+- **Institute of Medicine. _Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids_. 2002/2005.** Adult acceptable macronutrient distribution ranges: carbohydrate 45–65%, fat 20–35%, protein 10–35% of energy. The maintenance split of 50% carbohydrate, 30% fat, and 20% protein sits inside all three; goal splits cap protein at 30% of calories and set fat at 25% so carbohydrate stays at or above 45%.
   - https://www.nationalacademies.org/read/10490
 - **Total fibre adequate intake: 14 g per 1,000 kcal**, from the same report.
   - https://www.nationalacademies.org/read/10490/chapter/9

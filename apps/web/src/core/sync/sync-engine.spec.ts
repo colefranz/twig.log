@@ -108,6 +108,11 @@ function nutrientSettings(overrides: Partial<NutrientValues> = {}) {
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
     tdeeProfile: null,
+    targetMeta: {
+      source: 'manual' as const,
+      planAppliedAt: null,
+      calorieDelta: 0,
+    },
   };
 }
 

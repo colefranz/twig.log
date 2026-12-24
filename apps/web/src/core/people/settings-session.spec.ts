@@ -16,6 +16,7 @@ import {
 const TDEE_PROFILE: TdeeProfile = {
   ageYears: 22,
   sex: 'female',
+  weeklyRateLb: 0,
   heightCm: 165,
   weightKg: 63,
   activityLevel: 'low-active',
@@ -30,6 +31,7 @@ function createPerson(overrides: Partial<PersonSummary> = {}): PersonSummary {
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
     tdeeProfile: null,
+    targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
     ...overrides,
   };
 }
@@ -71,6 +73,7 @@ describe('nutrientSettingsReducer', () => {
     state = nutrientSettingsReducer(state, {
       type: 'applyTdee',
       profile: TDEE_PROFILE,
+      appliedAt: '2026-11-29T08:00:00.000Z',
     });
 
     expect(state.draft.targets).toMatchObject({
@@ -81,15 +84,65 @@ describe('nutrientSettingsReducer', () => {
       fibre: 32,
     });
     expect(state.draft.tdeeProfile).toEqual(TDEE_PROFILE);
+    expect(state.draft.targetMeta).toEqual({
+      source: 'plan',
+      planAppliedAt: '2026-11-29T08:00:00.000Z',
+      calorieDelta: 0,
+    });
     expect(isNutrientSettingsDirty(state)).toBe(true);
 
     state = nutrientSettingsReducer(state, {
       type: 'saved',
-      person: createPerson({ tdeeProfile: TDEE_PROFILE }),
+      person: createPerson({
+        tdeeProfile: TDEE_PROFILE,
+        targetMeta: {
+          source: 'plan',
+          planAppliedAt: '2026-11-29T08:00:00.000Z',
+          calorieDelta: 0,
+        },
+      }),
     });
 
     expect(state.isEditing).toBe(false);
     expect(state.draft.tdeeProfile).toEqual(TDEE_PROFILE);
+  });
+
+  it('preserves the calorie delta and marks manual edits', () => {
+    let state = initialNutrientSettingsState(
+      createPerson({
+        tdeeProfile: TDEE_PROFILE,
+        targetMeta: {
+          source: 'plan',
+          planAppliedAt: '2026-11-01T08:00:00.000Z',
+          calorieDelta: -150,
+        },
+      }),
+    );
+    state = nutrientSettingsReducer(state, { type: 'begin' });
+    state = nutrientSettingsReducer(state, {
+      type: 'applyTdee',
+      profile: TDEE_PROFILE,
+      appliedAt: '2026-11-29T08:00:00.000Z',
+    });
+
+    expect(state.draft.targets.calories).toBe(2125);
+    expect(state.draft.targetMeta).toEqual({
+      source: 'plan',
+      planAppliedAt: '2026-11-29T08:00:00.000Z',
+      calorieDelta: -150,
+    });
+
+    state = nutrientSettingsReducer(state, {
+      type: 'setTarget',
+      key: 'protein',
+      value: 150,
+    });
+
+    expect(state.draft.targetMeta).toEqual({
+      source: 'manual',
+      planAppliedAt: '2026-11-29T08:00:00.000Z',
+      calorieDelta: -150,
+    });
   });
 
   it('keeps tracked and hidden nutrients in their state when TDEE targets apply', () => {
@@ -105,6 +158,7 @@ describe('nutrientSettingsReducer', () => {
     state = nutrientSettingsReducer(state, {
       type: 'applyTdee',
       profile: TDEE_PROFILE,
+      appliedAt: '2026-11-29T08:00:00.000Z',
     });
 
     expect(state.draft.targets.protein).toBe(114);

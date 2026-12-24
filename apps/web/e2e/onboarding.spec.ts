@@ -12,6 +12,9 @@ async function fillProfile(page: Page, name = 'New User') {
   await page.getByLabel('Weight', { exact: true }).fill('63');
   await page.getByRole('combobox', { name: 'Activity level' }).click();
   await page.getByRole('option', { name: 'Some extra movement' }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Weekly goal' }),
+  ).toBeVisible();
 }
 
 test.describe('onboarding', () => {
@@ -63,6 +66,29 @@ test.describe('onboarding', () => {
     await expect(
       page.getByRole('heading', { name: 'Today', level: 1 }),
     ).toBeVisible();
+  });
+
+  test('shows field errors only after leaving an invalid value', async ({
+    page,
+  }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Create a new profile').click();
+
+    const age = page.getByLabel('Age', { exact: true });
+    const error = page.getByText('Enter 19–120');
+
+    await age.fill('3');
+    await expect(error).toBeHidden();
+
+    await age.blur();
+    await expect(error).toBeVisible();
+
+    await age.focus();
+    await expect(error).toBeHidden();
+
+    await age.press('2');
+    await age.blur();
+    await expect(error).toBeHidden();
   });
 
   test('explains each activity level with everyday examples', async ({

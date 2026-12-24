@@ -43,6 +43,7 @@ function createBackup() {
           'sugar',
         ],
         tdeeProfile: null,
+        targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
         createdAt: now,
         updatedAt: now,
         deletedAt: null,

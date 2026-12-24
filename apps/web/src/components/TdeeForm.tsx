@@ -2,9 +2,11 @@
 
 import {
   TDEE_PROFILE_LIMITS,
+  TDEE_WEEKLY_RATES_LB,
   type ActivityLevel,
   type TdeeProfile,
   type TdeeSex,
+  type TdeeWeeklyRateLb,
 } from '@branz/contracts';
 import { InfoOutlined as InfoOutlinedIcon } from '@mui/icons-material';
 import {
@@ -25,6 +27,7 @@ import {
   formatSteps,
 } from '@/components/ActivityLevelGuide';
 import {
+  formatWeeklyRate,
   readHeightCm,
   readWeightKg,
   tdeeDraftFromProfile,
@@ -46,6 +49,8 @@ const IMPERIAL_WEIGHT_RANGE = `${Math.round(WEIGHT_RANGE.min / KG_PER_POUND)} to
 const METRIC_HEIGHT_RANGE = `${HEIGHT_RANGE.min} to ${HEIGHT_RANGE.max} cm`;
 const METRIC_WEIGHT_RANGE = `${WEIGHT_RANGE.min} to ${WEIGHT_RANGE.max} kg`;
 
+type TdeeField = 'age' | 'height' | 'weight';
+
 interface TdeeFormProps {
   readonly initialProfile: TdeeProfile | null;
   readonly onChange: (profile: TdeeProfile | null) => void;
@@ -61,7 +66,7 @@ export function TdeeForm({
     tdeeDraftFromProfile(initialProfile),
   );
   const [draft, setDraft] = useState<TdeeDraft>(initialDraft);
-  const [touched, setTouched] = useState<ReadonlySet<keyof TdeeDraft>>(
+  const [touched, setTouched] = useState<ReadonlySet<TdeeField>>(
     () => new Set(),
   );
   const [isActivityGuideOpen, setIsActivityGuideOpen] = useState(false);
@@ -73,38 +78,38 @@ export function TdeeForm({
 
   const update = (patch: Partial<TdeeDraft>) => replace({ ...draft, ...patch });
 
-  const blur = (field: keyof TdeeDraft) =>
+  const touch = (field: TdeeField) =>
     setTouched((current) => new Set(current).add(field));
 
-  const showError = (
-    fields: readonly (keyof TdeeDraft)[],
-    error: string | null,
-  ) =>
-    fields.some((field) => touched.has(field)) &&
-    fields.some((field) => draft[field] !== initialDraft[field])
-      ? error
-      : null;
+  const clearTouched = (field: TdeeField) =>
+    setTouched((current) => {
+      if (!current.has(field)) {
+        return current;
+      }
+
+      const next = new Set(current);
+      next.delete(field);
+      return next;
+    });
 
   const heightCm = readHeightCm(draft);
   const weightKg = readWeightKg(draft);
   const isImperial = draft.unitSystem === 'imperial';
-  const ageError = showError(['age'], validateAge(draft.age));
-  const heightError = showError(
-    isImperial ? ['feet', 'inches'] : ['centimetres'],
-    heightCm !== null && !isWithin(heightCm, HEIGHT_RANGE)
+  const ageError = touched.has('age') ? validateAge(draft.age) : null;
+  const heightError = touched.has('height')
+    ? heightCm !== null && !isWithin(heightCm, HEIGHT_RANGE)
       ? isImperial
         ? `Enter ${IMPERIAL_HEIGHT_RANGE}`
         : `Enter ${METRIC_HEIGHT_RANGE}`
-      : null,
-  );
-  const weightError = showError(
-    isImperial ? ['pounds'] : ['kilograms'],
-    weightKg !== null && !isWithin(weightKg, WEIGHT_RANGE)
+      : null
+    : null;
+  const weightError = touched.has('weight')
+    ? weightKg !== null && !isWithin(weightKg, WEIGHT_RANGE)
       ? isImperial
         ? `Enter ${IMPERIAL_WEIGHT_RANGE}`
         : `Enter ${METRIC_WEIGHT_RANGE}`
-      : null,
-  );
+      : null
+    : null;
 
   return (
     <Stack spacing={2.5}>
@@ -144,8 +149,12 @@ export function TdeeForm({
             error={Boolean(ageError)}
             helperText={ageError}
             slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }}
-            onBlur={() => blur('age')}
-            onChange={(event) => update({ age: event.target.value })}
+            onFocus={() => clearTouched('age')}
+            onBlur={() => touch('age')}
+            onChange={(event) => {
+              clearTouched('age');
+              update({ age: event.target.value });
+            }}
           />
         </Grid>
 
@@ -156,7 +165,6 @@ export function TdeeForm({
             label="Sex assigned at birth"
             value={draft.sex}
             disabled={disabled}
-            helperText="Used by the energy equations."
             onChange={(event) => update({ sex: event.target.value as TdeeSex })}
           >
             <MenuItem value="female">Female</MenuItem>
@@ -177,8 +185,12 @@ export function TdeeForm({
                   slotProps={{
                     htmlInput: { inputMode: 'numeric', maxLength: 1 },
                   }}
-                  onBlur={() => blur('feet')}
-                  onChange={(event) => update({ feet: event.target.value })}
+                  onFocus={() => clearTouched('height')}
+                  onBlur={() => touch('height')}
+                  onChange={(event) => {
+                    clearTouched('height');
+                    update({ feet: event.target.value });
+                  }}
                 />
               </Grid>
               <Grid size={6}>
@@ -192,8 +204,12 @@ export function TdeeForm({
                   slotProps={{
                     htmlInput: { inputMode: 'numeric', maxLength: 2 },
                   }}
-                  onBlur={() => blur('inches')}
-                  onChange={(event) => update({ inches: event.target.value })}
+                  onFocus={() => clearTouched('height')}
+                  onBlur={() => touch('height')}
+                  onChange={(event) => {
+                    clearTouched('height');
+                    update({ inches: event.target.value });
+                  }}
                 />
               </Grid>
             </Grid>
@@ -213,8 +229,12 @@ export function TdeeForm({
                   ),
                 },
               }}
-              onBlur={() => blur('centimetres')}
-              onChange={(event) => update({ centimetres: event.target.value })}
+              onFocus={() => clearTouched('height')}
+              onBlur={() => touch('height')}
+              onChange={(event) => {
+                clearTouched('height');
+                update({ centimetres: event.target.value });
+              }}
             />
           )}
         </Grid>
@@ -236,8 +256,12 @@ export function TdeeForm({
                   ),
                 },
               }}
-              onBlur={() => blur('pounds')}
-              onChange={(event) => update({ pounds: event.target.value })}
+              onFocus={() => clearTouched('weight')}
+              onBlur={() => touch('weight')}
+              onChange={(event) => {
+                clearTouched('weight');
+                update({ pounds: event.target.value });
+              }}
             />
           ) : (
             <TextField
@@ -255,12 +279,35 @@ export function TdeeForm({
                   ),
                 },
               }}
-              onBlur={() => blur('kilograms')}
-              onChange={(event) => update({ kilograms: event.target.value })}
+              onFocus={() => clearTouched('weight')}
+              onBlur={() => touch('weight')}
+              onChange={(event) => {
+                clearTouched('weight');
+                update({ kilograms: event.target.value });
+              }}
             />
           )}
         </Grid>
       </Grid>
+
+      <TextField
+        fullWidth
+        select
+        label="Weekly goal"
+        value={draft.weeklyRateLb}
+        disabled={disabled}
+        onChange={(event) =>
+          update({
+            weeklyRateLb: Number(event.target.value) as TdeeWeeklyRateLb,
+          })
+        }
+      >
+        {TDEE_WEEKLY_RATES_LB.map((rate) => (
+          <MenuItem key={rate} value={rate}>
+            {formatWeeklyRate(rate, draft.unitSystem)}
+          </MenuItem>
+        ))}
+      </TextField>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <TextField

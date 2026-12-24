@@ -2,6 +2,7 @@ import type { TdeeProfile } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   emptyTdeeDraft,
+  formatWeeklyRate,
   tdeeDraftFromProfile,
   tdeeDraftInUnitSystem,
   tdeeProfileFromDraft,
@@ -10,6 +11,7 @@ import {
 const IMPERIAL_PROFILE: TdeeProfile = {
   ageYears: 34,
   sex: 'male',
+  weeklyRateLb: 0,
   heightCm: 177.8,
   weightKg: 77.1,
   activityLevel: 'active',
@@ -78,6 +80,13 @@ describe('tdee form drafts', () => {
         feet: '',
       }),
     ).toBeNull();
+  });
+
+  it('formats weekly rates in the selected unit system', () => {
+    expect(formatWeeklyRate(-1, 'imperial')).toBe('Lose 1 lb/week');
+    expect(formatWeeklyRate(-0.5, 'imperial')).toBe('Lose 0.5 lb/week');
+    expect(formatWeeklyRate(0, 'metric')).toBe('Maintain weight');
+    expect(formatWeeklyRate(0.5, 'metric')).toBe('Gain 0.2 kg/week');
   });
 
   it('rejects ages outside the adult range', () => {

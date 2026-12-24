@@ -68,6 +68,7 @@ const person: StoredPerson = {
   nutrientStates: defaultNutrientStates(),
   nutrientOrder: defaultNutrientOrder(),
   tdeeProfile: null,
+  targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
   createdAt: TIMESTAMP,
   updatedAt: TIMESTAMP,
   deletedAt: null,

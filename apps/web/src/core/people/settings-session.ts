@@ -1,16 +1,19 @@
 import {
   groupedNutrientOrder,
+  normalizeTargetMeta,
   nutrientOrderEqual,
   nutrientStatesEqual,
   nutrientValuesEqual,
   pickTargets,
   reorderNutrient,
+  targetMetaEqual,
   tdeeProfileEqual,
   tdeeTargets,
   type NutrientKey,
   type NutrientStates,
   type NutrientTargets,
   type PersonSummary,
+  type TargetMeta,
   type TdeeProfile,
 } from '@branz/contracts';
 
@@ -19,6 +22,7 @@ export interface NutrientSettingsDraft {
   readonly states: NutrientStates;
   readonly order: readonly NutrientKey[];
   readonly tdeeProfile: TdeeProfile | null;
+  readonly targetMeta: TargetMeta;
 }
 
 export interface NutrientSettingsSessionState {
@@ -43,7 +47,12 @@ export type NutrientSettingsEvent =
       readonly key: NutrientKey;
       readonly offset: -1 | 1;
     }
-  | { readonly type: 'applyTdee'; readonly profile: TdeeProfile }
+  | { readonly type: 'setTdeeProfile'; readonly profile: TdeeProfile }
+  | {
+      readonly type: 'applyTdee';
+      readonly profile: TdeeProfile;
+      readonly appliedAt: string;
+    }
   | { readonly type: 'saved'; readonly person: PersonSummary }
   | { readonly type: 'failed'; readonly message: string };
 
@@ -53,6 +62,7 @@ function draftFromPerson(person: PersonSummary): NutrientSettingsDraft {
     states: person.nutrientStates,
     order: groupedNutrientOrder(person.nutrientOrder, person.nutrientStates),
     tdeeProfile: person.tdeeProfile,
+    targetMeta: normalizeTargetMeta(person.targetMeta, person.tdeeProfile),
   };
 }
 
@@ -102,6 +112,7 @@ export function nutrientSettingsReducer(
         draft: {
           ...state.draft,
           targets: { ...state.draft.targets, [event.key]: event.value },
+          targetMeta: { ...state.draft.targetMeta, source: 'manual' },
         },
       };
     case 'move': {
@@ -125,13 +136,30 @@ export function nutrientSettingsReducer(
         },
       };
     }
+    case 'setTdeeProfile':
+      return {
+        ...state,
+        draft: {
+          ...state.draft,
+          tdeeProfile: event.profile,
+        },
+        error: null,
+      };
     case 'applyTdee':
       return {
         ...state,
         draft: {
           ...state.draft,
-          targets: { ...state.draft.targets, ...tdeeTargets(event.profile) },
+          targets: {
+            ...state.draft.targets,
+            ...tdeeTargets(event.profile, state.draft.targetMeta.calorieDelta),
+          },
           tdeeProfile: event.profile,
+          targetMeta: {
+            ...state.draft.targetMeta,
+            source: 'plan',
+            planAppliedAt: event.appliedAt,
+          },
         },
         error: null,
       };
@@ -160,6 +188,7 @@ export function isNutrientSettingsDirty(
     !nutrientValuesEqual(draft.targets, baseline.targets) ||
     !nutrientStatesEqual(draft.states, baseline.states) ||
     !nutrientOrderEqual(draft.order, baseline.order) ||
-    !tdeeProfileEqual(draft.tdeeProfile, baseline.tdeeProfile)
+    !tdeeProfileEqual(draft.tdeeProfile, baseline.tdeeProfile) ||
+    !targetMetaEqual(draft.targetMeta, baseline.targetMeta)
   );
 }

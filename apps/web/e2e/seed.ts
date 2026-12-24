@@ -90,6 +90,7 @@ export async function seed(page: Page, options: SeedOptions = {}) {
           sugar: { targeted: false, hidden: true },
         },
         tdeeProfile: null,
+        targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
         createdAt: now,
         updatedAt: now,
         deletedAt: null,

@@ -59,6 +59,7 @@ const person = {
   nutrientStates,
   nutrientOrder: defaultNutrientOrder(),
   tdeeProfile: null,
+  targetMeta: { source: 'manual', planAppliedAt: null, calorieDelta: 0 },
 };
 
 const logEntry = {
@@ -383,6 +384,7 @@ describe('tdee contracts', () => {
   const lowActiveWoman: TdeeProfile = {
     ageYears: 22,
     sex: 'female',
+    weeklyRateLb: 0,
     heightCm: 165,
     weightKg: 63,
     activityLevel: 'low-active',
@@ -401,6 +403,67 @@ describe('tdee contracts', () => {
       fat: 76,
       fibre: 32,
     });
+  });
+
+  it('applies weekly rate calorie and macro adjustments', () => {
+    expect(tdeeTargets({ ...lowActiveWoman, weeklyRateLb: -1 })).toEqual({
+      calories: 1775,
+      protein: 126,
+      carbs: 208,
+      fat: 49,
+      fibre: 25,
+    });
+    expect(tdeeTargets({ ...lowActiveWoman, weeklyRateLb: -0.5 })).toEqual({
+      calories: 2025,
+      protein: 126,
+      carbs: 254,
+      fat: 56,
+      fibre: 28,
+    });
+    expect(tdeeTargets({ ...lowActiveWoman, weeklyRateLb: 0.5 })).toEqual({
+      calories: 2525,
+      protein: 113,
+      carbs: 361,
+      fat: 70,
+      fibre: 35,
+    });
+  });
+
+  it('defaults the weekly rate to maintain and floors goal calories', () => {
+    const parsed = tdeeProfileSchema.parse({
+      ageYears: 22,
+      sex: 'female',
+      heightCm: 165,
+      weightKg: 63,
+      activityLevel: 'low-active',
+      unitSystem: 'metric',
+    });
+    expect(parsed.weeklyRateLb).toBe(0);
+
+    const floored = tdeeTargets({
+      ...lowActiveWoman,
+      weeklyRateLb: -1,
+      ageYears: 120,
+      heightCm: 120,
+      weightKg: 30,
+      activityLevel: 'inactive',
+    });
+    expect(floored.calories).toBe(1000);
+  });
+
+  it('caps goal protein so carbs stay in the AMDR range', () => {
+    const targets = tdeeTargets({
+      ...lowActiveWoman,
+      weeklyRateLb: -1,
+      weightKg: 150,
+    });
+
+    expect(targets.protein).toBeLessThanOrEqual(
+      Math.floor((targets.calories * 0.3) / 4),
+    );
+    expect(targets.carbs).toBeGreaterThanOrEqual(
+      Math.floor((targets.calories * 0.45) / 4),
+    );
   });
 
   it('keeps untargeted nutrients at their registry defaults', () => {

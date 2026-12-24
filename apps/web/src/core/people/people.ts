@@ -1,8 +1,10 @@
 import {
   createPersonSchema,
+  DEFAULT_TARGET_META,
   defaultNutrientOrder,
   defaultNutrientStates,
   defaultNutrientTargets,
+  normalizeTargetMeta,
   nutrientTargetsFromTdee,
   pickTargetFields,
   toTargetFields,
@@ -11,6 +13,7 @@ import {
   type CreatePersonInput,
   type PersonSummary,
   type StoredPerson,
+  type TargetMeta,
   type UpdateNutrientSettingsInput,
   type UpdatePersonInput,
 } from '@branz/contracts';
@@ -40,6 +43,7 @@ function toPersonSummary(person: StoredPerson): PersonSummary {
     nutrientStates: person.nutrientStates,
     nutrientOrder: person.nutrientOrder,
     tdeeProfile: person.tdeeProfile,
+    targetMeta: normalizeTargetMeta(person.targetMeta, person.tdeeProfile),
   };
 }
 
@@ -68,6 +72,9 @@ function newPersonRecord(
   const targets = tdeeProfile
     ? nutrientTargetsFromTdee(tdeeProfile)
     : defaultNutrientTargets();
+  const targetMeta: TargetMeta = tdeeProfile
+    ? { source: 'plan', planAppliedAt: timestamp, calorieDelta: 0 }
+    : { ...DEFAULT_TARGET_META };
 
   return {
     id,
@@ -77,6 +84,7 @@ function newPersonRecord(
     nutrientStates: defaultNutrientStates(),
     nutrientOrder: defaultNutrientOrder(),
     tdeeProfile,
+    targetMeta,
     createdAt: timestamp,
     updatedAt: timestamp,
     deletedAt: null,
@@ -182,9 +190,18 @@ export function createPeople({ people, clock }: PeopleDependencies): People {
         input.nutrientOrder === undefined ? undefined : parsed.nutrientOrder;
       const tdeeProfile =
         input.tdeeProfile === undefined ? undefined : parsed.tdeeProfile;
+      const targetMeta =
+        input.targetMeta === undefined ? undefined : parsed.targetMeta;
 
       return people.write(async ({ people: store }) => {
         const person = await requireActivePerson(store, personId);
+        const nextTdeeProfile =
+          tdeeProfile === undefined ? person.tdeeProfile : tdeeProfile;
+        const nextTargetMeta =
+          targetMeta ??
+          (nextTdeeProfile === null && person.targetMeta.source === 'plan'
+            ? { ...person.targetMeta, source: 'manual' as const }
+            : person.targetMeta);
         const updated: StoredPerson = {
           ...person,
           ...pickTargetFields(parsed),
@@ -196,8 +213,8 @@ export function createPeople({ people, clock }: PeopleDependencies): People {
                   ...parsed.nutrientStates,
                 },
           nutrientOrder: nutrientOrder ?? person.nutrientOrder,
-          tdeeProfile:
-            tdeeProfile === undefined ? person.tdeeProfile : tdeeProfile,
+          tdeeProfile: nextTdeeProfile,
+          targetMeta: nextTargetMeta,
           updatedAt: clock.nextTimestamp(),
         };
         await store.put(updated);
