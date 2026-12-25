@@ -14,9 +14,14 @@ import { nutrientPresentation } from '../shared/nutrient-presentation';
 import { nutrientPayload } from './nutrient-payload';
 
 export const DEFAULT_GEMINI_MODELS = [
+  'gemini-3.8-flash-lite',
+  'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.6-flash',
 ] as const;
+
+const DEFAULT_RETRY_DELAY_MS = 200;
+const DEFAULT_MAX_ATTEMPTS = 2;
 
 export interface AiGenerateRequest {
   readonly model: string;
@@ -43,6 +48,9 @@ export interface GeminiOptions {
   readonly createClient: (apiKey: string) => AiModelClient;
   readonly configuredModels?: string;
   readonly models?: readonly string[];
+  readonly maxAttempts?: number;
+  readonly retryDelayMs?: number;
+  readonly delay?: (ms: number) => Promise<void>;
   readonly onModelFailure?: (model: string, error: unknown) => void;
 }
 
@@ -57,6 +65,10 @@ function resolveModels(configured: string | undefined): string[] {
     .filter(Boolean);
 
   return models.length > 0 ? [...new Set(models)] : [...DEFAULT_GEMINI_MODELS];
+}
+
+function timeout(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 const parsedMealsOutputSchema = z.object({
@@ -144,6 +156,9 @@ export function createGemini(options: GeminiOptions): Gemini {
   const models = options.models
     ? [...options.models]
     : resolveModels(options.configuredModels);
+  const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+  const retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
+  const wait = options.delay ?? timeout;
 
   async function requireApiKey(): Promise<string> {
     const apiKey = await options.getApiKey();
@@ -157,24 +172,30 @@ export function createGemini(options: GeminiOptions): Gemini {
     const client = options.createClient(await requireApiKey());
     const failures: string[] = [];
 
-    for (const model of models) {
-      try {
-        const responseText = await client.generateContent({
-          model,
-          contents: request.contents,
-          systemInstruction: request.systemInstruction,
-          config: request.config,
-        });
-        if (!responseText) {
-          throw new Error('Empty response from Gemini');
-        }
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      if (attempt > 0) {
+        await wait(retryDelayMs);
+      }
 
-        return request.parse(JSON.parse(responseText));
-      } catch (error) {
-        options.onModelFailure?.(model, error);
-        failures.push(
-          `${model} → ${error instanceof Error ? error.message : String(error)}`,
-        );
+      for (const model of models) {
+        try {
+          const responseText = await client.generateContent({
+            model,
+            contents: request.contents,
+            systemInstruction: request.systemInstruction,
+            config: request.config,
+          });
+          if (!responseText) {
+            throw new Error('Empty response from Gemini');
+          }
+
+          return request.parse(JSON.parse(responseText));
+        } catch (error) {
+          options.onModelFailure?.(model, error);
+          failures.push(
+            `${model} → ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
       }
     }
 
