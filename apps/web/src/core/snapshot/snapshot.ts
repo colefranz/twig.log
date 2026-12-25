@@ -10,13 +10,14 @@ import {
   type StoredPerson,
 } from '@branz/contracts';
 import {
-  createSnapshotEvents,
+  createSnapshotEngine,
   type SnapshotAppliedListener as SnapshotEventAppliedListener,
+  type SnapshotKeyPolicy as BaseSnapshotKeyPolicy,
   type SnapshotTransportCapability,
-} from '@branz/local-first/backup';
+} from '@branz/local-first/snapshot';
 import type { Storage } from '../storage';
 
-export type { SnapshotTransportCapability } from '@branz/local-first/backup';
+export type { SnapshotTransportCapability };
 
 export interface SnapshotCounts {
   readonly people: number;
@@ -30,11 +31,7 @@ export interface StagedSnapshot {
   readonly hasKey: boolean;
 }
 
-export interface SnapshotKeyPolicy {
-  forTransport(
-    snapshot: StorageSnapshot,
-    transport: SnapshotTransportCapability,
-  ): StorageSnapshot;
+export interface SnapshotKeyPolicy extends BaseSnapshotKeyPolicy<StorageSnapshot> {
   hasKey(snapshot: StorageSnapshot): boolean;
 }
 
@@ -64,7 +61,7 @@ export interface Snapshot {
   normalize(snapshot: StorageSnapshot): StorageSnapshot;
   equal(left: StorageSnapshot, right: StorageSnapshot): boolean;
   keyPolicy: SnapshotKeyPolicy;
-  stage(value: unknown): StagedSnapshot;
+  stage(value: unknown): Promise<StagedSnapshot>;
   replace(snapshot: StorageSnapshot): Promise<SnapshotApplyOutcome>;
   reconcile(local: StorageSnapshot, remote: StorageSnapshot): StorageSnapshot;
   apply(
@@ -333,60 +330,21 @@ export function forTransport(
 }
 
 export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
-  const events = createSnapshotEvents<SnapshotAppliedEvent>();
-  const keyPolicy: SnapshotKeyPolicy = {
-    forTransport,
-    hasKey: snapshotHasGeminiKey,
-  };
-
-  function stage(value: unknown): StagedSnapshot {
-    const snapshot = normalizeSnapshot(validateSnapshot(value));
-    return {
-      snapshot,
-      counts: snapshotCounts(snapshot),
-      hasKey: snapshotHasGeminiKey(snapshot),
-    };
-  }
-
-  async function apply(
-    value: StorageSnapshot,
-    options: SnapshotApplyOptions,
-  ): Promise<SnapshotApplyOutcome> {
-    const snapshot = normalizeSnapshot(validateSnapshot(value));
-
-    await storage.snapshot.writeAll(
-      {
-        people: snapshot.people,
-        logEntries: snapshot.logEntries,
-        catalogItems: snapshot.catalogItems,
-        geminiApiKey: snapshot.geminiApiKey ?? null,
-      },
-      { origin: options.dirty ? 'local' : 'remote' },
-    );
-    const hasKey = (await storage.settings.readGeminiApiKey()) !== null;
-    const outcome: SnapshotApplyOutcome = {
-      counts: snapshotCounts(snapshot),
-      hasKey,
-      dirty: options.dirty,
-      people: activePersonSummaries(snapshot.people),
-    };
-    const event: SnapshotAppliedEvent = {
-      snapshot,
-      outcome,
-      dirty: options.dirty,
-    };
-
-    await events.emit(event);
-
-    return outcome;
-  }
-
-  return {
-    async exportLocal() {
+  const engine = createSnapshotEngine<
+    StorageSnapshot,
+    StagedSnapshot,
+    SnapshotApplyOptions,
+    SnapshotApplyOutcome,
+    SnapshotAppliedEvent
+  >({
+    clock: storage.clock,
+    parse: (value) => validateSnapshot(value),
+    normalize: (snapshot) => normalizeSnapshot(snapshot),
+    exportLocal: async (exportedAt) => {
       const contents = await storage.snapshot.readAll();
       return {
         version: STORAGE_SNAPSHOT_VERSION,
-        exportedAt: storage.clock.nextTimestamp(),
+        exportedAt,
         people: contents.people,
         logEntries: contents.logEntries,
         catalogItems: contents.catalogItems,
@@ -395,17 +353,56 @@ export function createSnapshot({ storage }: SnapshotDependencies): Snapshot {
           : {}),
       };
     },
-
-    validate: validateSnapshot,
-    normalize: normalizeSnapshot,
     equal: snapshotsEqual,
-    keyPolicy,
-    stage,
-    replace(snapshot) {
-      return apply(snapshot, { dirty: true });
-    },
     reconcile: reconcileSnapshots,
-    apply,
-    subscribe: events.subscribe,
+    forTransport,
+    writeOrigin: (options) => (options.dirty ? 'local' : 'remote'),
+    replaceLocal: (snapshot, { origin }) =>
+      storage.snapshot.writeAll(
+        {
+          people: snapshot.people,
+          logEntries: snapshot.logEntries,
+          catalogItems: snapshot.catalogItems,
+          geminiApiKey: snapshot.geminiApiKey ?? null,
+        },
+        { origin },
+      ),
+    stage: (snapshot) => ({
+      snapshot,
+      counts: snapshotCounts(snapshot),
+      hasKey: snapshotHasGeminiKey(snapshot),
+    }),
+    outcome: async (snapshot, options) => {
+      const hasKey = (await storage.settings.readGeminiApiKey()) !== null;
+      return {
+        counts: snapshotCounts(snapshot),
+        hasKey,
+        dirty: options.dirty,
+        people: activePersonSummaries(snapshot.people),
+      };
+    },
+    event: (snapshot, outcome, options) => ({
+      snapshot,
+      outcome,
+      dirty: options.dirty,
+    }),
+  });
+
+  const keyPolicy: SnapshotKeyPolicy = {
+    forTransport: engine.keyPolicy.forTransport,
+    hasKey: snapshotHasGeminiKey,
+  };
+
+  return {
+    exportLocal: engine.exportLocal,
+    validate: engine.validate,
+    normalize: engine.normalize,
+    equal: engine.equal,
+    keyPolicy,
+    stage: engine.stage,
+    replace: (snapshot) => engine.apply(snapshot, { dirty: true }),
+    reconcile: engine.reconcile,
+    apply: engine.apply,
+    subscribe: engine.subscribe,
   };
 }

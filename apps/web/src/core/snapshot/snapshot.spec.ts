@@ -165,12 +165,12 @@ describe('snapshot module', () => {
     expect(exported.catalogItems).toEqual([item]);
   });
 
-  it('validates and stages normalized snapshots with counts and key presence', () => {
+  it('validates and stages normalized snapshots with counts and key presence', async () => {
     const { snapshot: snapshots } = createTestStorage();
     const localId = crypto.randomUUID();
     const remoteId = crypto.randomUUID();
     const entryId = crypto.randomUUID();
-    const staged = snapshots.stage(
+    const staged = await snapshots.stage(
       snapshot({
         people: [
           person(localId, 'Cole', '2026-11-29T08:00:00.000Z'),
@@ -205,11 +205,13 @@ describe('snapshot module', () => {
     );
   });
 
-  it('rejects invalid snapshots and normalizes duplicate people', () => {
+  it('rejects invalid snapshots and normalizes duplicate people', async () => {
     const { snapshot: snapshots } = createTestStorage();
     const id = crypto.randomUUID();
 
-    expect(() => snapshots.stage({})).toThrow(InvalidSnapshotError);
+    await expect(snapshots.stage({})).rejects.toBeInstanceOf(
+      InvalidSnapshotError,
+    );
     const normalized = normalizeSnapshot(
       snapshot({
         people: [

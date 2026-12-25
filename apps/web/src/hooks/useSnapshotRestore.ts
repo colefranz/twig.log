@@ -10,7 +10,7 @@ export interface SnapshotRestoreFlow {
   readonly isApplying: boolean;
   readonly error: string | null;
   readonly notice: string | null;
-  stage(raw: unknown, invalidMessage: string): boolean;
+  stage(raw: unknown, invalidMessage: string): Promise<boolean>;
   apply(): void;
   cancel(): void;
   setError(message: string | null): void;
@@ -45,12 +45,15 @@ export function useSnapshotRestore({
     },
   });
 
-  const stage = (raw: unknown, invalidMessage: string): boolean => {
+  const stage = async (
+    raw: unknown,
+    invalidMessage: string,
+  ): Promise<boolean> => {
     setError(null);
     setNotice(null);
 
     try {
-      setStaged(snapshot.stage(raw));
+      setStaged(await snapshot.stage(raw));
       return true;
     } catch {
       setStaged(null);
