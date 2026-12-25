@@ -1,48 +1,53 @@
-const CACHE_NAME = 'twiglog-v1';
+const CACHE_PREFIX = 'twiglog-';
+const LEGACY_CACHE_PREFIXES = ['twiglog-', 'branz-calories-'];
+const SW_VERSION = '__SW_VERSION__';
+const PRECACHE = /*__SW_PRECACHE__*/ [];
+const CACHE_NAME = `${CACHE_PREFIX}${SW_VERSION}`;
 const scopeUrl = new URL(self.registration.scope);
-const APP_SHELL = ['', 'catalog/', 'account/', 'sign-in/', '404.html'];
+const notFoundUrl = new URL('404.html', scopeUrl).href;
+
+function routeAliasUrl(path) {
+  if (path === 'index.html') {
+    return scopeUrl.href;
+  }
+
+  if (path.endsWith('/index.html')) {
+    return new URL(path.slice(0, -'index.html'.length), scopeUrl).href;
+  }
+
+  return null;
+}
 
 async function precache() {
-  const cache = await caches.open(CACHE_NAME);
-
-  await Promise.all(
-    APP_SHELL.map(async (path) => {
-      try {
-        const url = new URL(path, scopeUrl);
-        const response = await fetch(url, { cache: 'reload' });
-        if (response.ok) {
-          await cache.put(url.href, response);
-        }
-      } catch {
-        // A missing route should not block service worker installation.
+  const entries = await Promise.all(
+    PRECACHE.map(async (path) => {
+      const url = new URL(path, scopeUrl);
+      if (url.origin !== scopeUrl.origin) {
+        throw new Error(`Refusing cross-origin precache path: ${path}`);
       }
+
+      const response = await fetch(url, { cache: 'reload' });
+      if (!response.ok) {
+        throw new Error(
+          `Precache request failed (${response.status}): ${path}`,
+        );
+      }
+
+      return { href: url.href, alias: routeAliasUrl(path), response };
     }),
   );
 
-  try {
-    const manifestUrl = new URL('sw-manifest.json', scopeUrl);
-    const response = await fetch(manifestUrl, { cache: 'no-store' });
-    if (!response.ok) return;
-
-    const { files } = await response.json();
-    await Promise.all(
-      files.map(async (file) => {
-        try {
-          const url = new URL(file, scopeUrl);
-          if (url.origin !== scopeUrl.origin) return;
-          if (await cache.match(url.href)) return;
-          const asset = await fetch(url, { cache: 'reload' });
-          if (asset.ok) {
-            await cache.put(url.href, asset);
-          }
-        } catch {
-          // Skip assets that disappear between build and install.
-        }
-      }),
-    );
-  } catch {
-    // The app shell still works from runtime caching.
-  }
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(
+    entries.map(async ({ href, alias, response }) => {
+      if (alias) {
+        await cache.put(href, response.clone());
+        await cache.put(alias, response);
+      } else {
+        await cache.put(href, response);
+      }
+    }),
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -57,8 +62,7 @@ self.addEventListener('activate', (event) => {
         keys
           .filter(
             (key) =>
-              (key.startsWith('twiglog-') ||
-                key.startsWith('branz-calories-')) &&
+              LEGACY_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix)) &&
               key !== CACHE_NAME,
           )
           .map((key) => caches.delete(key)),
@@ -75,8 +79,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== scopeUrl.origin) return;
   if (!url.pathname.startsWith(scopeUrl.pathname)) return;
-  if (url.pathname.endsWith('/sw.js')) return;
-  if (url.pathname.endsWith('/sw-manifest.json')) return;
+  if (url.pathname === new URL('sw.js', scopeUrl).pathname) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
@@ -86,8 +89,36 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(cacheFirst(request));
 });
 
+function isScopeRoot(url) {
+  const rootPath = scopeUrl.pathname;
+  return (
+    url.pathname === rootPath ||
+    (rootPath !== '/' && url.pathname === rootPath.slice(0, -1))
+  );
+}
+
+async function cachedNavigation(cache, request) {
+  const exact = await cache.match(request, { ignoreSearch: true });
+  if (exact) return exact;
+
+  const url = new URL(request.url);
+  const candidate = new URL(url);
+  if (url.pathname.endsWith('/')) {
+    candidate.pathname = url.pathname.slice(0, -1);
+  } else {
+    candidate.pathname = `${url.pathname}/`;
+  }
+
+  if (candidate.pathname === url.pathname || !candidate.pathname) {
+    return undefined;
+  }
+
+  return cache.match(candidate.href, { ignoreSearch: true });
+}
+
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
+
   try {
     const response = await fetch(request);
     if (response.ok) {
@@ -95,12 +126,22 @@ async function networkFirst(request) {
     }
     return response;
   } catch {
-    const cached = await cache.match(request, { ignoreSearch: true });
+    const cached = await cachedNavigation(cache, request);
     if (cached) return cached;
-    const home = await cache.match(scopeUrl.href, { ignoreSearch: true });
-    if (home) return home;
-    const notFound = await cache.match(new URL('404.html', scopeUrl).href);
-    return notFound ?? Response.error();
+
+    const requestUrl = new URL(request.url);
+    if (isScopeRoot(requestUrl)) {
+      const home = await cache.match(scopeUrl.href, { ignoreSearch: true });
+      if (home) return home;
+
+      const index = await cache.match(new URL('index.html', scopeUrl).href);
+      if (index) return index;
+    }
+
+    const notFound = await cache.match(notFoundUrl);
+    if (notFound) return notFound;
+
+    return Response.error();
   }
 }
 
