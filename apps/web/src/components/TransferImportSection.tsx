@@ -29,7 +29,7 @@ export function TransferImportSection({
     setIsReading(true);
     try {
       const raw = await createClipboardTransport().readRaw();
-      restore.stage(raw, INVALID_TRANSFER_MESSAGE);
+      await restore.stage(raw, INVALID_TRANSFER_MESSAGE);
     } catch (readError) {
       restore.setError(
         readError instanceof Error

@@ -73,7 +73,7 @@ export function DataBackupSection({
     clearMessages();
     try {
       const raw = await createFileSnapshotReader(file).readRaw();
-      restore.stage(raw, INVALID_BACKUP_FILE_MESSAGE);
+      await restore.stage(raw, INVALID_BACKUP_FILE_MESSAGE);
     } catch (readError) {
       restore.setError(
         readError instanceof Error
