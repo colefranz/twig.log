@@ -1,34 +1,32 @@
-import { readdir, writeFile } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildPrecacheManifest } from '../src/lib/pwa/precache-manifest.ts';
 
-const outDir = fileURLToPath(new URL('../out/', import.meta.url));
+const projectDir = fileURLToPath(new URL('../', import.meta.url));
+const outDir = join(projectDir, 'out');
+const templatePath = join(projectDir, 'public', 'sw.js');
+const VERSION_PLACEHOLDER = "'__SW_VERSION__'";
+const PRECACHE_PLACEHOLDER = '/*__SW_PRECACHE__*/ []';
+const PLACEHOLDER_TOKENS = ['__SW_VERSION__', '__SW_PRECACHE__'];
 
-async function listFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await listFiles(path)));
-    } else {
-      files.push(relative(outDir, path).split(sep).join('/'));
-    }
-  }
-  return files;
+const template = await readFile(templatePath, 'utf8');
+if (
+  !template.includes(VERSION_PLACEHOLDER) ||
+  !template.includes(PRECACHE_PLACEHOLDER)
+) {
+  throw new Error('public/sw.js is missing precache placeholders');
 }
 
-const files = (await listFiles(outDir))
-  .filter(
-    (file) =>
-      file !== 'sw.js' &&
-      file !== 'sw-manifest.json' &&
-      !file.endsWith('.map') &&
-      !file.split('/').some((part) => part.startsWith('.')),
-  )
-  .sort();
+const manifest = await buildPrecacheManifest(outDir, { swTemplate: template });
+const source = template
+  .replace(VERSION_PLACEHOLDER, () => JSON.stringify(manifest.version))
+  .replace(PRECACHE_PLACEHOLDER, () => JSON.stringify(manifest.files));
 
-await writeFile(
-  join(outDir, 'sw-manifest.json'),
-  `${JSON.stringify({ files }, null, 2)}\n`,
-);
+for (const token of PLACEHOLDER_TOKENS) {
+  if (source.includes(token)) {
+    throw new Error(`Generated service worker still contains ${token}`);
+  }
+}
+
+await writeFile(join(outDir, 'sw.js'), source);
