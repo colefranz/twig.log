@@ -2,7 +2,6 @@
 
 import { ContentPaste as ContentPasteIcon } from '@mui/icons-material';
 import { Alert, Button, Stack, Typography } from '@mui/material';
-import { useState } from 'react';
 import { RestoreSnapshotDialog } from '@/components/RestoreSnapshotDialog';
 import {
   createClipboardTransport,
@@ -21,24 +20,11 @@ export function TransferImportSection({
     notice: 'Transfer restored.',
     onRestored,
   });
-  const [isReading, setIsReading] = useState(false);
 
   const handleRestoreFromClipboard = async () => {
-    restore.setError(null);
-    restore.setNotice(null);
-    setIsReading(true);
-    try {
-      const raw = await createClipboardTransport().readRaw();
-      await restore.stage(raw, INVALID_TRANSFER_MESSAGE);
-    } catch (readError) {
-      restore.setError(
-        readError instanceof Error
-          ? readError.message
-          : INVALID_TRANSFER_MESSAGE,
-      );
-    } finally {
-      setIsReading(false);
-    }
+    await restore.runStage(() => createClipboardTransport().readRaw(), {
+      fallback: INVALID_TRANSFER_MESSAGE,
+    });
   };
 
   return (
@@ -62,10 +48,10 @@ export function TransferImportSection({
             variant="contained"
             size="small"
             startIcon={<ContentPasteIcon />}
-            disabled={isReading || restore.isApplying}
+            disabled={restore.busy !== 'idle'}
             onClick={() => void handleRestoreFromClipboard()}
           >
-            {isReading ? 'Reading…' : 'Restore from clipboard'}
+            {restore.isStaging ? 'Reading…' : 'Restore from clipboard'}
           </Button>
         </Stack>
       </Stack>
@@ -79,7 +65,9 @@ export function TransferImportSection({
         staged={restore.staged}
         isApplying={restore.isApplying}
         onCancel={restore.cancel}
-        onConfirm={restore.apply}
+        onConfirm={() => {
+          void restore.apply();
+        }}
       />
     </>
   );

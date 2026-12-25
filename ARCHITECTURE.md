@@ -1,6 +1,6 @@
 # Architecture
 
-twig.log is a local-first, browser-only PWA. All user data lives in IndexedDB; AI calls go directly from the browser to Gemini with the user's own key; GitHub Gist sync is optional. the external [`@branz/local-first`](https://github.com/colefranz/local-first) package provides generic IndexedDB, key-value settings, and backup transport primitives with no domain logic; `packages/contracts` is the shared contract and nutrient kernel; `apps/web/src/core` contains headless domain modules; `apps/web/src/lib`, hooks, components, and routes form the React/app adapter shell.
+twig.log is a local-first, browser-only PWA. All user data lives in IndexedDB; AI calls go directly from the browser to Gemini with the user's own key; GitHub Gist sync is optional. The external [`@branz/local-first`](https://github.com/colefranz/local-first) package provides generic IndexedDB, key-value settings, snapshot lifecycle, restore state, and backup transport primitives with no domain logic; `packages/contracts` is the shared contract and nutrient kernel; `apps/web/src/core` contains headless domain modules; `apps/web/src/lib`, hooks, components, and routes form the React/app adapter shell.
 
 ## System shape
 
@@ -54,7 +54,7 @@ flowchart LR
     Shared["Shared<br/>presentation · normalize · sum · uuid"]
   end
 
-  LocalFirst["@branz/local-first (external)<br/>storage · settings · backup"]
+  LocalFirst["@branz/local-first (external)<br/>storage · settings · snapshot · backup"]
 
   Identity --> People
   Identity --> LocalFirst
@@ -62,6 +62,7 @@ flowchart LR
   Transports --> LocalFirst
   People --> Storage
   Journal --> Storage
+  Snapshot --> LocalFirst
   Snapshot --> Storage
   Sync --> Snapshot
   Sync --> Transports
@@ -76,24 +77,24 @@ flowchart LR
   Storage --> Contracts
 ```
 
-| Module                            | Owns                                                                                                                                         | Does not own                                                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `core/storage`                    | The unchanged `branz-calories` v2 stores/indexes and record codecs over `@branz/local-first` transactions, clock, and `onWrite`              | Domain rules, projections, sync policy, key transport policy |
-| `core/people`                     | Profile CRUD, settings updates, TDEE-derived targets, atomic delete tombstones across people/logs/catalog                                    | Active-person pointer, journal reads                         |
-| `core/people/settings-session.ts` | Pure nutrient-settings draft reducer and dirty check                                                                                         | Persistence, React state                                     |
-| `core/identity`                   | Active-person pointer, onboarding session/completion keys, rename/select/sign-out/forget                                                     | Person records, UI routing                                   |
-| `core/journal`                    | Log/catalog commands, eaten-only catalog projection in the same write transaction, slim day/range reads                                      | React, cache keys, AI transport                              |
-| `core/snapshot`                   | Snapshot v1 validation/normalization/equality/reconcile, Gemini-key transport policy, replaces/apply, `dirty` outcome, awaited applied event | File/clipboard/gist IO, sync scheduling, React               |
-| `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesSecrets` via `@branz/local-first` backup primitives       | Schema policy, key stripping, merge, replace                 |
-| `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                | Merge math, snapshot shape, key stripping                    |
-| `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                | Storage reads, chart rendering                               |
-| `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model failover via injected API-key getter and model client                                   | API-key storage/cache, log/catalog persistence               |
-| `core/queue`                      | Offline meal outbox schema, reconnect/interval retry scheduling, queue state and persistence port                                            | Gemini calls, IndexedDB, React                               |
-| `core/shared`                     | Pure nutrient presentation, name normalization, totals, typed-object helpers, UUID                                                           | Storage, transports                                          |
+| Module                            | Owns                                                                                                                                                                                                                           | Does not own                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `core/storage`                    | The unchanged `branz-calories` v2 stores/indexes and record codecs over `@branz/local-first` transactions, clock, and `onWrite`                                                                                                | Domain rules, projections, sync policy, key transport policy                 |
+| `core/people`                     | Profile CRUD, settings updates, TDEE-derived targets, atomic delete tombstones across people/logs/catalog                                                                                                                      | Active-person pointer, journal reads                                         |
+| `core/people/settings-session.ts` | Pure nutrient-settings draft reducer and dirty check                                                                                                                                                                           | Persistence, React state                                                     |
+| `core/identity`                   | Active-person pointer, onboarding session/completion keys, rename/select/sign-out/forget                                                                                                                                       | Person records, UI routing                                                   |
+| `core/journal`                    | Log/catalog commands, eaten-only catalog projection in the same write transaction, slim day/range reads                                                                                                                        | React, cache keys, AI transport                                              |
+| `core/snapshot`                   | Snapshot v1 domain callbacks for the `@branz/local-first` snapshot engine (validation/normalization/equality/reconcile, Gemini-key transport policy, staged/outcome/event shapes), replace/apply API, `dirty` → origin mapping | File/clipboard/gist IO, snapshot lifecycle mechanics, sync scheduling, React |
+| `core/transports`                 | Raw file JSON, clipboard `twiglog1.` codec, raw GitHub gist HTTP; declares `carriesSecrets` via `@branz/local-first` backup primitives                                                                                         | Schema policy, key stripping, merge, replace                                 |
+| `core/sync`                       | Sync scheduling, debounce/online retry, connection metadata, dirty generation                                                                                                                                                  | Merge math, snapshot shape, key stripping                                    |
+| `core/trends`                     | Pure trend windows, bucket/point/average calculation, CSV formatting/filename                                                                                                                                                  | Storage reads, chart rendering                                               |
+| `core/ai`                         | Gemini prompts/schema, draft parsing/clamping, model failover via injected API-key getter and model client                                                                                                                     | API-key storage/cache, log/catalog persistence                               |
+| `core/queue`                      | Offline meal outbox schema, reconnect/interval retry scheduling, queue state and persistence port                                                                                                                              | Gemini calls, IndexedDB, React                                               |
+| `core/shared`                     | Pure nutrient presentation, name normalization, totals, typed-object helpers, UUID                                                                                                                                             | Storage, transports                                                          |
 
 ### App bindings and compatibility layer
 
-`lib/storage/indexed-db/indexed-db-storage-adapter.ts` creates one shared `IndexedDbDatabase`, a core `Storage`, a core `Snapshot`, and the legacy `StorageAdapter` facade (`createIndexedDbRuntime`). `StorageProvider` exposes the adapter and Snapshot context, hydrates the Gemini key, and subscribes once to Snapshot applied events to refresh the cached key and invalidate React Query caches.
+`lib/storage/indexed-db/indexed-db-storage-adapter.ts` creates one shared `IndexedDbDatabase`, a core `Storage`, a core `Snapshot`, and the legacy `StorageAdapter` facade (`createIndexedDbRuntime`). `StorageProvider` exposes the adapter and Snapshot context, hydrates the Gemini key, and subscribes once to Snapshot applied events to refresh the cached key and invalidate React Query caches. `hooks/useSnapshotRestore.ts` wraps the package `createRestoreController` with app-owned messages and `isBackupError` mapping; backup components use its `runStage`/`apply` flow.
 
 `lib/ai/api-key.ts` owns the in-memory key cache and the one-time legacy `branz_gemini_api_key` localStorage migration into IndexedDB settings. `lib/ai/gemini.ts` wires core AI to that key cache and the Google GenAI adapter. `lib/queue/offline-queue-context.tsx` wires the core queue to the IndexedDB settings store, `gemini.parseMeals`, and Journal writes; the home screen surfaces queued items in a persistent banner that opens a responsive queue sheet. `lib/sync` owns browser-local connection settings and GitHub token persistence; `SyncProvider` builds the core engine and passes runtime writes to `markDirty()`.
 
@@ -111,18 +112,21 @@ Tombstones (`deletedAt`) are preserved in snapshots and merges so deleted record
 
 ## Snapshot and restore flow
 
-One Snapshot module owns all backup semantics:
+One Snapshot module owns all backup semantics, with generic lifecycle and restore mechanics delegated to `@branz/local-first/snapshot`:
 
+- `createSnapshotEngine` owns export timestamping, validation/staging orchestration, apply write/outcome/event ordering, isolated applied-event listeners, and subscriptions; the app supplies schema, merge, key-policy, outcome, and event callbacks.
 - `exportLocal()` reads full local state including the Gemini key when present.
 - `validate` / `normalize` repair old snapshots (duplicate people are collapsed and dependent records remapped) without changing the wire shape.
 - `reconcile(local, remote)` unions records by `id` and picks newest `updatedAt`; duplicate people by `nameKey` are remapped, tombstones win over older live copies, catalog rows are unique per person + normalized name, and the key prefers local then remote.
 - `keyPolicy.forTransport(snapshot, transport)` strips the Gemini key only for transports with `carriesSecrets: false` (gist). File and clipboard carry the key.
-- `apply(snapshot, { dirty })` writes normalized data, preserves a local key when the incoming snapshot has none, returns `{ counts, hasKey, dirty, people }`, and awaits the applied event.
+- `apply(snapshot, { dirty })` writes normalized data, preserves a local key when the incoming snapshot has none, maps `dirty` to `origin: 'local'`/`'remote'`, returns `{ counts, hasKey, dirty, people }`, and awaits the applied event.
+- `createRestoreController` owns restore `idle`/`staging`/`applying` state, stale-request protection, retry-preserving staged payloads, and error/notice/source transitions; `hooks/useSnapshotRestore.ts` adapts it to React with app-supplied messages and error mapping.
 
 ```mermaid
 sequenceDiagram
   actor User
   participant Flow as Backup flow<br/>useSnapshotRestore + dialog
+  participant Controller as Restore controller<br/>(@branz/local-first/snapshot)
   participant Source as File / Clipboard transport
   participant Snap as Snapshot module
   participant Store as Storage (IndexedDB)
@@ -131,22 +135,26 @@ sequenceDiagram
   participant Query as TanStack Query cache
 
   User->>Flow: choose file / restore clipboard code
-  Flow->>Source: readRaw()
-  Source-->>Flow: raw payload
-  Flow->>Snap: stage(raw)
-  Snap-->>Flow: normalized snapshot + counts + hasKey
+  Flow->>Controller: runStage(readRaw)
+  Controller->>Source: readRaw()
+  Source-->>Controller: raw payload
+  Controller->>Snap: stage(raw)
+  Snap-->>Controller: normalized snapshot + counts + hasKey
+  Controller-->>Flow: staged state
   Flow->>User: one confirm dialog
   User->>Flow: confirm Replace data
-  Flow->>Snap: replace(snapshot)
-  Snap->>Store: writeAll() (preserves local key if keyless)
+  Flow->>Controller: apply()
+  Controller->>Snap: replace(snapshot)
+  Snap->>Store: writeAll() (origin: 'local', preserves local key if keyless)
   Snap->>Event: await snapshot-applied event (dirty: true)
   Event->>Key: refresh key
   Event->>Query: invalidate all queries
-  Snap-->>Flow: outcome { counts, hasKey, people }
+  Snap-->>Controller: outcome { counts, hasKey, people }
+  Controller-->>Flow: success notice / staged cleared
   Flow->>User: success notice / onRestored
 ```
 
-A user restore uses `dirty: true`, which marks an active sync upload pending. A remote-applied snapshot uses `dirty: false` and must not start an upload loop.
+A user restore uses `dirty: true`, which marks an active sync upload pending. A remote-applied snapshot uses `dirty: false` and must not start an upload loop; the snapshot engine maps those options to `origin: 'local'` and `origin: 'remote'`.
 
 ## Sync flow
 
@@ -182,7 +190,7 @@ sequenceDiagram
   end
 ```
 
-`Storage.onWrite` notifies the app that local writes happened, so `SyncEngine.markDirty()` persists pending state and schedules a debounced sync. During a remote apply, the engine guards its own write notification so the applied snapshot does not mark itself dirty. Gist transport capability is `carriesSecrets: false`; a keyless remote snapshot applied locally preserves any local Gemini key.
+`Storage.onWrite` emits `{ stores, origin }`; `SyncProvider` listens only to `origin === 'local'`, so `SyncEngine.markDirty()` persists pending state and schedules a debounced sync while remote applies never mark themselves dirty. Gist transport capability is `carriesSecrets: false`; a keyless remote snapshot applied locally preserves any local Gemini key.
 
 Connection metadata uses `branz_gist_backup`; the personal access token lives under `branz_gist_token` and stale legacy cloud-backup keys are cleaned on startup. A deleted remote gist is recreated by finding by filename again.
 

@@ -4,20 +4,20 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 
 ## Stack
 
-| Layer           | Technology                                                       | Details                                                           |
-| --------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Monorepo**    | npm workspaces                                                   | `apps/web`, `packages/contracts`                                  |
-| **Frontend**    | Next.js 16 (App Router)                                          | React 19, MUI 9, Tailwind CSS 4, TanStack Query                   |
-| **Storage**     | IndexedDB                                                        | Behind a `StorageAdapter` repository boundary                     |
-| **AI**          | Google Gemini (`@google/genai`)                                  | Browser-side, bring-your-own-key, primary + backup failover       |
-| **Backup**      | GitHub Gist REST API                                             | Automatic opt-in sync with a browser-stored personal access token |
-| **PWA**         | Web manifest + service worker                                    | Standalone install, precached app shell, offline banner           |
-| **Deployment**  | GitHub Pages                                                     | Static export in `apps/web/out`, GitHub Actions on `main`         |
-| **Shared**      | `@branz/contracts`                                               | Zod 4 schemas and TypeScript types shared across the app          |
-| **Local-first** | [`@branz/local-first`](https://github.com/colefranz/local-first) | External storage, settings, and backup primitives                 |
-| **Language**    | TypeScript 6                                                     | ESM throughout                                                    |
-| **Testing**     | Vitest                                                           | Storage and AI failover tests in web                              |
-| **Linting**     | ESLint (Web)                                                     |                                                                   |
+| Layer           | Technology                                                       | Details                                                              |
+| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Monorepo**    | npm workspaces                                                   | `apps/web`, `packages/contracts`                                     |
+| **Frontend**    | Next.js 16 (App Router)                                          | React 19, MUI 9, Tailwind CSS 4, TanStack Query                      |
+| **Storage**     | IndexedDB                                                        | Behind a `StorageAdapter` repository boundary                        |
+| **AI**          | Google Gemini (`@google/genai`)                                  | Browser-side, bring-your-own-key, primary + backup failover          |
+| **Backup**      | GitHub Gist REST API                                             | Automatic opt-in sync with a browser-stored personal access token    |
+| **PWA**         | Web manifest + service worker                                    | Standalone install, precached app shell, offline banner              |
+| **Deployment**  | GitHub Pages                                                     | Static export in `apps/web/out`, GitHub Actions on `main`            |
+| **Shared**      | `@branz/contracts`                                               | Zod 4 schemas and TypeScript types shared across the app             |
+| **Local-first** | [`@branz/local-first`](https://github.com/colefranz/local-first) | External storage, settings, snapshot, restore, and backup primitives |
+| **Language**    | TypeScript 6                                                     | ESM throughout                                                       |
+| **Testing**     | Vitest                                                           | Storage and AI failover tests in web                                 |
+| **Linting**     | ESLint (Web)                                                     |                                                                      |
 
 ## Architecture
 
