@@ -42,8 +42,7 @@ export function DataBackupSection({
   const clearMessages = () => {
     setExportError(null);
     setExportNotice(null);
-    restore.setError(null);
-    restore.setNotice(null);
+    restore.reset();
   };
 
   const handleExport = async () => {
@@ -71,16 +70,9 @@ export function DataBackupSection({
     if (!file) return;
 
     clearMessages();
-    try {
-      const raw = await createFileSnapshotReader(file).readRaw();
-      await restore.stage(raw, INVALID_BACKUP_FILE_MESSAGE);
-    } catch (readError) {
-      restore.setError(
-        readError instanceof Error
-          ? readError.message
-          : INVALID_BACKUP_FILE_MESSAGE,
-      );
-    }
+    await restore.runStage(() => createFileSnapshotReader(file).readRaw(), {
+      fallback: INVALID_BACKUP_FILE_MESSAGE,
+    });
   };
 
   return (
@@ -105,7 +97,7 @@ export function DataBackupSection({
             <Button
               variant="outlined"
               startIcon={<DownloadIcon />}
-              disabled={isExporting}
+              disabled={isExporting || restore.busy !== 'idle'}
               onClick={() => void handleExport()}
             >
               {isExporting ? 'Exporting...' : 'Export Data'}
@@ -114,6 +106,7 @@ export function DataBackupSection({
           <Button
             variant="outlined"
             startIcon={<UploadIcon />}
+            disabled={restore.busy !== 'idle'}
             onClick={() => {
               clearMessages();
               fileInputRef.current?.click();
@@ -141,7 +134,9 @@ export function DataBackupSection({
         staged={restore.staged}
         isApplying={restore.isApplying}
         onCancel={restore.cancel}
-        onConfirm={restore.apply}
+        onConfirm={() => {
+          void restore.apply();
+        }}
       />
     </>
   );

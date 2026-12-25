@@ -1,84 +1,117 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { isBackupError } from '@branz/local-first/backup';
+import {
+  createRestoreController,
+  INITIAL_RESTORE_STATE,
+  type RestoreBusyState,
+  type RestoreStageOptions,
+  type RestoreState,
+} from '@branz/local-first/snapshot';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import type { StagedSnapshot } from '@/core/snapshot';
 import { useSnapshot } from '@/lib/storage/storage-context';
 
+const RESTORE_MESSAGES = {
+  stage: 'This backup could not be read. Check the file and try again.',
+  apply: 'This backup could not be restored. Please try again.',
+  generic: 'Something went wrong. Please try again.',
+};
+
+function restoreErrorMessage(error: unknown, fallback: string): string {
+  if (isBackupError(error) && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return fallback;
+}
+
 export interface SnapshotRestoreFlow {
   readonly staged: StagedSnapshot | null;
+  readonly busy: RestoreBusyState;
+  readonly isStaging: boolean;
   readonly isApplying: boolean;
   readonly error: string | null;
   readonly notice: string | null;
-  stage(raw: unknown, invalidMessage: string): Promise<boolean>;
-  apply(): void;
-  cancel(): void;
-  setError(message: string | null): void;
-  setNotice(message: string | null): void;
+  readonly runStage: (
+    readRaw: () => Promise<unknown>,
+    options?: RestoreStageOptions,
+  ) => Promise<void>;
+  readonly apply: () => Promise<void>;
+  readonly cancel: () => void;
+  readonly reset: () => void;
 }
 
 export function useSnapshotRestore({
-  notice: successNotice,
+  notice,
   onRestored,
 }: {
   notice: string;
   onRestored?: () => void;
 }): SnapshotRestoreFlow {
   const snapshot = useSnapshot();
-  const [staged, setStaged] = useState<StagedSnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const onRestoredRef = useRef(onRestored);
+  useEffect(() => {
+    onRestoredRef.current = onRestored;
+  }, [onRestored]);
 
-  const applyMutation = useMutation({
-    mutationFn: (value: StagedSnapshot) => snapshot.replace(value.snapshot),
-    onSuccess: () => {
-      setStaged(null);
-      setError(null);
-      setNotice(successNotice);
-      onRestored?.();
-    },
-    onError: (applyError) => {
-      setStaged(null);
-      setError(
-        applyError instanceof Error ? applyError.message : 'Import failed.',
-      );
-    },
-  });
+  const controller = useMemo(
+    () =>
+      createRestoreController({
+        snapshot: {
+          stage: (value) => snapshot.stage(value),
+          apply: (staged) => snapshot.replace(staged.snapshot),
+        },
+        messages: { ...RESTORE_MESSAGES, success: notice },
+        errorMessage: restoreErrorMessage,
+      }),
+    [snapshot, notice],
+  );
 
-  const stage = async (
-    raw: unknown,
-    invalidMessage: string,
-  ): Promise<boolean> => {
-    setError(null);
-    setNotice(null);
+  useEffect(() => () => controller.dispose(), [controller]);
 
-    try {
-      setStaged(await snapshot.stage(raw));
-      return true;
-    } catch {
-      setStaged(null);
-      setError(invalidMessage);
-      return false;
+  const subscribe = useCallback(
+    (listener: () => void) => controller.subscribe(listener),
+    [controller],
+  );
+  const getSnapshot = useCallback(
+    (): RestoreState<StagedSnapshot> => controller.getState(),
+    [controller],
+  );
+  const state = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => INITIAL_RESTORE_STATE,
+  );
+
+  const runStage = useCallback(
+    (readRaw: () => Promise<unknown>, options?: RestoreStageOptions) =>
+      controller.runStage(readRaw, options),
+    [controller],
+  );
+  const apply = useCallback(async () => {
+    if (await controller.apply()) {
+      onRestoredRef.current?.();
     }
-  };
+  }, [controller]);
+  const cancel = useCallback(() => controller.reset(), [controller]);
+  const reset = useCallback(() => controller.reset(), [controller]);
 
   return {
-    staged,
-    isApplying: applyMutation.isPending,
-    error,
-    notice,
-    stage,
-    apply: () => {
-      if (staged) {
-        applyMutation.mutate(staged);
-      }
-    },
-    cancel: () => {
-      if (!applyMutation.isPending) {
-        setStaged(null);
-      }
-    },
-    setError,
-    setNotice,
+    staged: state.staged,
+    busy: state.busy,
+    isStaging: state.busy === 'staging',
+    isApplying: state.busy === 'applying',
+    error: state.error,
+    notice: state.notice,
+    runStage,
+    apply,
+    cancel,
+    reset,
   };
 }
