@@ -43,8 +43,8 @@ export function InstallGuidance() {
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">
-        Open twig.log full screen from your home screen. It works offline and
-        asks for no permissions beyond what your browser already has.
+        Open twig.log from your home screen. It works offline and asks for no
+        permissions beyond what your browser already has.
       </Typography>
 
       {outcome === 'accepted' ? (
