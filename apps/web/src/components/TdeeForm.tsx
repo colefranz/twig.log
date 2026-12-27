@@ -12,7 +12,6 @@ import { InfoOutlined as InfoOutlinedIcon } from '@mui/icons-material';
 import {
   Grid,
   IconButton,
-  InputAdornment,
   MenuItem,
   Stack,
   TextField,
@@ -26,26 +25,25 @@ import {
   ActivityLevelGuide,
   formatSteps,
 } from '@/components/ActivityLevelGuide';
+import { TdeeNumberField } from '@/components/TdeeNumberField';
 import {
+  formatImperialHeight,
   formatWeeklyRate,
   readHeightCm,
   readWeightKg,
   tdeeDraftFromProfile,
   tdeeDraftInUnitSystem,
   tdeeProfileFromDraft,
+  wholePoundsFromKg,
   type TdeeDraft,
 } from '@/lib/tdee-form';
-
-const CM_PER_INCH = 2.54;
-const INCHES_PER_FOOT = 12;
-const KG_PER_POUND = 0.45359237;
 
 const AGE_RANGE = TDEE_PROFILE_LIMITS.ageYears;
 const HEIGHT_RANGE = TDEE_PROFILE_LIMITS.heightCm;
 const WEIGHT_RANGE = TDEE_PROFILE_LIMITS.weightKg;
 
 const IMPERIAL_HEIGHT_RANGE = `${formatImperialHeight(HEIGHT_RANGE.min)} to ${formatImperialHeight(HEIGHT_RANGE.max)}`;
-const IMPERIAL_WEIGHT_RANGE = `${Math.round(WEIGHT_RANGE.min / KG_PER_POUND)} to ${Math.round(WEIGHT_RANGE.max / KG_PER_POUND)} lb`;
+const IMPERIAL_WEIGHT_RANGE = `${wholePoundsFromKg(WEIGHT_RANGE.min)} to ${wholePoundsFromKg(WEIGHT_RANGE.max)} lb`;
 const METRIC_HEIGHT_RANGE = `${HEIGHT_RANGE.min} to ${HEIGHT_RANGE.max} cm`;
 const METRIC_WEIGHT_RANGE = `${WEIGHT_RANGE.min} to ${WEIGHT_RANGE.max} kg`;
 
@@ -91,6 +89,19 @@ export function TdeeForm({
       next.delete(field);
       return next;
     });
+
+  const bind = (
+    field: TdeeField,
+    apply: (value: string) => Partial<TdeeDraft>,
+  ) => ({
+    disabled,
+    onFocus: () => clearTouched(field),
+    onBlur: () => touch(field),
+    onChange: (value: string) => {
+      clearTouched(field);
+      update(apply(value));
+    },
+  });
 
   const heightCm = readHeightCm(draft);
   const weightKg = readWeightKg(draft);
@@ -141,20 +152,14 @@ export function TdeeForm({
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField
-            fullWidth
+          <TdeeNumberField
             label="Age"
             value={draft.age}
-            disabled={disabled}
             error={Boolean(ageError)}
             helperText={ageError}
-            slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }}
-            onFocus={() => clearTouched('age')}
-            onBlur={() => touch('age')}
-            onChange={(event) => {
-              clearTouched('age');
-              update({ age: event.target.value });
-            }}
+            inputMode="numeric"
+            maxLength={3}
+            {...bind('age', (value) => ({ age: value }))}
           />
         </Grid>
 
@@ -176,115 +181,63 @@ export function TdeeForm({
           {isImperial ? (
             <Grid container spacing={2}>
               <Grid size={6}>
-                <TextField
-                  fullWidth
+                <TdeeNumberField
                   label="Feet"
                   value={draft.feet}
-                  disabled={disabled}
                   error={Boolean(heightError)}
-                  slotProps={{
-                    htmlInput: { inputMode: 'numeric', maxLength: 1 },
-                  }}
-                  onFocus={() => clearTouched('height')}
-                  onBlur={() => touch('height')}
-                  onChange={(event) => {
-                    clearTouched('height');
-                    update({ feet: event.target.value });
-                  }}
+                  inputMode="numeric"
+                  maxLength={1}
+                  {...bind('height', (value) => ({ feet: value }))}
                 />
               </Grid>
               <Grid size={6}>
-                <TextField
-                  fullWidth
+                <TdeeNumberField
                   label="Inches"
                   value={draft.inches}
-                  disabled={disabled}
                   error={Boolean(heightError)}
                   helperText={heightError}
-                  slotProps={{
-                    htmlInput: { inputMode: 'numeric', maxLength: 2 },
-                  }}
-                  onFocus={() => clearTouched('height')}
-                  onBlur={() => touch('height')}
-                  onChange={(event) => {
-                    clearTouched('height');
-                    update({ inches: event.target.value });
-                  }}
+                  inputMode="numeric"
+                  maxLength={2}
+                  {...bind('height', (value) => ({ inches: value }))}
                 />
               </Grid>
             </Grid>
           ) : (
-            <TextField
-              fullWidth
+            <TdeeNumberField
               label="Height"
               value={draft.centimetres}
-              disabled={disabled}
               error={Boolean(heightError)}
               helperText={heightError}
-              slotProps={{
-                htmlInput: { inputMode: 'decimal', maxLength: 5 },
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">cm</InputAdornment>
-                  ),
-                },
-              }}
-              onFocus={() => clearTouched('height')}
-              onBlur={() => touch('height')}
-              onChange={(event) => {
-                clearTouched('height');
-                update({ centimetres: event.target.value });
-              }}
+              inputMode="decimal"
+              maxLength={5}
+              suffix="cm"
+              {...bind('height', (value) => ({ centimetres: value }))}
             />
           )}
         </Grid>
 
         <Grid size={{ xs: 12, sm: 6 }}>
           {isImperial ? (
-            <TextField
-              fullWidth
+            <TdeeNumberField
               label="Weight"
               value={draft.pounds}
-              disabled={disabled}
               error={Boolean(weightError)}
               helperText={weightError}
-              slotProps={{
-                htmlInput: { inputMode: 'numeric', maxLength: 3 },
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">lb</InputAdornment>
-                  ),
-                },
-              }}
-              onFocus={() => clearTouched('weight')}
-              onBlur={() => touch('weight')}
-              onChange={(event) => {
-                clearTouched('weight');
-                update({ pounds: event.target.value });
-              }}
+              inputMode="numeric"
+              maxLength={3}
+              suffix="lb"
+              {...bind('weight', (value) => ({ pounds: value }))}
             />
           ) : (
-            <TextField
-              fullWidth
+            <TdeeNumberField
               label="Weight"
               value={draft.kilograms}
-              disabled={disabled}
               error={Boolean(weightError)}
               helperText={weightError}
-              slotProps={{
-                htmlInput: { inputMode: 'decimal', maxLength: 5 },
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">kg</InputAdornment>
-                  ),
-                },
-              }}
-              onFocus={() => clearTouched('weight')}
-              onBlur={() => touch('weight')}
-              onChange={(event) => {
-                clearTouched('weight');
-                update({ kilograms: event.target.value });
-              }}
+              inputMode="decimal"
+              maxLength={5}
+              suffix="kg"
+              {...bind('weight', (value) => ({ kilograms: value }))}
             />
           )}
         </Grid>
@@ -379,12 +332,4 @@ function isWithin(
   range: { readonly min: number; readonly max: number },
 ): boolean {
   return value >= range.min && value <= range.max;
-}
-
-function formatImperialHeight(heightCm: number): string {
-  const totalInches = Math.round(heightCm / CM_PER_INCH);
-  const feet = Math.floor(totalInches / INCHES_PER_FOOT);
-  const inches = totalInches % INCHES_PER_FOOT;
-
-  return `${feet} ft ${inches} in`;
 }

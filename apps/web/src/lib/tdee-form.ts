@@ -12,6 +12,30 @@ const INCHES_PER_FOOT = 12;
 const DECIMAL_FACTOR = 10;
 const KG_PER_POUND = 0.45359237;
 
+export interface ImperialHeight {
+  readonly feet: number;
+  readonly inches: number;
+}
+
+export function imperialHeightFromCm(heightCm: number): ImperialHeight {
+  const totalInches = Math.round(heightCm / CM_PER_INCH);
+
+  return {
+    feet: Math.floor(totalInches / INCHES_PER_FOOT),
+    inches: totalInches % INCHES_PER_FOOT,
+  };
+}
+
+export function wholePoundsFromKg(weightKg: number): number {
+  return Math.round(weightKg / KG_PER_POUND);
+}
+
+export function formatImperialHeight(heightCm: number): string {
+  const { feet, inches } = imperialHeightFromCm(heightCm);
+
+  return `${feet} ft ${inches} in`;
+}
+
 export interface TdeeDraft {
   readonly unitSystem: UnitSystem;
   readonly age: string;
@@ -45,9 +69,7 @@ export function tdeeDraftFromProfile(profile: TdeeProfile | null): TdeeDraft {
     return emptyTdeeDraft();
   }
 
-  const totalInches = Math.round(profile.heightCm / CM_PER_INCH);
-  const feet = Math.floor(totalInches / INCHES_PER_FOOT);
-  const inches = totalInches % INCHES_PER_FOOT;
+  const { feet, inches } = imperialHeightFromCm(profile.heightCm);
 
   return {
     unitSystem: profile.unitSystem,
@@ -58,7 +80,7 @@ export function tdeeDraftFromProfile(profile: TdeeProfile | null): TdeeDraft {
     feet: String(feet),
     inches: String(inches),
     centimetres: formatDecimal(profile.heightCm),
-    pounds: String(Math.round(profile.weightKg / KG_PER_POUND)),
+    pounds: String(wholePoundsFromKg(profile.weightKg)),
     kilograms: formatDecimal(profile.weightKg),
   };
 }
@@ -83,18 +105,13 @@ export function tdeeDraftInUnitSystem(
     };
   }
 
-  const totalInches =
-    heightCm === null ? null : Math.round(heightCm / CM_PER_INCH);
+  const height = heightCm === null ? null : imperialHeightFromCm(heightCm);
 
   return {
     ...shared,
-    feet:
-      totalInches === null
-        ? ''
-        : String(Math.floor(totalInches / INCHES_PER_FOOT)),
-    inches: totalInches === null ? '' : String(totalInches % INCHES_PER_FOOT),
-    pounds:
-      weightKg === null ? '' : String(Math.round(weightKg / KG_PER_POUND)),
+    feet: height === null ? '' : String(height.feet),
+    inches: height === null ? '' : String(height.inches),
+    pounds: weightKg === null ? '' : String(wholePoundsFromKg(weightKg)),
   };
 }
 
@@ -106,7 +123,7 @@ export function readHeightCm(draft: TdeeDraft): number | null {
   const feet = parseTdeeNumber(draft.feet);
   const inches = parseTdeeNumber(draft.inches) ?? 0;
 
-  if (feet === null || inches === null || feet < 1) {
+  if (feet === null || feet < 1) {
     return null;
   }
 
