@@ -35,6 +35,11 @@ import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvi
 import { NutritionItemRow } from '@/components/NutritionItemRow';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import {
+  removeCatalogItem,
+  replaceCatalogItem,
+  updateCatalogCache,
+} from '@/lib/catalog-cache';
+import {
   CATALOG_SORTS,
   CATALOG_SORT_LABELS,
   DEFAULT_CATALOG_SORT,
@@ -69,10 +74,8 @@ export default function CatalogPage() {
       return storage.setCatalogFavorite(personId, id, isFavorite);
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData<CatalogItem[]>(
-        storageKeys.catalog(personId),
-        (prev) =>
-          prev?.map((item) => (item.id === updated.id ? updated : item)),
+      updateCatalogCache(queryClient, personId, (items) =>
+        replaceCatalogItem(items, updated),
       );
     },
   });
@@ -84,10 +87,8 @@ export default function CatalogPage() {
     },
     onSuccess: (updated) => {
       setEditingItem(null);
-      queryClient.setQueryData<CatalogItem[]>(
-        storageKeys.catalog(personId),
-        (prev) =>
-          prev?.map((item) => (item.id === updated.id ? updated : item)),
+      updateCatalogCache(queryClient, personId, (items) =>
+        replaceCatalogItem(items, updated),
       );
     },
   });
@@ -112,9 +113,8 @@ export default function CatalogPage() {
     },
     onSuccess: (_, id) => {
       setDeletingItem(null);
-      queryClient.setQueryData<CatalogItem[]>(
-        storageKeys.catalog(personId),
-        (prev) => prev?.filter((item) => item.id !== id),
+      updateCatalogCache(queryClient, personId, (items) =>
+        removeCatalogItem(items, id),
       );
     },
   });

@@ -1,14 +1,9 @@
 'use client';
 
-import { pickNutrients, type LogEntry } from '@branz/contracts';
-import {
-  DeleteOutlined as DeleteOutlineIcon,
-  EditOutlined as EditOutlineIcon,
-} from '@mui/icons-material';
-import { IconButton, Paper, Stack, Typography } from '@mui/material';
+import type { LogEntry } from '@branz/contracts';
+import { Paper, Stack, Typography } from '@mui/material';
 import dayjs from 'dayjs';
-import { NutrientValues } from '@/components/NutrientValues';
-import { NutritionItemRow } from '@/components/NutritionItemRow';
+import { MealEntryRow } from '@/components/MealEntryRow';
 
 interface DailyMealLogProps {
   entries: LogEntry[];
@@ -73,34 +68,13 @@ export function DailyMealLog({
               {group.label}
             </Typography>
             {group.entries.map((entry) => (
-              <Paper key={entry.id}>
-                <NutritionItemRow
-                  title={entry.name}
-                  subtitle={<NutrientValues nutrients={pickNutrients(entry)} />}
-                  truncateTitle
-                  actions={
-                    <>
-                      <IconButton
-                        size="small"
-                        aria-label={`Edit ${entry.name}`}
-                        disabled={deletingId === entry.id}
-                        onClick={() => onEdit(entry)}
-                      >
-                        <EditOutlineIcon />
-                      </IconButton>
-                      <IconButton
-                        size="small"
-                        edge="end"
-                        aria-label={`Delete ${entry.name}`}
-                        disabled={deletingId === entry.id}
-                        onClick={() => onDelete(entry.id)}
-                      >
-                        <DeleteOutlineIcon />
-                      </IconButton>
-                    </>
-                  }
-                />
-              </Paper>
+              <MealEntryRow
+                key={entry.id}
+                entry={entry}
+                disabled={deletingId === entry.id}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
             ))}
           </Stack>
         ))

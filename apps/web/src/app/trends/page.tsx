@@ -12,12 +12,12 @@ import {
   Typography,
 } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState } from 'react';
 import { downloadTextFile } from '@branz/local-first/backup';
 import { pickTargets } from '@branz/contracts';
 import { TrendCard } from '@/components/TrendCard';
 import { useActivePerson } from '@/hooks/useActivePerson';
+import { getTodaySnapshot, useToday } from '@/hooks/useToday';
 import {
   buildNutrientTrends,
   DEFAULT_TRENDS_RANGE,
@@ -31,19 +31,11 @@ import {
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
 
-const emptySubscribe = () => () => {};
-const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
-const getServerSnapshot = () => '';
-
 export default function TrendsPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
   const [range, setRange] = useState<TrendsRange>(DEFAULT_TRENDS_RANGE);
-  const today = useSyncExternalStore(
-    emptySubscribe,
-    getTodaySnapshot,
-    getServerSnapshot,
-  );
+  const today = useToday();
   const personId = person?.id;
   const period = useMemo(
     () => trendsWindow(range, today || getTodaySnapshot()),
