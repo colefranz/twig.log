@@ -1,16 +1,9 @@
 'use client';
 
 import type { TdeeProfile } from '@branz/contracts';
-import {
-  Alert,
-  Button,
-  Card,
-  CardContent,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useState, type SubmitEventHandler } from 'react';
+import { SectionCard } from '@/components/SectionCard';
 import { TdeeForm } from '@/components/TdeeForm';
 import { TdeeSummary } from '@/components/TdeeSummary';
 import { OnboardingActions } from './OnboardingActions';
@@ -46,67 +39,57 @@ export function ProfileStep({ person, isNewProfile }: OnboardingStepProps) {
       sx={{ flex: 1 }}
       spacing={3}
     >
-      <Card variant="outlined">
-        <CardContent>
-          <Stack spacing={2}>
-            <Typography variant="h4" component="h1">
-              What should we call you?
-            </Typography>
-            <TextField
-              autoFocus
-              fullWidth
-              label="Name"
-              value={name}
-              disabled={create.isPending}
-              slotProps={{ htmlInput: { maxLength: 60 } }}
-              onChange={(event) => {
-                setName(event.target.value);
-                if (create.error) {
-                  create.reset();
-                }
-              }}
-            />
-          </Stack>
-        </CardContent>
-      </Card>
+      <SectionCard spacing={2}>
+        <Typography variant="h4" component="h1">
+          What should we call you?
+        </Typography>
+        <TextField
+          autoFocus
+          fullWidth
+          label="Name"
+          value={name}
+          disabled={create.isPending}
+          slotProps={{ htmlInput: { maxLength: 60 } }}
+          onChange={(event) => {
+            setName(event.target.value);
+            if (create.error) {
+              create.reset();
+            }
+          }}
+        />
+      </SectionCard>
 
-      <Card variant="outlined">
-        <CardContent>
-          <Stack spacing={2}>
-            <Stack spacing={0.5}>
-              <Typography variant="subtitle1">
-                Your daily energy needs
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                We use these to estimate maintenance calories and starting
-                targets. Everything is editable later on Home.
-              </Typography>
-            </Stack>
+      <SectionCard spacing={2}>
+        <Stack spacing={0.5}>
+          <Typography variant="subtitle1">Your daily energy needs</Typography>
+          <Typography variant="body2" color="text.secondary">
+            We use these to estimate maintenance calories and starting targets.
+            Everything is editable later on Home.
+          </Typography>
+        </Stack>
 
-            <TdeeForm
-              initialProfile={null}
-              disabled={create.isPending}
-              onChange={setTdeeProfile}
-            />
+        <TdeeForm
+          initialProfile={null}
+          disabled={create.isPending}
+          onChange={setTdeeProfile}
+        />
 
-            {tdeeProfile && <TdeeSummary profile={tdeeProfile} />}
+        {tdeeProfile && <TdeeSummary profile={tdeeProfile} />}
 
-            <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-              <Button
-                type="button"
-                size="small"
-                disabled={!name.trim() || create.isPending}
-                onClick={() => submit(null)}
-              >
-                Skip the estimate
-              </Button>
-              <Typography variant="caption" color="text.secondary">
-                Creates the profile with default targets you can change by hand.
-              </Typography>
-            </Stack>
-          </Stack>
-        </CardContent>
-      </Card>
+        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+          <Button
+            type="button"
+            size="small"
+            disabled={!name.trim() || create.isPending}
+            onClick={() => submit(null)}
+          >
+            Skip the estimate
+          </Button>
+          <Typography variant="caption" color="text.secondary">
+            Creates the profile with default targets you can change by hand.
+          </Typography>
+        </Stack>
+      </SectionCard>
 
       {create.error && <Alert severity="error">{create.error.message}</Alert>}
 

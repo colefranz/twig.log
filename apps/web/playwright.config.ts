@@ -6,6 +6,7 @@ const isLocal = new URL(baseURL).hostname === 'localhost';
 
 export default defineConfig({
   testDir: './e2e',
+  outputDir: '../../.tmp/playwright',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

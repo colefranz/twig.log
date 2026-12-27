@@ -12,14 +12,9 @@ import {
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
   DialogContentText,
-  DialogTitle,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -30,6 +25,7 @@ import {
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
   FoodEditorSheet,
   type FoodEditorValue,
@@ -332,42 +328,24 @@ export default function CatalogPage() {
           />
         )}
 
-        <Dialog
+        <ConfirmDialog
           open={Boolean(deletingItem)}
-          onClose={() => {
-            if (!deleteItemMutation.isPending) {
-              setDeletingItem(null);
+          title="Delete food"
+          confirmLabel="Delete"
+          confirmColor="error"
+          pending={deleteItemMutation.isPending}
+          onCancel={() => setDeletingItem(null)}
+          onConfirm={() => {
+            if (deletingItem) {
+              deleteItemMutation.mutate(deletingItem.id);
             }
           }}
-          maxWidth="xs"
-          fullWidth
         >
-          <DialogTitle>Delete food</DialogTitle>
-          <DialogContent>
-            <DialogContentText>
-              Delete &ldquo;{deletingItem?.name}&rdquo; from your catalog?
-              Logged meals are kept.
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button
-              onClick={() => setDeletingItem(null)}
-              disabled={deleteItemMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              color="error"
-              variant="contained"
-              disabled={deleteItemMutation.isPending}
-              onClick={() =>
-                deletingItem && deleteItemMutation.mutate(deletingItem.id)
-              }
-            >
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <DialogContentText>
+            Delete &ldquo;{deletingItem?.name}&rdquo; from your catalog? Logged
+            meals are kept.
+          </DialogContentText>
+        </ConfirmDialog>
       </Container>
     </NutrientVisibilityProvider>
   );

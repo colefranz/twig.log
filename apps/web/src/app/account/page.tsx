@@ -2,16 +2,11 @@
 
 import {
   Alert,
-  Box,
   Button,
   Card,
   CardContent,
   Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
   DialogContentText,
-  DialogTitle,
   Divider,
   Stack,
   TextField,
@@ -24,10 +19,12 @@ import { useState, type SubmitEventHandler } from 'react';
 import { BackupCard } from '@/components/BackupCard';
 import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { CloudBackupStatusIcon } from '@/components/CloudBackupStatusIcon';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
 import { InstallHandoffSection } from '@/components/InstallHandoffSection';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
+import { SectionCard, SectionHeader } from '@/components/SectionCard';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { clearStoredUser, setStoredUser } from '@/lib/auth';
 import { forgetOnboardingPerson } from '@/lib/onboarding/progress';
@@ -102,12 +99,7 @@ export default function AccountPage() {
         <Card variant="outlined">
           <CardContent>
             <Stack component="form" onSubmit={handleRename} spacing={2}>
-              <Box>
-                <Typography variant="subtitle1">Name</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Shown on this device.
-                </Typography>
-              </Box>
+              <SectionHeader title="Name" subtitle="Shown on this device." />
               <TextField
                 fullWidth
                 label="Name"
@@ -180,102 +172,70 @@ export default function AccountPage() {
 
         {error && <Alert severity="error">{error.message}</Alert>}
 
-        <Card variant="outlined">
-          <CardContent>
-            <Stack spacing={1.5}>
-              <Typography variant="subtitle1">Delete user</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Delete &ldquo;{person.name}&rdquo; and all of their logged
-                meals. This cannot be undone.
-              </Typography>
-              {deleteUserMutation.error && (
-                <Alert severity="error">
-                  {deleteUserMutation.error.message}
-                </Alert>
-              )}
-              <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-                <Button
-                  color="error"
-                  variant="outlined"
-                  disabled={deleteUserMutation.isPending}
-                  onClick={() => {
-                    deleteUserMutation.reset();
-                    setConfirmDeleteOpen(true);
-                  }}
-                >
-                  Delete user
-                </Button>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
+        <SectionCard title="Delete user" spacing={1.5}>
+          <Typography variant="body2" color="text.secondary">
+            Delete &ldquo;{person.name}&rdquo; and all of their logged meals.
+            This cannot be undone.
+          </Typography>
+          {deleteUserMutation.error && (
+            <Alert severity="error">{deleteUserMutation.error.message}</Alert>
+          )}
+          <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+            <Button
+              color="error"
+              variant="outlined"
+              disabled={deleteUserMutation.isPending}
+              onClick={() => {
+                deleteUserMutation.reset();
+                setConfirmDeleteOpen(true);
+              }}
+            >
+              Delete user
+            </Button>
+          </Stack>
+        </SectionCard>
 
-        <Card variant="outlined">
-          <CardContent>
-            <Stack spacing={1.5}>
-              <Typography variant="subtitle1">Legal</Typography>
-              <Stack
-                direction="row"
-                spacing={1}
-                useFlexGap
-                sx={{ flexWrap: 'wrap' }}
-              >
-                <Button
-                  component={Link}
-                  href="/privacy"
-                  variant="outlined"
-                  size="small"
-                >
-                  Privacy Policy
-                </Button>
-                <Button
-                  component={Link}
-                  href="/terms"
-                  variant="outlined"
-                  size="small"
-                >
-                  Terms of Service
-                </Button>
-              </Stack>
-            </Stack>
-          </CardContent>
-        </Card>
+        <SectionCard title="Legal" spacing={1.5}>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ flexWrap: 'wrap' }}
+          >
+            <Button
+              component={Link}
+              href="/privacy"
+              variant="outlined"
+              size="small"
+            >
+              Privacy Policy
+            </Button>
+            <Button
+              component={Link}
+              href="/terms"
+              variant="outlined"
+              size="small"
+            >
+              Terms of Service
+            </Button>
+          </Stack>
+        </SectionCard>
       </Stack>
 
-      <Dialog
+      <ConfirmDialog
         open={confirmDeleteOpen}
-        onClose={() => {
-          if (!deleteUserMutation.isPending) {
-            setConfirmDeleteOpen(false);
-          }
-        }}
-        maxWidth="xs"
-        fullWidth
+        title="Delete user"
+        confirmLabel="Delete"
+        confirmColor="error"
+        pending={deleteUserMutation.isPending}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => deleteUserMutation.mutate()}
       >
-        <DialogTitle>Delete user</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Delete &ldquo;{person.name}&rdquo; and all of their logged meals?
-            This cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => setConfirmDeleteOpen(false)}
-            disabled={deleteUserMutation.isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={deleteUserMutation.isPending}
-            onClick={() => deleteUserMutation.mutate()}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <DialogContentText>
+          Delete &ldquo;{person.name}&rdquo; and all of their logged meals? This
+          cannot be undone.
+        </DialogContentText>
+      </ConfirmDialog>
     </Container>
   );
 }
