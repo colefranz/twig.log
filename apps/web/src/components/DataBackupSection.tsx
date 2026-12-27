@@ -4,7 +4,7 @@ import {
   Download as DownloadIcon,
   Upload as UploadIcon,
 } from '@mui/icons-material';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { useRef, useState, type ChangeEvent } from 'react';
 import {
   createFileSnapshotReader,
@@ -12,6 +12,7 @@ import {
   INVALID_BACKUP_FILE_MESSAGE,
 } from '@/core/transports';
 import { RestoreSnapshotDialog } from '@/components/RestoreSnapshotDialog';
+import { SectionHeader } from '@/components/SectionCard';
 import { useSnapshotRestore } from '@/hooks/useSnapshotRestore';
 import { useSnapshot } from '@/lib/storage/storage-context';
 
@@ -79,14 +80,10 @@ export function DataBackupSection({
     <>
       <Stack spacing={2}>
         {showHeader && (
-          <div>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              Portable file
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              A JSON file you own, independent of any account or service.
-            </Typography>
-          </div>
+          <SectionHeader
+            title="Portable file"
+            subtitle="A JSON file you own, independent of any account or service."
+          />
         )}
 
         {error && <Alert severity="error">{error}</Alert>}

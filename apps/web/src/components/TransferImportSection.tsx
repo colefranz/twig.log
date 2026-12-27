@@ -1,8 +1,9 @@
 'use client';
 
 import { ContentPaste as ContentPasteIcon } from '@mui/icons-material';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { RestoreSnapshotDialog } from '@/components/RestoreSnapshotDialog';
+import { SectionHeader } from '@/components/SectionCard';
 import {
   createClipboardTransport,
   INVALID_TRANSFER_MESSAGE,
@@ -30,15 +31,10 @@ export function TransferImportSection({
   return (
     <>
       <Stack spacing={2}>
-        <div>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            Transfer code
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Moved to a new device or browser? Copy the code on the other device,
-            then restore it here to bring your data.
-          </Typography>
-        </div>
+        <SectionHeader
+          title="Transfer code"
+          subtitle="Moved to a new device or browser? Copy the code on the other device, then restore it here to bring your data."
+        />
 
         {restore.error && <Alert severity="error">{restore.error}</Alert>}
         {restore.notice && <Alert severity="success">{restore.notice}</Alert>}

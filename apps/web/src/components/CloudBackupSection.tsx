@@ -8,11 +8,7 @@ import {
   Alert,
   Box,
   Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
   DialogContentText,
-  DialogTitle,
   Link,
   Stack,
   TextField,
@@ -23,6 +19,8 @@ import {
   CloudBackupStatusIcon,
   cloudStatusLabel,
 } from '@/components/CloudBackupStatusIcon';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { SectionHeader } from '@/components/SectionCard';
 import { isSettingsError } from '@branz/local-first/settings';
 import { useCloudBackup } from '@/lib/sync/sync-context';
 
@@ -80,16 +78,7 @@ export function CloudBackupSection({
   return (
     <>
       <Stack spacing={2}>
-        {showHeader && (
-          <div>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {name}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {summary}
-            </Typography>
-          </div>
-        )}
+        {showHeader && <SectionHeader title={name} subtitle={summary} />}
 
         {error && <Alert severity="error">{error}</Alert>}
 
@@ -191,41 +180,23 @@ export function CloudBackupSection({
         )}
       </Stack>
 
-      <Dialog
+      <ConfirmDialog
         open={confirmDisconnectOpen}
-        onClose={() => {
-          if (!busy) setConfirmDisconnectOpen(false);
+        title={`Disconnect ${name}?`}
+        confirmLabel="Disconnect"
+        confirmColor="error"
+        pending={busy}
+        onCancel={() => setConfirmDisconnectOpen(false)}
+        onConfirm={() => {
+          setConfirmDisconnectOpen(false);
+          void run(disconnect);
         }}
-        maxWidth="xs"
-        fullWidth
       >
-        <DialogTitle>Disconnect {name}?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Cloud backup stops and this browser forgets the connection. Data on
-            this device and the existing {name} copy are both kept.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            disabled={busy}
-            onClick={() => setConfirmDisconnectOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            disabled={busy}
-            onClick={() => {
-              setConfirmDisconnectOpen(false);
-              void run(disconnect);
-            }}
-          >
-            Disconnect
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <DialogContentText>
+          Cloud backup stops and this browser forgets the connection. Data on
+          this device and the existing {name} copy are both kept.
+        </DialogContentText>
+      </ConfirmDialog>
     </>
   );
 }

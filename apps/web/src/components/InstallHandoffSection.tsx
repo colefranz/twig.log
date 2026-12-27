@@ -7,9 +7,9 @@ import {
   CircularProgress,
   Stack,
   TextField,
-  Typography,
 } from '@mui/material';
 import { useState } from 'react';
+import { SectionHeader } from '@/components/SectionCard';
 import { encodeSnapshotTransferCode } from '@/core/transports';
 import { useSnapshot } from '@/lib/storage/storage-context';
 
@@ -58,16 +58,10 @@ export function InstallHandoffSection() {
 
   return (
     <Stack spacing={2}>
-      <div>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          Bring your data into the installed app
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          An installed app can have its own storage. Copy a code here, then open
-          the installed app, choose Switching devices?, and restore it. Your
-          profiles, targets, catalog, meal logs, and Gemini API key come across.
-        </Typography>
-      </div>
+      <SectionHeader
+        title="Bring your data into the installed app"
+        subtitle="An installed app can have its own storage. Copy a code here, then open the installed app, choose Switching devices?, and restore it. Your profiles, targets, catalog, meal logs, and Gemini API key come across."
+      />
 
       {error && <Alert severity="error">{error}</Alert>}
       {notice && <Alert severity="success">{notice}</Alert>}

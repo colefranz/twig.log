@@ -13,16 +13,13 @@ import {
   Alert,
   Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
   DialogContentText,
-  DialogTitle,
   Stack,
   Typography,
 } from '@mui/material';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DailyNutrientsEditor } from '@/components/DailyNutrientsEditor';
 import { NutrientDisplay } from '@/components/NutrientDisplay';
 import { TdeeCalculator } from '@/components/TdeeCalculator';
@@ -174,31 +171,24 @@ export function TargetsEditor({ person }: TargetsEditorProps) {
         </Stack>
       </NutrientDisplay>
 
-      <Dialog
+      <ConfirmDialog
         open={Boolean(pendingProfile)}
-        onClose={() => setPendingProfile(null)}
-        maxWidth="xs"
-        fullWidth
+        title="Replace current targets?"
+        confirmLabel="Apply"
+        pending={false}
+        onCancel={() => setPendingProfile(null)}
+        onConfirm={confirmApply}
       >
-        <DialogTitle>Replace current targets?</DialogTitle>
-        <DialogContent>
-          <Stack spacing={1}>
-            <DialogContentText>
-              Applying this plan replaces your current targets with the
-              calculated ones.
-            </DialogContentText>
-            {nextTargets && (
-              <TargetDiff current={draft.targets} next={nextTargets} />
-            )}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPendingProfile(null)}>Cancel</Button>
-          <Button variant="contained" onClick={confirmApply}>
-            Apply
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <Stack spacing={1}>
+          <DialogContentText>
+            Applying this plan replaces your current targets with the calculated
+            ones.
+          </DialogContentText>
+          {nextTargets && (
+            <TargetDiff current={draft.targets} next={nextTargets} />
+          )}
+        </Stack>
+      </ConfirmDialog>
     </>
   );
 }
