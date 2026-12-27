@@ -2,8 +2,7 @@
 
 import { Alert, CircularProgress, Container, Stack } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import { DailyMealLog } from '@/components/DailyMealLog';
 import { DateNavigatorHeader } from '@/components/DateNavigatorHeader';
 import {
@@ -11,7 +10,7 @@ import {
   type FoodEditorValue,
 } from '@/components/FoodEditorSheet';
 import { GeminiSetupNotice } from '@/components/GeminiSetupNotice';
-import { NutrientCard } from '@/components/NutrientCard';
+import { NutrientSummary } from '@/components/NutrientSummary';
 import { NutrientVisibilityProvider } from '@/components/NutrientVisibilityProvider';
 import { PlannedItemsSection } from '@/components/PlannedItemsSection';
 import { QueueBanner } from '@/components/QueueBanner';
@@ -22,8 +21,10 @@ import {
 } from '@/components/QuickLogInput';
 import { useActivePerson } from '@/hooks/useActivePerson';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useToday } from '@/hooks/useToday';
 import { gemini } from '@/lib/ai/gemini';
 import { useAiAvailability } from '@/lib/ai/useAiAvailability';
+import { replaceCatalogItem, updateCatalogCache } from '@/lib/catalog-cache';
 import { useOfflineQueue } from '@/lib/queue/offline-queue-context';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
@@ -34,21 +35,13 @@ import {
   type LogEntry,
 } from '@branz/contracts';
 
-const emptySubscribe = () => () => {};
-const getTodaySnapshot = () => dayjs().format('YYYY-MM-DD');
-const getServerSnapshot = () => '';
-
 export default function TrackerPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
   const queue = useOfflineQueue();
   const isOnline = useOnlineStatus();
   const { reason: aiDisabledReason } = useAiAvailability();
-  const today = useSyncExternalStore(
-    emptySubscribe,
-    getTodaySnapshot,
-    getServerSnapshot,
-  );
+  const today = useToday();
   const [selectedDateOverride, setSelectedDateOverride] = useState<
     string | null
   >(null);
@@ -92,10 +85,8 @@ export default function TrackerPage() {
       return storage.markCatalogItemRecent(personId, id);
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData<CatalogItem[]>(
-        storageKeys.catalog(personId),
-        (prev) =>
-          prev?.map((item) => (item.id === updated.id ? updated : item)),
+      updateCatalogCache(queryClient, personId, (items) =>
+        replaceCatalogItem(items, updated),
       );
     },
   });
@@ -299,7 +290,7 @@ export default function TrackerPage() {
             </Stack>
           ) : mealsQuery.data ? (
             <>
-              <NutrientCard
+              <NutrientSummary
                 person={person}
                 totals={mealsQuery.data.totals}
                 plannedTotals={mealsQuery.data.plannedTotals}

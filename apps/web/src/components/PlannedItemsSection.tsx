@@ -1,10 +1,8 @@
 'use client';
 
-import { pickNutrients, type LogEntry } from '@branz/contracts';
+import type { LogEntry } from '@branz/contracts';
 import {
   Check as CheckIcon,
-  DeleteOutlined as DeleteOutlineIcon,
-  EditOutlined as EditOutlineIcon,
   PlaylistAdd as PlaylistAddIcon,
 } from '@mui/icons-material';
 import {
@@ -15,8 +13,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import { NutrientValues } from '@/components/NutrientValues';
-import { NutritionItemRow } from '@/components/NutritionItemRow';
+import { MealEntryRow } from '@/components/MealEntryRow';
 
 interface PlannedItemsSectionProps {
   entries: LogEntry[];
@@ -62,46 +59,27 @@ export function PlannedItemsSection({
         entries.map((entry) => {
           const isBusy = markingId === entry.id || deletingId === entry.id;
           return (
-            <Paper key={entry.id}>
-              <NutritionItemRow
-                title={entry.name}
-                subtitle={<NutrientValues nutrients={pickNutrients(entry)} />}
-                truncateTitle
-                actions={
-                  <>
-                    <Tooltip title="Mark as eaten">
-                      <span>
-                        <IconButton
-                          size="small"
-                          aria-label={`Mark ${entry.name} as eaten`}
-                          disabled={isBusy}
-                          onClick={() => onMarkEaten(entry.id)}
-                        >
-                          <CheckIcon />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
+            <MealEntryRow
+              key={entry.id}
+              entry={entry}
+              disabled={isBusy}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              leadingAction={
+                <Tooltip title="Mark as eaten">
+                  <span>
                     <IconButton
                       size="small"
-                      aria-label={`Edit ${entry.name}`}
+                      aria-label={`Mark ${entry.name} as eaten`}
                       disabled={isBusy}
-                      onClick={() => onEdit(entry)}
+                      onClick={() => onMarkEaten(entry.id)}
                     >
-                      <EditOutlineIcon />
+                      <CheckIcon />
                     </IconButton>
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      aria-label={`Delete ${entry.name}`}
-                      disabled={isBusy}
-                      onClick={() => onDelete(entry.id)}
-                    >
-                      <DeleteOutlineIcon />
-                    </IconButton>
-                  </>
-                }
-              />
-            </Paper>
+                  </span>
+                </Tooltip>
+              }
+            />
           );
         })
       )}
