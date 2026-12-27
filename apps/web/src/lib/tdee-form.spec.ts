@@ -2,10 +2,14 @@ import type { TdeeProfile } from '@branz/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   emptyTdeeDraft,
+  formatImperialHeight,
   formatWeeklyRate,
+  imperialHeightFromCm,
   tdeeDraftFromProfile,
   tdeeDraftInUnitSystem,
   tdeeProfileFromDraft,
+  wholePoundsFromKg,
+  type TdeeDraft,
 } from './tdee-form';
 
 const IMPERIAL_PROFILE: TdeeProfile = {
@@ -67,6 +71,23 @@ describe('tdee form drafts', () => {
     expect(tdeeProfileFromDraft(restored)).toEqual(IMPERIAL_PROFILE);
   });
 
+  it('treats blank imperial inches as zero', () => {
+    const draft: TdeeDraft = {
+      ...emptyTdeeDraft(),
+      age: '34',
+      sex: 'male',
+      activityLevel: 'active',
+      feet: '5',
+      inches: '',
+      pounds: '170',
+    };
+
+    expect(tdeeProfileFromDraft(draft)).toEqual({
+      ...IMPERIAL_PROFILE,
+      heightCm: 152.4,
+    });
+  });
+
   it('waits for every field before producing a profile', () => {
     expect(
       tdeeProfileFromDraft({
@@ -96,5 +117,19 @@ describe('tdee form drafts', () => {
         age: '17',
       }),
     ).toBeNull();
+  });
+
+  it('converts height to whole imperial feet and inches', () => {
+    expect(imperialHeightFromCm(177.8)).toEqual({ feet: 5, inches: 10 });
+  });
+
+  it('formats imperial height ranges', () => {
+    expect(formatImperialHeight(182.88)).toBe('6 ft 0 in');
+    expect(formatImperialHeight(120)).toBe('3 ft 11 in');
+  });
+
+  it('converts weight to whole pounds', () => {
+    expect(wholePoundsFromKg(77.1)).toBe(170);
+    expect(wholePoundsFromKg(300)).toBe(661);
   });
 });
