@@ -129,7 +129,7 @@ The constants and guidance above come from the sources catalogued in [REFERENCES
 
 ## Display target ranges (v1)
 
-**Product decision:** v1 keeps persisted targets as the existing single integers (`targetCalories`, `targetProtein`, and so on) and derives a display range from the stored target whenever a target is rendered. This explores range UX without schema, snapshot, or migration work. The spreads below are app heuristics, not clinical limits. Protein and fibre start at the stored target because overages are acceptable; fat gets a tighter band; calories get a narrower band than the macros. Manually targeted salt and sugar keep a zero-width range until they have defined semantics.
+**Product decision:** v1 keeps persisted targets as the existing single integers (`targetCalories`, `targetProtein`, and so on) and derives a display range from the stored target whenever a target is rendered. This explores range UX without schema, snapshot, or migration work. The spreads below are app heuristics, not clinical limits. Protein and fibre start at the stored target because overages are acceptable; fat gets a tighter band; calories get a narrower band than the macros. Manually targeted salt and sugar treat the stored target as an upper limit with a minimum of 0.
 
 `targetRange(key, target)` in `packages/contracts/src/target-range.ts` applies:
 
@@ -138,13 +138,15 @@ min = clamp(round(target × (1 − below)), 0, registry target max)
 max = clamp(round(target × (1 + above)), min, registry target max)
 ```
 
-| Nutrient | Below | Above | Example at default target |
-| -------- | ----: | ----: | ------------------------- |
-| Calories |    5% |    5% | 2200 → 2090–2310          |
-| Protein  |    0% |   30% | 160 → 160–208             |
-| Carbs    |   15% |   15% | 220 → 187–253             |
-| Fat      |   10% |   10% | 70 → 63–77                |
-| Fibre    |    0% |   25% | 30 → 30–38                |
+| Nutrient | Below | Above | Example          |
+| -------- | ----: | ----: | ---------------- |
+| Calories |    5% |    5% | 2200 → 2090–2310 |
+| Protein  |    0% |   30% | 160 → 160–208    |
+| Carbs    |   15% |   15% | 220 → 187–253    |
+| Fat      |   10% |   10% | 70 → 63–77       |
+| Fibre    |    0% |   25% | 30 → 30–38       |
+| Salt     |  100% |    0% | 5 → 0–5          |
+| Sugar    |  100% |    0% | 25 → 0–25        |
 
 A target of `0` yields `{ min: 0, max: 0 }` and renders no bar. Values are integers.
 

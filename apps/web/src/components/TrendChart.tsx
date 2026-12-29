@@ -236,7 +236,7 @@ export function TrendChart({
                   vectorEffect="non-scaling-stroke"
                   opacity={0.75}
                 />
-                {targetRange.min !== targetRange.max && (
+                {targetRange.min > 0 && targetRange.min !== targetRange.max && (
                   <line
                     x1={0}
                     x2={WIDTH}

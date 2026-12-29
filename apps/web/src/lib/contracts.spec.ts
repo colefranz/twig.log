@@ -512,6 +512,10 @@ describe('targetRange', () => {
     expect(targetRange('calories', 0)).toEqual({ min: 0, max: 0 });
     expect(targetRange('calories', 6000)).toEqual({ min: 5700, max: 6000 });
     expect(targetRange('protein', 500)).toEqual({ min: 500, max: 500 });
-    expect(targetRange('salt', 5)).toEqual({ min: 5, max: 5 });
+  });
+
+  it('treats salt and sugar targets as upper limits', () => {
+    expect(targetRange('salt', 5)).toEqual({ min: 0, max: 5 });
+    expect(targetRange('sugar', 25)).toEqual({ min: 0, max: 25 });
   });
 });
