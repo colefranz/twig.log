@@ -3,7 +3,7 @@ import type {
   StoredLogEntry,
   StoredPerson,
 } from '@branz/contracts';
-import type { WriteOptions } from '@branz/local-first/storage';
+import type { WriteOptions, WriteOrigin } from '@branz/local-first/storage';
 
 export interface StorageClock {
   now(): Date;
@@ -96,10 +96,18 @@ export interface SnapshotStore {
   writeAll(contents: SnapshotContents, options?: WriteOptions): Promise<void>;
 }
 
+export interface StorageWriteEvent {
+  readonly stores: readonly string[];
+  readonly origin: WriteOrigin;
+}
+
+export type StorageWriteListener = (event: StorageWriteEvent) => void;
+
 export interface Storage {
   readonly clock: StorageClock;
   readonly people: PeopleStore;
   readonly journal: JournalStore;
   readonly settings: SettingsStore;
   readonly snapshot: SnapshotStore;
+  onWrite(listener: StorageWriteListener): () => void;
 }

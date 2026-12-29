@@ -4,20 +4,20 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 
 ## Stack
 
-| Layer           | Technology                                                       | Details                                                              |
-| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Monorepo**    | npm workspaces                                                   | `apps/web`, `packages/contracts`                                     |
-| **Frontend**    | Next.js 16 (App Router)                                          | React 19, MUI 9, Tailwind CSS 4, TanStack Query                      |
-| **Storage**     | IndexedDB                                                        | Behind a `StorageAdapter` repository boundary                        |
-| **AI**          | Google Gemini (`@google/genai`)                                  | Browser-side, bring-your-own-key, primary + backup failover          |
-| **Backup**      | GitHub Gist REST API                                             | Automatic opt-in sync with a browser-stored personal access token    |
-| **PWA**         | Web manifest + service worker                                    | Standalone install, precached app shell, offline banner              |
-| **Deployment**  | GitHub Pages                                                     | Static export in `apps/web/out`, GitHub Actions on `main`            |
-| **Shared**      | `@branz/contracts`                                               | Zod 4 schemas and TypeScript types shared across the app             |
-| **Local-first** | [`@branz/local-first`](https://github.com/colefranz/local-first) | External storage, settings, snapshot, restore, and backup primitives |
-| **Language**    | TypeScript 6                                                     | ESM throughout                                                       |
-| **Testing**     | Vitest                                                           | Storage and AI failover tests in web                                 |
-| **Linting**     | ESLint (Web)                                                     |                                                                      |
+| Layer           | Technology                                                       | Details                                                                                                  |
+| --------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Monorepo**    | npm workspaces                                                   | `apps/web`, `packages/contracts`                                                                         |
+| **Frontend**    | Next.js 16 (App Router)                                          | React 19, MUI 9, Tailwind CSS 4, TanStack Query                                                          |
+| **Storage**     | IndexedDB                                                        | Behind a `StorageAdapter` repository boundary                                                            |
+| **AI**          | Google Gemini (`@google/genai`)                                  | Browser-side, bring-your-own-key, primary + backup failover                                              |
+| **Backup**      | GitHub Gist REST API                                             | Automatic opt-in sync with a browser-stored personal access token                                        |
+| **PWA**         | Web manifest + service worker                                    | Standalone install, precached app shell, offline banner                                                  |
+| **Deployment**  | GitHub Pages                                                     | Static export in `apps/web/out`, GitHub Actions on `main`                                                |
+| **Shared**      | `@branz/contracts`                                               | Zod 4 schemas and TypeScript types shared across the app                                                 |
+| **Local-first** | [`@branz/local-first`](https://github.com/colefranz/local-first) | External storage, settings, snapshot, restore, backup, sync, and Gist primitives (0.3.0 release tarball) |
+| **Language**    | TypeScript 6                                                     | ESM throughout                                                                                           |
+| **Testing**     | Vitest                                                           | Storage and AI failover tests in web                                                                     |
+| **Linting**     | ESLint (Web)                                                     |                                                                                                          |
 
 ## Architecture
 
@@ -54,7 +54,9 @@ Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite`
 
 ### Cloud backup
 
-Account offers opt-in cloud backup: paste a classic GitHub personal access token with only the `gist` scope once, and this browser keeps an unlisted gist named `twig-log-snapshot.json` in that account up to date. A merge runs when the app opens, and every change is pushed after a short pause; **Sync now** forces one immediately. Secret gists are link-readable, so the uploaded snapshot omits the Gemini key; the portable file and transfer code remain the paths that carry it. Revoke the token in GitHub settings or press **Disconnect** to stop.
+`apps/web/package.json` consumes the `@branz/local-first` 0.3.0 release tarball, which owns the sync session and Gist client mechanics.
+
+Account offers opt-in automatic backup: paste a classic GitHub personal access token with only the `gist` scope once, and this browser keeps an unlisted gist named `twig-log-snapshot.json` in that account up to date. A merge runs when the app opens, and every local change is pushed automatically after a short pause. Failed sessions show **Retry**; there is no manual sync button. Unlisted gists are not private: anyone with the link can read them, so the uploaded snapshot omits the Gemini key; the portable file and transfer code remain the paths that carry it. The connection is stored in `localStorage` under `branz_gist_connection`; legacy `branz_gist_token` and `branz_gist_backup` keys are migrated on first load and removed. Revoke the token in GitHub settings or press **Disconnect** to stop.
 
 ## Quick Start
 

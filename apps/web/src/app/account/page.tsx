@@ -17,11 +17,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type SubmitEventHandler } from 'react';
 import { BackupCard } from '@/components/BackupCard';
-import { CloudBackupSection } from '@/components/CloudBackupSection';
-import { CloudBackupStatusIcon } from '@/components/CloudBackupStatusIcon';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataBackupSection } from '@/components/DataBackupSection';
 import { GeminiKeyCard } from '@/components/GeminiKeyCard';
+import { GistSyncSection } from '@/components/GistSyncSection';
 import { InstallHandoffSection } from '@/components/InstallHandoffSection';
 import { InstallGuidance } from '@/components/onboarding/InstallGuidance';
 import { SectionCard, SectionHeader } from '@/components/SectionCard';
@@ -31,7 +30,6 @@ import { forgetOnboardingPerson } from '@/lib/onboarding/progress';
 import { useIsStandalone } from '@/lib/pwa/standalone';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
-import { useCloudBackup } from '@/lib/sync/sync-context';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -39,8 +37,6 @@ export default function AccountPage() {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
   const isStandalone = useIsStandalone();
-  const { status: backupStatus, hasLocalChanges: backupHasLocalChanges } =
-    useCloudBackup();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState<string | null>(null);
 
@@ -138,13 +134,7 @@ export default function AccountPage() {
               id: 'automatic',
               title: 'Automatic backup',
               summary: 'Updates on its own. Never holds your Gemini key.',
-              icon: (
-                <CloudBackupStatusIcon
-                  status={backupStatus}
-                  hasLocalChanges={backupHasLocalChanges}
-                />
-              ),
-              content: <CloudBackupSection showHeader={false} />,
+              content: <GistSyncSection />,
             },
             {
               id: 'portable',

@@ -41,7 +41,6 @@ test('opens one backup accordion at a time', async ({ page }) => {
 
   await expect(automatic).toHaveAttribute('aria-expanded', 'false');
   await expect(portable).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('img', { name: 'Not set up' })).toBeVisible();
 
   await portable.click();
   await expect(portable).toHaveAttribute('aria-expanded', 'true');
@@ -51,7 +50,7 @@ test('opens one backup accordion at a time', async ({ page }) => {
   await expect(automatic).toHaveAttribute('aria-expanded', 'true');
   await expect(portable).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Import Data' })).toBeHidden();
-  await expect(page.getByLabel('Personal access token')).toBeVisible();
+  await expect(page.getByLabel('GitHub token')).toBeVisible();
 });
 
 test('copies a transfer code on the account page', async ({ page }) => {

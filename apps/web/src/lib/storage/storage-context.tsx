@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
@@ -16,6 +17,12 @@ import {
 } from './indexed-db/indexed-db-storage-adapter';
 import type { StorageAdapter } from './storage-adapter';
 
+export type StorageState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly runtime: IndexedDbRuntime }
+  | { readonly status: 'error'; readonly message: string };
+
+const StorageStateContext = createContext<StorageState | null>(null);
 const StorageAdapterContext = createContext<StorageAdapter | null>(null);
 const SnapshotContext = createContext<Snapshot | null>(null);
 
@@ -28,6 +35,10 @@ export function StorageProvider({
 }) {
   const queryClient = useQueryClient();
   const [system] = useState(() => runtime ?? createIndexedDbRuntime());
+  const state = useMemo<StorageState>(
+    () => ({ status: 'ready', runtime: system }),
+    [system],
+  );
 
   useEffect(() => {
     void hydrateGeminiApiKey(system.adapter);
@@ -41,12 +52,22 @@ export function StorageProvider({
   }, [system.adapter, system.snapshot, queryClient]);
 
   return (
-    <StorageAdapterContext.Provider value={system.adapter}>
-      <SnapshotContext.Provider value={system.snapshot}>
-        {children}
-      </SnapshotContext.Provider>
-    </StorageAdapterContext.Provider>
+    <StorageStateContext.Provider value={state}>
+      <StorageAdapterContext.Provider value={system.adapter}>
+        <SnapshotContext.Provider value={system.snapshot}>
+          {children}
+        </SnapshotContext.Provider>
+      </StorageAdapterContext.Provider>
+    </StorageStateContext.Provider>
   );
+}
+
+export function useStorageState(): StorageState {
+  const state = useContext(StorageStateContext);
+  if (!state) {
+    throw new Error('useStorageState must be used within StorageProvider');
+  }
+  return state;
 }
 
 export function useStorageAdapter(): StorageAdapter {

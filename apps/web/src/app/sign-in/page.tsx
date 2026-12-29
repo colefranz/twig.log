@@ -23,8 +23,8 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { CloudBackupSection } from '@/components/CloudBackupSection';
 import { DataBackupSection } from '@/components/DataBackupSection';
+import { GistSyncSection } from '@/components/GistSyncSection';
 import { SectionCard } from '@/components/SectionCard';
 import { TransferImportSection } from '@/components/TransferImportSection';
 import { setStoredUser, useActiveUser } from '@/lib/auth';
@@ -34,12 +34,15 @@ import {
 } from '@/lib/onboarding/progress';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
+import { useSync } from '@/lib/sync/sync-context';
 
 export default function SignInPage() {
   const router = useRouter();
   const user = useActiveUser();
   const storage = useStorageAdapter();
-  const [restored, setRestored] = useState(false);
+  const { state: syncState } = useSync();
+  const [restoredByUser, setRestoredByUser] = useState(false);
+  const restored = restoredByUser || syncState.status === 'synced';
 
   useEffect(() => {
     if (user) {
@@ -174,11 +177,13 @@ export default function SignInPage() {
             </AccordionSummary>
             <AccordionDetails>
               <Stack spacing={2} divider={<Divider />}>
-                <TransferImportSection onRestored={() => setRestored(true)} />
-                <CloudBackupSection onRestored={() => setRestored(true)} />
+                <TransferImportSection
+                  onRestored={() => setRestoredByUser(true)}
+                />
+                <GistSyncSection />
                 <DataBackupSection
                   showExport={false}
-                  onRestored={() => setRestored(true)}
+                  onRestored={() => setRestoredByUser(true)}
                 />
               </Stack>
             </AccordionDetails>

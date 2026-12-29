@@ -104,7 +104,7 @@ The user-facing export and import of a snapshot. UI copy says "Backup", "Export 
 
 ### Sync
 
-Opt-in GitHub Gist backup that syncs automatically on app start and after changes; "Sync now" forces one.
+Opt-in GitHub Gist backup that syncs automatically on app start and after changes; failed sessions offer **Retry**.
 
 ### Merge
 

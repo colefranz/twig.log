@@ -2,96 +2,113 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
-  useState,
+  useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { OfflineQueueProvider } from '../queue/offline-queue-context';
-import { createIndexedDbRuntime } from '../storage/indexed-db/indexed-db-storage-adapter';
-import { StorageProvider } from '../storage/storage-context';
+import type { IndexedDbRuntime } from '../storage/indexed-db/indexed-db-storage-adapter';
+import { useStorageState } from '../storage/storage-context';
+import { removeStaleCloudBackupKeys } from './gist-connection';
+import { SYNC_GENERIC_ERROR } from './messages';
 import {
-  createCloudBackupBackend,
-  type CloudCredential,
-} from './cloud-backup-backend';
-import {
-  createCloudBackupSettingsStore,
-  removeStaleCloudBackupKeys,
-} from './cloud-backup-settings';
-import { SyncEngine, type SyncState } from '../../core/sync/sync-engine';
+  createBrowserSyncController,
+  type GistSyncState,
+} from './sync-controller';
 
-export interface CloudBackupApi extends SyncState {
-  name: string;
-  summary: string;
-  credential: CloudCredential;
-  hasCredential: boolean;
-  connect(secret?: string): Promise<void>;
-  disconnect(): Promise<void>;
-  syncNow(): Promise<void>;
+export interface SyncContextValue {
+  readonly state: GistSyncState;
+  readonly connect: (token: string) => Promise<void>;
+  readonly disconnect: () => void;
+  readonly retry: () => void;
 }
 
-const SyncContext = createContext<CloudBackupApi | null>(null);
+const DISCONNECTED_STATE: GistSyncState = Object.freeze({
+  status: 'disconnected',
+  hasPendingChanges: false,
+  error: null,
+});
 
-export function SyncProvider({ children }: { children: ReactNode }) {
-  const [system] = useState(() => {
-    removeStaleCloudBackupKeys();
-    const backend = createCloudBackupBackend();
-    let notifyWrite: () => void = () => undefined;
-    const runtime = createIndexedDbRuntime({
-      onWrite: (event) => {
-        if (event.origin === 'local') {
-          notifyWrite();
-        }
-      },
-    });
+const UNAVAILABLE_CONTEXT: SyncContextValue = {
+  state: DISCONNECTED_STATE,
+  connect: () => Promise.reject(new Error(SYNC_GENERIC_ERROR)),
+  disconnect: () => undefined,
+  retry: () => undefined,
+};
 
-    const engine = new SyncEngine({
-      snapshot: runtime.snapshot,
-      transport: backend.transport,
-      auth: backend.auth,
-      settings: createCloudBackupSettingsStore(backend.settingsKey),
-    });
-    notifyWrite = () => engine.markDirty();
+const SyncContext = createContext<SyncContextValue | null>(null);
 
-    return { backend, engine, runtime };
-  });
+function ReadySyncProvider({
+  runtime,
+  children,
+}: {
+  readonly runtime: IndexedDbRuntime;
+  readonly children: ReactNode;
+}) {
+  const controller = useMemo(
+    () =>
+      createBrowserSyncController({
+        storage: runtime.storage,
+        snapshot: runtime.snapshot,
+      }),
+    [runtime],
+  );
 
   useEffect(() => {
-    system.engine.startAutoSync();
-    return () => system.engine.stopAutoSync();
-  }, [system.engine]);
+    removeStaleCloudBackupKeys();
+    controller.start();
+    return () => {
+      controller.dispose();
+    };
+  }, [controller]);
 
   const state = useSyncExternalStore(
-    system.engine.subscribe,
-    system.engine.getState,
-    system.engine.getServerState,
+    controller.subscribe,
+    controller.getState,
+    controller.getState,
+  );
+  const connect = useCallback(
+    (token: string) => {
+      controller.start();
+      return controller.connect(token);
+    },
+    [controller],
+  );
+  const disconnect = useCallback(() => {
+    controller.disconnect();
+  }, [controller]);
+  const retry = useCallback(() => {
+    controller.retry();
+  }, [controller]);
+
+  const value = useMemo<SyncContextValue>(
+    () => ({ state, connect, disconnect, retry }),
+    [state, connect, disconnect, retry],
   );
 
-  const value: CloudBackupApi = {
-    ...state,
-    name: system.backend.name,
-    summary: system.backend.summary,
-    credential: system.backend.credential,
-    hasCredential: system.backend.auth.hasToken(),
-    connect: (secret) => system.engine.connect(secret),
-    disconnect: () => system.engine.disconnect(),
-    syncNow: () => system.engine.syncNow(),
-  };
+  return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
+}
 
+export function SyncProvider({ children }: { readonly children: ReactNode }) {
+  const storage = useStorageState();
+  if (storage.status !== 'ready') {
+    return (
+      <SyncContext.Provider value={UNAVAILABLE_CONTEXT}>
+        {children}
+      </SyncContext.Provider>
+    );
+  }
   return (
-    <SyncContext.Provider value={value}>
-      <StorageProvider runtime={system.runtime}>
-        <OfflineQueueProvider>{children}</OfflineQueueProvider>
-      </StorageProvider>
-    </SyncContext.Provider>
+    <ReadySyncProvider runtime={storage.runtime}>{children}</ReadySyncProvider>
   );
 }
 
-export function useCloudBackup(): CloudBackupApi {
+export function useSync(): SyncContextValue {
   const value = useContext(SyncContext);
   if (!value) {
-    throw new Error('useCloudBackup must be used within SyncProvider');
+    throw new Error('useSync must be used within SyncProvider');
   }
   return value;
 }

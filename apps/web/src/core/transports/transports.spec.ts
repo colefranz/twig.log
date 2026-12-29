@@ -6,10 +6,8 @@ import {
   createClipboardTransport,
   createFileSnapshotReader,
   createFileSnapshotWriter,
-  createGistRawTransport,
   decodeSnapshotTransferCode,
   encodeSnapshotTransferCode,
-  GIST_SNAPSHOT_FILE_NAME,
   INVALID_BACKUP_JSON_MESSAGE,
   INVALID_TRANSFER_MESSAGE,
   SNAPSHOT_TRANSFER_PREFIX,
@@ -101,37 +99,5 @@ describe('file transport', () => {
       'application/json',
       JSON.stringify(snapshot, null, 2),
     );
-  });
-});
-
-describe('gist raw transport', () => {
-  it('writes raw snapshot bytes and declares it does not carry the Gemini key', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        id: 'gist-1',
-        updated_at: '2026-12-12T10:00:00.000Z',
-      }),
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    const transport = createGistRawTransport({
-      ensureToken: async () => 'token',
-      hasToken: () => true,
-      invalidateToken: () => undefined,
-      signOut: async () => undefined,
-    });
-
-    expect(transport.carriesSecrets).toBe(false);
-    const file = await transport.writeRaw(snapshot, null);
-
-    expect(file).toEqual({
-      id: 'gist-1',
-      modifiedTime: '2026-12-12T10:00:00.000Z',
-    });
-    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const body = JSON.parse(init.body as string);
-    const content = JSON.parse(body.files[GIST_SNAPSHOT_FILE_NAME].content);
-    expect(content.geminiApiKey).toBe('gemini-secret');
   });
 });

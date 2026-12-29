@@ -22,6 +22,7 @@ export function createStorageFromDatabase(
     journal: createJournalStore(database),
     settings: createSettingsStore(database),
     snapshot: createSnapshotStore(database),
+    onWrite: (listener) => database.onWrite(listener),
   };
 }
 
