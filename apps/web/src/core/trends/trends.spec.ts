@@ -118,7 +118,7 @@ describe('buildNutrientTrends', () => {
       key: 'calories',
       points: [{ slot: 6, value: 700 }],
       average: 700,
-      target: 2200,
+      targetRange: { min: 2090, max: 2310 },
       hasTarget: true,
     });
     expect(calories?.slots).toHaveLength(7);

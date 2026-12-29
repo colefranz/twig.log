@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, Stack, Typography } from '@mui/material';
-import type { NutrientKey } from '@branz/contracts';
+import type { NutrientKey, TargetRange } from '@branz/contracts';
 import {
   useEffect,
   useRef,
@@ -13,11 +13,12 @@ import type { TrendPoint, TrendSlot } from '@/core/trends';
 interface TrendChartProps {
   points: readonly TrendPoint[];
   slots: readonly TrendSlot[];
-  target: number;
+  targetRange: TargetRange;
   targetStep: number;
   label: string;
   color: NutrientKey;
   formatValue: (value: number) => string;
+  formatRange: (range: TargetRange) => string;
 }
 
 function niceStep(span: number, base: number): number {
@@ -52,11 +53,12 @@ const LABEL_HEIGHT = 14;
 export function TrendChart({
   points,
   slots,
-  target,
+  targetRange,
   targetStep,
   label,
   color,
   formatValue,
+  formatRange,
 }: TrendChartProps) {
   const plotRef = useRef<HTMLDivElement>(null);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
@@ -93,14 +95,19 @@ export function TrendChart({
     );
   }
 
+  const hasTarget = targetRange.max > 0;
   const values = points.map((point) => point.value);
-  const plotted = target > 0 ? [...values, target] : values;
+  const plotted = hasTarget
+    ? [...values, targetRange.min, targetRange.max]
+    : values;
   const lowest = Math.min(...plotted);
   const highest = Math.max(...plotted);
-  const padding = target > 0 ? target * 0.1 : Math.max(1, highest * 0.1);
+  const padding = hasTarget
+    ? targetRange.max * 0.1
+    : Math.max(1, highest * 0.1);
   const paddedMin = Math.max(0, lowest - padding);
   const paddedMax = highest + padding;
-  const step = niceStep(paddedMax - paddedMin, target > 0 ? targetStep : 1);
+  const step = niceStep(paddedMax - paddedMin, hasTarget ? targetStep : 1);
   const axisMin = Math.max(0, Math.floor(paddedMin / step) * step);
   const axisMax = Math.max(
     Math.ceil(paddedMax / step) * step,
@@ -208,18 +215,41 @@ export function TrendChart({
               color: `${color}.main`,
             }}
           >
-            {target > 0 && (
-              <line
-                x1={0}
-                x2={WIDTH}
-                y1={y(target)}
-                y2={y(target)}
-                stroke="currentColor"
-                strokeDasharray="5 3"
-                strokeWidth={2}
-                vectorEffect="non-scaling-stroke"
-                opacity={0.75}
-              />
+            {hasTarget && (
+              <>
+                <rect
+                  x={0}
+                  y={y(targetRange.max)}
+                  width={WIDTH}
+                  height={Math.max(0, y(targetRange.min) - y(targetRange.max))}
+                  fill="currentColor"
+                  opacity={0.12}
+                />
+                <line
+                  x1={0}
+                  x2={WIDTH}
+                  y1={y(targetRange.max)}
+                  y2={y(targetRange.max)}
+                  stroke="currentColor"
+                  strokeDasharray="5 3"
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  opacity={0.75}
+                />
+                {targetRange.min !== targetRange.max && (
+                  <line
+                    x1={0}
+                    x2={WIDTH}
+                    y1={y(targetRange.min)}
+                    y2={y(targetRange.min)}
+                    stroke="currentColor"
+                    strokeDasharray="5 3"
+                    strokeWidth={2}
+                    vectorEffect="non-scaling-stroke"
+                    opacity={0.75}
+                  />
+                )}
+              </>
             )}
             {activePoint && (
               <line
@@ -311,7 +341,7 @@ export function TrendChart({
                 >
                   {formatValue(activePoint.value)}
                 </Box>
-                {target > 0 && (
+                {hasTarget && (
                   <Box
                     sx={{
                       fontSize: 10,
@@ -319,7 +349,7 @@ export function TrendChart({
                       color: 'text.secondary',
                     }}
                   >
-                    Target {formatValue(target)}
+                    Target {formatRange(targetRange)}
                   </Box>
                 )}
               </Stack>

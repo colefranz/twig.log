@@ -3,6 +3,7 @@ import {
   NUTRIENT_KEYS,
   type NutrientBounds,
   type NutrientKey,
+  type TargetRange,
 } from '@branz/contracts';
 import { fromEntries } from './typed-object';
 
@@ -22,7 +23,11 @@ export interface NutrientPresentation {
   readonly targetStep: number;
   format(value: number, options?: NutrientFormatOptions): string;
   formatWithTarget(value: number, target: number): string;
-  progress(value: number, target: number): number;
+  formatRange(range: TargetRange): string;
+}
+
+export function formatTargetRange(range: TargetRange): string {
+  return range.min === range.max ? `${range.max}` : `${range.min}–${range.max}`;
 }
 
 function createPresentation(key: NutrientKey): NutrientPresentation {
@@ -53,8 +58,8 @@ function createPresentation(key: NutrientKey): NutrientPresentation {
         ? `${value} / ${targetValue} ${unit}`
         : `${value} ${unit}`;
     },
-    progress(value, targetValue) {
-      return targetValue > 0 ? value / targetValue : 0;
+    formatRange(range) {
+      return range.max > 0 ? `${formatTargetRange(range)} ${unit}` : '';
     },
   };
 }

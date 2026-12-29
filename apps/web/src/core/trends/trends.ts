@@ -4,11 +4,13 @@ import {
   nutrientMode,
   orderedNutrientKeys,
   pickNutrients,
+  targetRange,
   type LogEntry,
   type NutrientKey,
   type NutrientStates,
   type NutrientTargets,
   type NutrientValues,
+  type TargetRange,
 } from '@branz/contracts';
 import dayjs from 'dayjs';
 
@@ -54,7 +56,7 @@ export interface NutrientTrend {
   readonly points: readonly TrendPoint[];
   readonly slots: readonly TrendSlot[];
   readonly average: number;
-  readonly target: number;
+  readonly targetRange: TargetRange;
   readonly hasTarget: boolean;
 }
 
@@ -125,7 +127,7 @@ export function buildNutrientTrends({
       points: bucketPoints(rollups, key),
       slots,
       average: days === 0 ? 0 : Math.round(total / days),
-      target,
+      targetRange: targetRange(key, target),
       hasTarget: hasTarget && target > 0,
     };
   });

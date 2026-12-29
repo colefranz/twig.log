@@ -34,6 +34,10 @@ Where a number in the app comes from a published source, it is listed here.
 - **Total fibre adequate intake: 14 g per 1,000 kcal**, from the same report.
   - https://www.nationalacademies.org/read/10490/chapter/9
 
+## Target ranges
+
+- **twig.log v1 display ranges (product decision).** Ranges are derived heuristically around the stored single target rather than persisted: calories ±5%, protein from the target to +30%, carbs ±15%, fat ±10%, and fibre from the target to +25%. These spreads are product defaults for exploring range UX without a storage or backup migration, not published clinical limits. The direction reflects the sources above: the lower bound for protein and fibre is the target because adequacy matters and overages are acceptable, fat keeps a tighter band, and calories stay narrower. A future version can replace these heuristics with persisted, evidence-derived or user-editable ranges.
+
 ## Tracked, not targeted
 
 - **Dietary Guidelines for Americans, 2025–2030.** Sodium stays below 2,300 mg/day for ages 14 and up. Salt and sugar are tracked nutrients with no derived target.

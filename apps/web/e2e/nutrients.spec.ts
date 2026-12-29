@@ -127,3 +127,44 @@ for (const { label, offset } of DAY_SCENARIOS) {
     });
   });
 }
+
+test('shows target and range details on hover and tap', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await seed(page, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+
+  await expect(page.getByText('300 / 2200 kcal')).toBeVisible();
+
+  const caloriesBar = page.getByRole('progressbar', {
+    name: nutrientProgress('Calories', 300, TEST_TARGETS.calories, 'kcal'),
+  });
+  await caloriesBar.hover();
+
+  const tooltip = page.getByRole('tooltip');
+  await expect(tooltip.getByText('2200 kcal', { exact: true })).toBeVisible();
+  await expect(
+    tooltip.getByText('2090–2310 kcal', { exact: true }),
+  ).toBeVisible();
+
+  const context = await browser.newContext({ hasTouch: true, baseURL });
+  const touchPage = await context.newPage();
+  await seed(touchPage, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+
+  await touchPage
+    .getByRole('progressbar', {
+      name: nutrientProgress('Calories', 300, TEST_TARGETS.calories, 'kcal'),
+    })
+    .tap();
+
+  const touchTooltip = touchPage.getByRole('tooltip');
+  await expect(
+    touchTooltip.getByText('2090–2310 kcal', { exact: true }),
+  ).toBeVisible();
+  await context.close();
+});

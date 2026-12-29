@@ -36,8 +36,12 @@ describe('nutrientPresentation', () => {
     expect(nutrientPresentation('salt').formatWithTarget(2, 0)).toBe('2 g');
   });
 
-  it('treats a zero target as no progress', () => {
-    expect(nutrientPresentation('calories').progress(1100, 2200)).toBe(0.5);
-    expect(nutrientPresentation('salt').progress(1, 0)).toBe(0);
+  it('formats a target range only when one is set', () => {
+    expect(
+      nutrientPresentation('protein').formatRange({ min: 160, max: 208 }),
+    ).toBe('160–208 g');
+    expect(nutrientPresentation('salt').formatRange({ min: 0, max: 0 })).toBe(
+      '',
+    );
   });
 });

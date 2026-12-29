@@ -3,7 +3,10 @@
 import { Box, Card, CardContent, Stack, Typography } from '@mui/material';
 import { TrendChart } from '@/components/TrendChart';
 import type { NutrientTrend } from '@/core/trends';
-import { nutrientPresentation } from '@/core/shared/nutrient-presentation';
+import {
+  formatTargetRange,
+  nutrientPresentation,
+} from '@/core/shared/nutrient-presentation';
 
 interface TrendCardProps {
   trend: NutrientTrend;
@@ -48,18 +51,20 @@ export function TrendCard({ trend }: TrendCardProps) {
                 >
                   {trend.average} {nutrient.unit}
                 </Box>
-                {trend.hasTarget && ` / ${trend.target}`}
+                {trend.hasTarget &&
+                  ` / ${formatTargetRange(trend.targetRange)}`}
               </Typography>
             )}
           </Stack>
           <TrendChart
             points={trend.points}
             slots={trend.slots}
-            target={trend.target}
+            targetRange={trend.targetRange}
             targetStep={nutrient.targetStep}
             label={nutrient.label}
             color={nutrient.color}
             formatValue={(value) => nutrient.format(value)}
+            formatRange={(range) => nutrient.formatRange(range)}
           />
         </Stack>
       </CardContent>

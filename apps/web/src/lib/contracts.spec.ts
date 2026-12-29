@@ -27,6 +27,7 @@ import {
   reorderNutrient,
   storageSnapshotSchema,
   storedPersonSchema,
+  targetRange,
   targetedNutrientKeys,
   tdeeProfileSchema,
   tdeeTargets,
@@ -495,5 +496,22 @@ describe('tdee contracts', () => {
     expect(
       tdeeProfileSchema.safeParse({ ...lowActiveWoman, weightKg: 20 }).success,
     ).toBe(false);
+  });
+});
+
+describe('targetRange', () => {
+  it('spreads targets with nutrient-specific heuristics', () => {
+    expect(targetRange('calories', 2200)).toEqual({ min: 2090, max: 2310 });
+    expect(targetRange('protein', 160)).toEqual({ min: 160, max: 208 });
+    expect(targetRange('carbs', 220)).toEqual({ min: 187, max: 253 });
+    expect(targetRange('fat', 70)).toEqual({ min: 63, max: 77 });
+    expect(targetRange('fibre', 30)).toEqual({ min: 30, max: 38 });
+  });
+
+  it('leaves untargeted nutrients at zero and clamps to registry bounds', () => {
+    expect(targetRange('calories', 0)).toEqual({ min: 0, max: 0 });
+    expect(targetRange('calories', 6000)).toEqual({ min: 5700, max: 6000 });
+    expect(targetRange('protein', 500)).toEqual({ min: 500, max: 500 });
+    expect(targetRange('salt', 5)).toEqual({ min: 5, max: 5 });
   });
 });

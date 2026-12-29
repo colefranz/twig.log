@@ -3,11 +3,14 @@
 import {
   estimateMaintenanceCalories,
   TDEE_GOAL_CALORIE_FLOOR,
+  targetRange,
   tdeeTargets,
+  type TargetRange,
   type TdeeProfile,
 } from '@branz/contracts';
 import { Box, Stack, Typography } from '@mui/material';
 import {
+  formatTargetRange,
   nutrientPresentation,
   type NutrientPresentation,
 } from '@/core/shared/nutrient-presentation';
@@ -25,6 +28,7 @@ interface MacroSegment {
   readonly key: (typeof MACRO_KEYS)[number];
   readonly presentation: NutrientPresentation;
   readonly grams: number;
+  readonly range: TargetRange;
   readonly kcal: number;
 }
 
@@ -35,10 +39,12 @@ interface TdeeSummaryProps {
 export function TdeeSummary({ profile }: TdeeSummaryProps) {
   const maintenance = estimateMaintenanceCalories(profile);
   const targets = tdeeTargets(profile);
+  const calorieRange = targetRange('calories', targets.calories);
   const macros: MacroSegment[] = MACRO_KEYS.map((key) => ({
     key,
     presentation: nutrientPresentation(key),
     grams: targets[key],
+    range: targetRange(key, targets[key]),
     kcal: targets[key] * MACRO_KCAL_PER_GRAM[key],
   }));
 
@@ -62,8 +68,11 @@ export function TdeeSummary({ profile }: TdeeSummaryProps) {
         aria-live="polite"
         sx={{ flexWrap: 'wrap' }}
       >
-        <TargetStat label="Maintenance" calories={maintenance} />
-        <TargetStat label="Goal Target" calories={targets.calories} />
+        <TargetStat label="Maintenance" value={`≈ ${maintenance} kcal/day`} />
+        <TargetStat
+          label="Goal Target"
+          value={`≈ ${formatTargetRange(calorieRange)} kcal/day`}
+        />
       </Stack>
 
       <Box
@@ -106,7 +115,7 @@ export function TdeeSummary({ profile }: TdeeSummaryProps) {
               }}
             />
             <Typography variant="body2" color="text.secondary">
-              {macro.presentation.label} {macro.grams}g
+              {macro.presentation.label} {formatTargetRange(macro.range)}g
             </Typography>
           </Stack>
         ))}
@@ -127,10 +136,10 @@ export function TdeeSummary({ profile }: TdeeSummaryProps) {
 
 interface TargetStatProps {
   readonly label: string;
-  readonly calories: number;
+  readonly value: string;
 }
 
-function TargetStat({ label, calories }: TargetStatProps) {
+function TargetStat({ label, value }: TargetStatProps) {
   return (
     <Stack spacing={0.25}>
       <Typography variant="body2" color="text.secondary">
@@ -140,7 +149,7 @@ function TargetStat({ label, calories }: TargetStatProps) {
         variant="body1"
         sx={{ color: 'text.primary', fontVariantNumeric: 'tabular-nums' }}
       >
-        ≈ {calories} kcal/day
+        {value}
       </Typography>
     </Stack>
   );
@@ -148,6 +157,9 @@ function TargetStat({ label, calories }: TargetStatProps) {
 
 function macroBarLabel(macros: readonly MacroSegment[]): string {
   return macros
-    .map((macro) => `${macro.presentation.label} ${macro.grams} grams`)
+    .map(
+      (macro) =>
+        `${macro.presentation.label} ${formatTargetRange(macro.range)} grams`,
+    )
     .join(', ');
 }

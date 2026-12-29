@@ -34,7 +34,11 @@ A registry-defined measurable such as calories, protein, or fibre, carrying a la
 
 ### Nutrient target
 
-A person's goal amount for a nutrient. A target of `0` renders no progress bar.
+A person's stored goal amount for a nutrient. A target of `0` renders no progress bar. The UI displays a derived target range around it (see [TARGET_MACROS.md](./TARGET_MACROS.md)).
+
+### Target range
+
+The minimum and maximum shown around a nutrient target. V1 derives it from the stored target with fixed per-nutrient spreads.
 
 ### Nutrient state
 

@@ -35,7 +35,7 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
   const caloriesCard = page
     .locator('.MuiCard-root')
     .filter({ hasText: 'Calories' });
-  await expect(caloriesCard).toContainText('Average 600 kcal / 2200');
+  await expect(caloriesCard).toContainText('Average 600 kcal / 2090–2310');
   const caloriesChart = page.getByRole('img', { name: 'Calories trend' });
   await expect(caloriesChart).toBeVisible();
 
@@ -50,13 +50,13 @@ test('shows nutrient trends and exports the selected timeframe as CSV', async ({
     chartBox.x + chartBox.width / 2,
     chartBox.y + chartBox.height / 2,
   );
-  await expect(page.getByText('Target 2200 kcal')).toBeVisible();
+  await expect(page.getByText('Target 2090–2310 kcal')).toBeVisible();
 
   const today = new Date().toLocaleDateString('en-CA');
 
   await page.getByRole('button', { name: '1M' }).click();
   await expect(page.getByText('Last month')).toBeVisible();
-  await expect(caloriesCard).toContainText('Average 500 kcal / 2200');
+  await expect(caloriesCard).toContainText('Average 500 kcal / 2090–2310');
 
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export CSV' }).click();
