@@ -1,8 +1,13 @@
 'use client';
 
+import { targetRange } from '@branz/contracts';
 import { Box } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { NutrientPresentation } from '@/core/shared/nutrient-presentation';
+import {
+  formatTargetRange,
+  type NutrientPresentation,
+} from '@/core/shared/nutrient-presentation';
+import { targetBarScale } from '@/lib/target-range-scale';
 
 interface NutrientProgressBarProps {
   nutrient: NutrientPresentation;
@@ -17,22 +22,17 @@ export function NutrientProgressBar({
   target,
   planned = 0,
 }: NutrientProgressBarProps) {
-  const eatenPercentage = Math.min(
-    100,
-    nutrient.progress(current, target) * 100,
-  );
-  const plannedPercentage = Math.max(
-    0,
-    Math.min(100 - eatenPercentage, nutrient.progress(planned, target) * 100),
-  );
+  const range = targetRange(nutrient.key, target);
+  const { minPercent, maxPercent, eatenPercent, plannedPercent, domainMax } =
+    targetBarScale(range, current, planned);
 
   return (
     <Box
       role="progressbar"
-      aria-label={`${nutrient.label}: ${current} of ${target} ${nutrient.unit} eaten, ${planned} planned`}
+      aria-label={`${nutrient.label}: ${current} of ${formatTargetRange(range)} ${nutrient.unit} eaten, ${planned} planned`}
       aria-valuemin={0}
-      aria-valuemax={target}
-      aria-valuenow={Math.min(current, target)}
+      aria-valuemax={Math.ceil(domainMax)}
+      aria-valuenow={current}
       sx={{
         position: 'relative',
         height: 8,
@@ -45,25 +45,51 @@ export function NutrientProgressBar({
         sx={{
           position: 'absolute',
           inset: 0,
-          width: `${eatenPercentage}%`,
+          width: `${eatenPercent}%`,
           borderRadius: 999,
           backgroundColor: (theme) => theme.palette[nutrient.color].main,
           transition: 'width 0.3s ease',
         }}
       />
-      {plannedPercentage > 0 && (
+      {plannedPercent > 0 && (
         <Box
           sx={{
             position: 'absolute',
             top: 0,
             bottom: 0,
-            left: `${eatenPercentage}%`,
-            width: `${plannedPercentage}%`,
+            left: `${eatenPercent}%`,
+            width: `${plannedPercent}%`,
             backgroundColor: 'info.main',
             transition: 'width 0.3s ease',
           }}
         />
       )}
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: `${minPercent}%`,
+          width: 2,
+          transform: 'translateX(-50%)',
+          bgcolor: 'text.primary',
+          opacity: 0.3,
+        }}
+      />
+      <Box
+        aria-hidden
+        sx={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: `${maxPercent}%`,
+          width: 2,
+          transform: 'translateX(-50%)',
+          bgcolor: 'text.primary',
+          opacity: 0.55,
+        }}
+      />
     </Box>
   );
 }

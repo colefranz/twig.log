@@ -15,6 +15,7 @@ import {
 } from './tdee.js';
 
 export * from './nutrients.js';
+export * from './target-range.js';
 export * from './tdee.js';
 
 export const dateParamSchema = z

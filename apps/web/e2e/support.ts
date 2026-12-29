@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { targetRange, type NutrientKey } from '@branz/contracts';
 
 export const TEST_USER = 'E2E User';
 
@@ -23,13 +24,32 @@ export const DAY_SCENARIOS: readonly DayScenario[] = [
   { label: 'the previous day', offset: -1 },
 ];
 
+const NUTRIENT_KEYS_BY_LABEL: Record<string, NutrientKey> = {
+  Calories: 'calories',
+  Protein: 'protein',
+  Carbs: 'carbs',
+  Fat: 'fat',
+  Fibre: 'fibre',
+  Salt: 'salt',
+  Sugar: 'sugar',
+};
+
 export function nutrientProgress(
   label: string,
   current: number,
   target: number,
   unit: string,
 ): RegExp {
-  return new RegExp(`${label}: ${current} of ${target} ${unit} eaten`);
+  const key = NUTRIENT_KEYS_BY_LABEL[label];
+  if (!key) {
+    throw new Error(`Unknown nutrient label: ${label}`);
+  }
+
+  const range = targetRange(key, target);
+  const bounds =
+    range.min === range.max ? `${range.max}` : `${range.min}–${range.max}`;
+
+  return new RegExp(`${label}: ${current} of ${bounds} ${unit} eaten`);
 }
 
 export async function openDay(page: Page, offset: number): Promise<void> {
