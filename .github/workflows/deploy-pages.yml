@@ -51,6 +51,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint -w web
+      - run: npm exec -w web -- next typegen
       - run: npx tsc --noEmit -p apps/web/tsconfig.json
       - run: npm test
 
