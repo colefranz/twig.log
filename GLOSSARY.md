@@ -38,7 +38,7 @@ A person's stored goal amount for a nutrient. A target of `0` renders no progres
 
 ### Target range
 
-The minimum and maximum shown around a nutrient target. V1 derives it from the stored target with fixed per-nutrient spreads.
+The minimum and maximum shown around a nutrient target. V1 derives it from the stored target with fixed per-nutrient spreads. For salt and sugar, the stored target is the maximum and the minimum is 0.
 
 ### Nutrient state
 

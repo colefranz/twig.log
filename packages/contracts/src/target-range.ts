@@ -16,6 +16,8 @@ export const TARGET_RANGE_SPREADS = {
   carbs: { below: 0.15, above: 0.15 },
   fat: { below: 0.1, above: 0.1 },
   fibre: { below: 0, above: 0.25 },
+  salt: { below: 1, above: 0 },
+  sugar: { below: 1, above: 0 },
 } as const satisfies Partial<Record<NutrientKey, TargetSpread>>;
 
 const NO_SPREAD: TargetSpread = { below: 0, above: 0 };

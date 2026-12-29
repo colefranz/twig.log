@@ -26,6 +26,31 @@ test('edits nutrient targets from the today card', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('treats salt and sugar targets as upper limits', async ({ page }) => {
+  await seed(page, {
+    logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+  });
+
+  await page.getByRole('link', { name: 'Edit nutrient targets' }).click();
+  for (let step = 0; step < 5; step += 1) {
+    await page.getByRole('button', { name: 'Move Sugar up' }).click();
+  }
+  await page
+    .getByRole('textbox', { name: 'Sugar target', exact: true })
+    .fill('25');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await expect(page.getByText('0 / 25 g')).toBeVisible();
+
+  const sugarBar = page.getByRole('progressbar', {
+    name: nutrientProgress('Sugar', 0, 25, 'g'),
+  });
+  await sugarBar.hover();
+  await expect(
+    page.getByRole('tooltip').getByText('0–25 g', { exact: true }),
+  ).toBeVisible();
+});
+
 test('moves a nutrient into the tracked section', async ({ page }) => {
   await seed(page, {
     logEntries: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],

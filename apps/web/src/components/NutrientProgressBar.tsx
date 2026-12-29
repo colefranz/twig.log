@@ -64,19 +64,21 @@ export function NutrientProgressBar({
           }}
         />
       )}
-      <Box
-        aria-hidden
-        sx={{
-          position: 'absolute',
-          top: 0,
-          bottom: 0,
-          left: `${minPercent}%`,
-          width: 2,
-          transform: 'translateX(-50%)',
-          bgcolor: 'text.primary',
-          opacity: 0.3,
-        }}
-      />
+      {range.min > 0 && (
+        <Box
+          aria-hidden
+          sx={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: `${minPercent}%`,
+            width: 2,
+            transform: 'translateX(-50%)',
+            bgcolor: 'text.primary',
+            opacity: 0.3,
+          }}
+        />
+      )}
       <Box
         aria-hidden
         sx={{
