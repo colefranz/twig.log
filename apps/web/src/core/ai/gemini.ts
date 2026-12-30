@@ -1,4 +1,3 @@
-import { Type, type GenerateContentConfig, type Part } from '@google/genai';
 import {
   NUTRIENT_KEYS,
   parsedMealsResponseSchema,
@@ -15,24 +14,46 @@ import { nutrientPresentation } from '../shared/nutrient-presentation';
 import { nutrientPayload } from './nutrient-payload';
 
 export const DEFAULT_GEMINI_MODELS = [
-  'gemini-3.8-flash-lite',
   'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.6-flash',
 ] as const;
 
-const DEFAULT_RETRY_DELAY_MS = 200;
-const DEFAULT_MAX_ATTEMPTS = 2;
+export const DEFAULT_MODEL_TIMEOUT_MS = 2_000;
+
+export interface AiTextContent {
+  readonly type: 'text';
+  readonly text: string;
+}
+
+export interface AiImageContent {
+  readonly type: 'image';
+  readonly data: string;
+  readonly mimeType: string;
+}
+
+export type AiInputContent = AiTextContent | AiImageContent;
+
+export type AiInteractionInput = string | readonly AiInputContent[];
+
+export interface AiResponseSchema {
+  readonly type: 'object';
+  readonly properties: Record<string, unknown>;
+  readonly required: readonly string[];
+}
 
 export interface AiGenerateRequest {
   readonly model: string;
-  readonly contents: string | Part[];
+  readonly input: AiInteractionInput;
   readonly systemInstruction: string;
-  readonly config: GenerateContentConfig;
+  readonly responseSchema: AiResponseSchema;
+  readonly timeoutMs: number;
+  readonly signal: AbortSignal;
 }
 
 export interface AiModelClient {
-  generateContent(
+  createInteraction(
     request: AiGenerateRequest,
   ): Promise<string | null | undefined>;
 }
@@ -49,9 +70,6 @@ export interface GeminiOptions {
   readonly createClient: (apiKey: string) => AiModelClient;
   readonly configuredModels?: string;
   readonly models?: readonly string[];
-  readonly maxAttempts?: number;
-  readonly retryDelayMs?: number;
-  readonly delay?: (ms: number) => Promise<void>;
   readonly onModelFailure?: (model: string, error: unknown) => void;
 }
 
@@ -68,8 +86,32 @@ function resolveModels(configured: string | undefined): string[] {
   return models.length > 0 ? [...new Set(models)] : [...DEFAULT_GEMINI_MODELS];
 }
 
-function timeout(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function runWithTimeout<T>(
+  operation: (signal: AbortSignal, timeoutMs: number) => Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  const controller = new AbortController();
+
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`Timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+
+    const settle = (callback: () => void) => {
+      clearTimeout(timer);
+      callback();
+    };
+
+    try {
+      operation(controller.signal, timeoutMs).then(
+        (value) => settle(() => resolve(value)),
+        (error) => settle(() => reject(error)),
+      );
+    } catch (error) {
+      settle(() => reject(error));
+    }
+  });
 }
 
 const parsedMealsOutputSchema = z.object({
@@ -102,20 +144,14 @@ function formatNutrients(
 }
 
 interface GenerateRequest<T> {
-  contents: string | Part[];
+  input: AiInteractionInput;
   systemInstruction: string;
-  config: GenerateContentConfig;
+  responseSchema: AiResponseSchema;
   parse: (raw: unknown) => T;
 }
 
 interface AttachedFood extends NutrientValues {
   name: string;
-}
-
-function jsonObjectSchema(
-  schema: GenerateContentConfig['responseSchema'],
-): GenerateContentConfig {
-  return { responseSchema: schema };
 }
 
 function formatAttachedFoods(
@@ -136,31 +172,31 @@ function formatAttachedFoods(
     .join('\n\n');
 }
 
-function buildParseMealContents(
+function buildParseMealInput(
   rawText: string,
   images: MealParseRequest['images'],
   attachedFoods: AttachedFood[],
-): string | Part[] {
+): AiInteractionInput {
   const text = formatAttachedFoods(rawText, attachedFoods);
   if (images.length === 0) {
     return text;
   }
-  const parts: Part[] = images.map((image) => ({
-    inlineData: { data: image.data, mimeType: image.mimeType },
+
+  const content: AiInputContent[] = images.map((image) => ({
+    type: 'image',
+    data: image.data,
+    mimeType: image.mimeType,
   }));
   if (text) {
-    parts.push({ text });
+    content.push({ type: 'text', text });
   }
-  return parts;
+  return content;
 }
 
 export function createGemini(options: GeminiOptions): Gemini {
   const models = options.models
     ? [...options.models]
     : resolveModels(options.configuredModels);
-  const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
-  const retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
-  const wait = options.delay ?? timeout;
 
   async function requireApiKey(): Promise<string> {
     const apiKey = await options.getApiKey();
@@ -174,30 +210,30 @@ export function createGemini(options: GeminiOptions): Gemini {
     const client = options.createClient(await requireApiKey());
     const failures: string[] = [];
 
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      if (attempt > 0) {
-        await wait(retryDelayMs);
-      }
-
-      for (const model of models) {
-        try {
-          const responseText = await client.generateContent({
-            model,
-            contents: request.contents,
-            systemInstruction: request.systemInstruction,
-            config: request.config,
-          });
-          if (!responseText) {
-            throw new Error('Empty response from Gemini');
-          }
-
-          return request.parse(JSON.parse(responseText));
-        } catch (error) {
-          options.onModelFailure?.(model, error);
-          failures.push(
-            `${model} → ${error instanceof Error ? error.message : String(error)}`,
-          );
+    for (const model of models) {
+      try {
+        const responseText = await runWithTimeout(
+          (signal, timeoutMs) =>
+            client.createInteraction({
+              model,
+              input: request.input,
+              systemInstruction: request.systemInstruction,
+              responseSchema: request.responseSchema,
+              timeoutMs,
+              signal,
+            }),
+          DEFAULT_MODEL_TIMEOUT_MS,
+        );
+        if (!responseText) {
+          throw new Error('Empty response from Gemini');
         }
+
+        return request.parse(JSON.parse(responseText));
+      } catch (error) {
+        options.onModelFailure?.(model, error);
+        failures.push(
+          `${model} → ${error instanceof Error ? error.message : String(error)}`,
+        );
       }
     }
 
@@ -210,7 +246,7 @@ export function createGemini(options: GeminiOptions): Gemini {
     const payload = nutrientPayload();
 
     return generate({
-      contents: buildParseMealContents(
+      input: buildParseMealInput(
         input.rawText,
         input.images,
         input.attachedFoods,
@@ -245,25 +281,25 @@ Naming:
 Explanation:
 - Include a concise 1-2 sentence rationale for every item explaining what you did and why: how you interpreted or grouped the input, the portion you estimated, and any assumptions behind the nutrient values.
   `,
-      config: jsonObjectSchema({
-        type: Type.OBJECT,
+      responseSchema: {
+        type: 'object',
         properties: {
           items: {
-            type: Type.ARRAY,
+            type: 'array',
             items: {
-              type: Type.OBJECT,
+              type: 'object',
               properties: {
-                name: { type: Type.STRING },
-                qualifier: { type: Type.STRING },
+                name: { type: 'string' },
+                qualifier: { type: 'string' },
                 ...payload.properties,
-                rationale: { type: Type.STRING },
+                rationale: { type: 'string' },
               },
               required: ['name', 'rationale', ...payload.required],
             },
           },
         },
         required: ['items'],
-      }),
+      },
       parse: (raw) =>
         parsedMealsResponseSchema.parse({
           items: parsedMealsOutputSchema.parse(raw).items.map((item) => ({
@@ -281,7 +317,7 @@ Explanation:
     const payload = nutrientPayload();
 
     return generate({
-      contents: [
+      input: [
         `Food: ${input.item.name}`,
         `Current estimate: ${formatNutrients(input.item)}.`,
         `Requested changes: ${input.description}`,
@@ -293,14 +329,14 @@ Explanation:
         `Return integer nutrients within realistic ranges: ${payload.bounds}.`,
         'Include a concise 1-2 sentence rationale explaining the revision.',
       ].join('\n\n'),
-      config: jsonObjectSchema({
-        type: Type.OBJECT,
+      responseSchema: {
+        type: 'object',
         properties: {
           ...payload.properties,
-          rationale: { type: Type.STRING },
+          rationale: { type: 'string' },
         },
         required: [...payload.required, 'rationale'],
-      }),
+      },
       parse: (raw) => {
         const data = raw as Partial<Record<NutrientKey, number>> & {
           rationale: string;

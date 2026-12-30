@@ -3,12 +3,11 @@ import {
   type NutrientKey,
   type NutrientValues,
 } from '@branz/contracts';
-import { Type } from '@google/genai';
 import { nutrientPresentation } from '../shared/nutrient-presentation';
 import { fromEntries } from '../shared/typed-object';
 
 export interface NutrientPayload<T> {
-  readonly properties: Record<string, { readonly type: Type }>;
+  readonly properties: Record<string, { readonly type: 'integer' }>;
   readonly required: readonly string[];
   readonly nutrients: string;
   readonly bounds: string;
@@ -33,7 +32,9 @@ function createPayload<T>(
 ): NutrientPayload<T> {
   return {
     properties: fromEntries(
-      fields.map((field) => [field.jsonKey, { type: Type.INTEGER }] as const),
+      fields.map(
+        (field) => [field.jsonKey, { type: 'integer' as const }] as const,
+      ),
     ),
     required: fields.map((field) => field.jsonKey),
     nutrients: fields.map((field) => field.promptLabel).join(', '),

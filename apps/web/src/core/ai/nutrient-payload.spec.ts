@@ -3,7 +3,6 @@ import {
   NUTRIENT_KEYS,
   emptyNutrientValues,
 } from '@branz/contracts';
-import { Type } from '@google/genai';
 import { describe, expect, it } from 'vitest';
 import { nutrientPayload } from './nutrient-payload';
 
@@ -13,7 +12,7 @@ describe('nutrientPayload', () => {
 
     expect(payload.required).toEqual([...NUTRIENT_KEYS]);
     expect(Object.keys(payload.properties)).toEqual([...NUTRIENT_KEYS]);
-    expect(payload.properties.calories).toEqual({ type: Type.INTEGER });
+    expect(payload.properties.calories).toEqual({ type: 'integer' });
     expect(payload.nutrients).toBe(
       NUTRIENT_KEYS.map((key) => {
         const { label, unit } = NUTRIENT_DEFINITIONS[key];

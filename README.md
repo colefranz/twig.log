@@ -9,7 +9,7 @@ Local-first calorie and nutrient tracker PWA. Log meals in plain text or with ph
 | **Monorepo**    | npm workspaces                                                   | `apps/web`, `packages/contracts`                                                                         |
 | **Frontend**    | Next.js 16 (App Router)                                          | React 19, MUI 9, Tailwind CSS 4, TanStack Query                                                          |
 | **Storage**     | IndexedDB                                                        | Behind a `StorageAdapter` repository boundary                                                            |
-| **AI**          | Google Gemini (`@google/genai`)                                  | Browser-side, bring-your-own-key, primary + backup failover                                              |
+| **AI**          | Google Gemini Interactions API (`@google/genai`)                 | Browser-side, bring-your-own-key, stateless (`store: false`), primary + backup failover                  |
 | **Backup**      | GitHub Gist REST API                                             | Automatic opt-in sync with a browser-stored personal access token                                        |
 | **PWA**         | Web manifest + service worker                                    | Standalone install, precached app shell, offline banner                                                  |
 | **Deployment**  | GitHub Pages                                                     | Static export in `apps/web/out`, GitHub Actions on `main`                                                |
@@ -37,7 +37,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the module map, Mermaid diagrams, o
 
 - **Data:** People, daily logs, catalog items, and targets live in IndexedDB. JSON export/import in Account moves the store between devices.
 - **Trends:** The **Trends** tab charts each nutrient over 7 days, 1 month, 3 months, and 1 year, and **Export CSV** produces a daily, dietician- and LLM-ready history for the selected window.
-- **AI:** Requests run in the browser with the key saved in Account. There is no server-side AI proxy.
+- **AI:** Requests run in the browser with the key saved in Account through the stateless Gemini Interactions API (`store: false`). There is no server-side AI proxy.
 - **Cloud backup:** Paste a GitHub personal access token once in Account and every change syncs automatically to an unlisted gist; the snapshot never includes the Gemini key.
 - **Deployment:** GitHub Pages serves the static export from `apps/web/out`.
 
@@ -50,7 +50,7 @@ The web app needs no environment variables in development. The Gemini key and th
 | `NEXT_PUBLIC_BASE_PATH`     | web     | No       | Sub-path for project Pages, e.g. `/calories`; baked at build time |
 | `NEXT_PUBLIC_GEMINI_MODELS` | web     | No       | Comma-separated browser model fallback order                      |
 
-Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.8-flash-lite`, `gemini-3.8-flash`, and `gemini-3.6-flash`, then retry the full list once after 200 ms. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
+Without overrides, requests try `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.8-flash`, and `gemini-3.6-flash`. Each model is tried at most once with a 2 second timeout. `NEXT_PUBLIC_GEMINI_MODELS` replaces that list entirely.
 
 ### Cloud backup
 

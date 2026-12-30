@@ -17,18 +17,14 @@ export interface AiMock {
   callsFor(operation: AiOperation): readonly AiCall[];
 }
 
-interface GeminiContentPart {
+interface GeminiInteractionContent {
   readonly text?: string;
 }
 
-interface GeminiContent {
-  readonly parts?: readonly GeminiContentPart[];
-}
-
-interface GeminiRequestBody {
-  readonly contents?: string | readonly GeminiContent[];
-  readonly generationConfig?: {
-    readonly responseSchema?: {
+interface GeminiInteractionRequestBody {
+  readonly input?: string | readonly GeminiInteractionContent[];
+  readonly response_format?: {
+    readonly schema?: {
       readonly properties?: Readonly<Record<string, unknown>>;
     };
   };
@@ -46,16 +42,16 @@ export async function mockAi(
   );
 
   await page.route(GEMINI_ENDPOINT, async (route) => {
-    const body = route.request().postDataJSON() as GeminiRequestBody;
+    const body = route.request().postDataJSON() as GeminiInteractionRequestBody;
     const operation = operationFor(body);
-    calls.push({ operation, prompt: promptFor(body.contents) });
+    calls.push({ operation, prompt: promptFor(body.input) });
 
     const response = responses[operation];
     if (response === undefined) {
       throw new Error(`No mock AI response configured for ${operation}`);
     }
 
-    await route.fulfill({ json: completionFor(response) });
+    await route.fulfill({ json: interactionFor(response) });
   });
 
   return {
@@ -65,8 +61,8 @@ export async function mockAi(
   };
 }
 
-function operationFor(body: GeminiRequestBody): AiOperation {
-  const properties = body.generationConfig?.responseSchema?.properties ?? {};
+function operationFor(body: GeminiInteractionRequestBody): AiOperation {
+  const properties = body.response_format?.schema?.properties ?? {};
 
   if ('items' in properties) return 'parseMeals';
   if ('rationale' in properties) {
@@ -76,21 +72,23 @@ function operationFor(body: GeminiRequestBody): AiOperation {
   throw new Error('Unrecognized AI response schema');
 }
 
-function promptFor(contents: GeminiRequestBody['contents']): string {
-  if (!contents) return '';
-  if (typeof contents === 'string') return contents;
+function promptFor(input: GeminiInteractionRequestBody['input']): string {
+  if (!input) return '';
+  if (typeof input === 'string') return input;
 
-  return contents
-    .flatMap((content) => content.parts ?? [])
-    .flatMap((part) => (part.text === undefined ? [] : [part.text]))
+  return input
+    .flatMap((content) => (content.text === undefined ? [] : [content.text]))
     .join('\n');
 }
 
-function completionFor(payload: unknown) {
+function interactionFor(payload: unknown) {
   return {
-    candidates: [
+    id: 'interaction-test',
+    status: 'completed',
+    steps: [
       {
-        content: { parts: [{ text: JSON.stringify(payload) }] },
+        type: 'model_output',
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
       },
     ],
   };
