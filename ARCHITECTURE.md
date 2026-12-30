@@ -227,7 +227,7 @@ flowchart LR
 ```
 
 - Trends is pure read-side computation over a journal range plus a person's targets/states; it has no storage or React imports.
-- AI produces drafts only. Callers persist drafts through Journal/People; core AI has no storage dependency and receives API-key and model-client functions through its options. The default Google GenAI adapter is the only place that calls the SDK client.
+- AI produces drafts only. Callers persist drafts through Journal/People; core AI has no storage dependency and receives API-key and model-client functions through its options. Parsed meal drafts carry a per-item rationale alongside nutrients; callers strip it before persistence and may surface it in a transient toast. The default Google GenAI adapter is the only place that calls the SDK client.
 
 ## Invariants to preserve when changing code
 

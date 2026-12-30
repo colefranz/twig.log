@@ -28,6 +28,7 @@ import { replaceCatalogItem, updateCatalogCache } from '@/lib/catalog-cache';
 import { useOfflineQueue } from '@/lib/queue/offline-queue-context';
 import { storageKeys } from '@/lib/storage/query-keys';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
+import { useLoggedItemToasts } from '@/lib/toast/use-logged-item-toasts';
 import {
   pickNutrients,
   type CatalogItem,
@@ -39,6 +40,7 @@ export default function TrackerPage() {
   const { person } = useActivePerson();
   const storage = useStorageAdapter();
   const queue = useOfflineQueue();
+  const { notifyLoggedItems } = useLoggedItemToasts();
   const isOnline = useOnlineStatus();
   const { reason: aiDisabledReason } = useAiAvailability();
   const today = useToday();
@@ -113,14 +115,24 @@ export default function TrackerPage() {
           ...pickNutrients(item),
         })),
       });
-      return storage.createLogEntries(
+      const entries = await storage.createLogEntries(
         person.id,
         selectedDate,
-        items,
+        items.map((item) => ({
+          name: item.name,
+          ...pickNutrients(item),
+        })),
         isPlanned ? 'planned' : 'eaten',
       );
+      return entries.map((entry, index) => ({
+        entry,
+        rationale: items[index]?.rationale,
+      }));
     },
-    onSuccess: invalidateLogData,
+    onSuccess: (items) => {
+      invalidateLogData();
+      notifyLoggedItems(items);
+    },
   });
 
   const quickLogMutation = useMutation({
@@ -138,7 +150,10 @@ export default function TrackerPage() {
         status: isPlanned ? 'planned' : 'eaten',
       });
     },
-    onSuccess: invalidateLogData,
+    onSuccess: (entries) => {
+      invalidateLogData();
+      notifyLoggedItems(entries.map((entry) => ({ entry })));
+    },
   });
 
   const markEatenMutation = useMutation({
@@ -179,9 +194,10 @@ export default function TrackerPage() {
       if (!person) throw new Error('No active user');
       return storage.createLogEntry(person.id, { ...value, date });
     },
-    onSuccess: () => {
+    onSuccess: (entry) => {
       setEditingEntry(null);
       invalidateLogData();
+      notifyLoggedItems([{ entry }]);
     },
   });
 

@@ -50,6 +50,7 @@ describe('gemini', () => {
               calories: 300.4,
               protein: 10,
               carbs: 54,
+              rationale: ' Estimated one standard bowl of oats. ',
             },
           ],
         }),
@@ -69,6 +70,7 @@ describe('gemini', () => {
         calories: 300,
         protein: 10,
         carbs: 54,
+        rationale: 'Estimated one standard bowl of oats.',
       },
     ]);
     expect(generateContentMock).toHaveBeenCalledTimes(2);
@@ -84,8 +86,17 @@ describe('gemini', () => {
     generateContentMock.mockResolvedValueOnce(
       reply({
         items: [
-          { name: 'Egg rice bowl', qualifier: '1 Bowl', calories: 520 },
-          { name: 'Apple (2)', calories: 190 },
+          {
+            name: 'Egg rice bowl',
+            qualifier: '1 Bowl',
+            calories: 520,
+            rationale: 'Combined egg and rice into one bowl.',
+          },
+          {
+            name: 'Apple (2)',
+            calories: 190,
+            rationale: 'Counted two apples.',
+          },
         ],
       }),
     );
@@ -100,6 +111,10 @@ describe('gemini', () => {
     expect(items.map((item) => item.name)).toEqual([
       'Egg rice bowl (1 bowl)',
       'Apple (2)',
+    ]);
+    expect(items.map((item) => item.rationale)).toEqual([
+      'Combined egg and rice into one bowl.',
+      'Counted two apples.',
     ]);
   });
 
@@ -117,7 +132,15 @@ describe('gemini', () => {
   it('rounds and clamps parsed meals', async () => {
     generateContentMock.mockResolvedValueOnce(
       reply({
-        items: [{ name: 'Oats', calories: 300.6, protein: -2, carbs: 54.2 }],
+        items: [
+          {
+            name: 'Oats',
+            calories: 300.6,
+            protein: -2,
+            carbs: 54.2,
+            rationale: 'Estimated one bowl.',
+          },
+        ],
       }),
     );
 
@@ -135,6 +158,7 @@ describe('gemini', () => {
         calories: 301,
         protein: 0,
         carbs: 54,
+        rationale: 'Estimated one bowl.',
       },
     ]);
   });

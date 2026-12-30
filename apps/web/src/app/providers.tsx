@@ -8,6 +8,7 @@ import { ServiceWorkerRegistrar } from '@/components/ServiceWorkerRegistrar';
 import { OfflineQueueProvider } from '@/lib/queue/offline-queue-context';
 import { StorageProvider } from '@/lib/storage/storage-context';
 import { SyncProvider } from '@/lib/sync/sync-context';
+import { ToastProvider } from '@/lib/toast/toast-context';
 import { theme } from './theme';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -19,10 +20,12 @@ export function Providers({ children }: { children: ReactNode }) {
         <CssBaseline />
         <StorageProvider>
           <SyncProvider>
-            <OfflineQueueProvider>
-              <ServiceWorkerRegistrar />
-              {children}
-            </OfflineQueueProvider>
+            <ToastProvider>
+              <OfflineQueueProvider>
+                <ServiceWorkerRegistrar />
+                {children}
+              </OfflineQueueProvider>
+            </ToastProvider>
           </SyncProvider>
         </StorageProvider>
       </ThemeProvider>
