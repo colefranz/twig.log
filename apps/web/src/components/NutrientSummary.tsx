@@ -78,15 +78,20 @@ function NutrientRow({ nutrient, current, planned, target }: NutrientRowProps) {
     };
   }, [open]);
 
-  const value = (
-    <Typography variant="body2" color="text.secondary">
-      {nutrient.formatWithTarget(current, target)}
-      {planned > 0 && (
-        <Box component="span" sx={{ color: 'info.main' }}>
-          {` (+${planned} planned)`}
-        </Box>
-      )}
-    </Typography>
+  const header = (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mb: 0.5 }}>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        {nutrient.label}
+      </Typography>
+      <Typography variant="body2" color="text.secondary">
+        {nutrient.formatWithTarget(current, target)}
+        {planned > 0 && (
+          <Box component="span" sx={{ color: 'info.main' }}>
+            {` (+${planned} planned)`}
+          </Box>
+        )}
+      </Typography>
+    </Stack>
   );
 
   return (
@@ -117,14 +122,18 @@ function NutrientRow({ nutrient, current, planned, target }: NutrientRowProps) {
       sx={
         targeted
           ? {
-              borderRadius: 1,
-              mx: -1,
-              my: -0.5,
-              px: 1,
-              py: 0.5,
-              border: 3,
-              borderColor: open ? 'divider' : 'transparent',
-              transition: 'border-color 120ms',
+              position: 'relative',
+              '&::before': {
+                content: '""',
+                position: 'absolute',
+                inset: '-10px',
+                border: 3,
+                borderColor: (theme) =>
+                  open ? theme.palette.divider : 'transparent',
+                borderRadius: 1,
+                pointerEvents: 'none',
+                transition: 'border-color 120ms',
+              },
               '&:focus-visible': {
                 outline: '2px solid',
                 outlineColor: 'primary.main',
@@ -134,45 +143,40 @@ function NutrientRow({ nutrient, current, planned, target }: NutrientRowProps) {
           : undefined
       }
     >
-      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {nutrient.label}
-        </Typography>
-        {targeted ? (
-          <Tooltip
-            disableFocusListener
-            disableHoverListener
-            disableInteractive
-            disableTouchListener
-            open={open}
-            placement="top-end"
-            title={
-              <NutrientTargetDetails
-                nutrient={nutrient}
-                target={target}
-                range={range}
-              />
-            }
-            slotProps={{
-              tooltip: {
-                sx: {
-                  bgcolor: 'background.paper',
-                  color: 'text.primary',
-                  border: 1,
-                  borderColor: 'divider',
-                  boxShadow: 6,
-                  px: 1.5,
-                  py: 1.25,
-                },
+      {targeted ? (
+        <Tooltip
+          disableFocusListener
+          disableHoverListener
+          disableInteractive
+          disableTouchListener
+          open={open}
+          placement="top-end"
+          title={
+            <NutrientTargetDetails
+              nutrient={nutrient}
+              target={target}
+              range={range}
+            />
+          }
+          slotProps={{
+            tooltip: {
+              sx: {
+                bgcolor: 'background.paper',
+                color: 'text.primary',
+                border: 1,
+                borderColor: 'divider',
+                boxShadow: 6,
+                px: 1.5,
+                py: 1.25,
               },
-            }}
-          >
-            {value}
-          </Tooltip>
-        ) : (
-          value
-        )}
-      </Stack>
+            },
+          }}
+        >
+          {header}
+        </Tooltip>
+      ) : (
+        header
+      )}
       {targeted && (
         <NutrientProgressBar
           nutrient={nutrient}

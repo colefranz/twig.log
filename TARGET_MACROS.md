@@ -150,11 +150,10 @@ max = clamp(round(target × (1 + above)), min, registry target max)
 
 A target of `0` yields `{ min: 0, max: 0 }` and renders no bar. Values are integers.
 
-Progress bars mark the range bounds with vertical lines and reserve a 3% tail after the highest mark:
+Progress bars mark the range bounds with vertical lines and reserve a 3% tail after the range maximum:
 
 ```
-highest = max(range max, current + planned)
-domainMax = highest / 0.97
+domainMax = range max / 0.97
 ```
 
-When intake stays inside the range the maximum line sits at 97% of the bar. When intake exceeds the range, the domain expands so the fill extends past the maximum line and remains visible. Trend charts shade the same range band. CSV export is unchanged and still writes the single stored target value per nutrient.
+The maximum line always sits at 97% of the bar regardless of intake; overages fill past it and are clipped at the bar end. Each targeted bar also marks the stored target with a star above the bar. Trend charts shade the same range band. CSV export is unchanged and still writes the single stored target value per nutrient.
