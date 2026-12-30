@@ -170,7 +170,7 @@ export function CatalogSearchList({
                       {item.name}
                     </Typography>
                     <Typography variant="body2" component="div">
-                      <NutrientValues compact nutrients={pickNutrients(item)} />
+                      <NutrientValues nutrients={pickNutrients(item)} />
                     </Typography>
                   </Stack>
                 </ListItemButton>
