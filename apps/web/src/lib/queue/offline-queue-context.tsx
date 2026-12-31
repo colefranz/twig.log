@@ -1,6 +1,5 @@
 'use client';
 
-import { pickNutrients } from '@branz/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -18,7 +17,6 @@ import {
 } from '@/core/queue';
 import { gemini } from '@/lib/ai/gemini';
 import { useStorageAdapter } from '@/lib/storage/storage-context';
-import { useLoggedItemToasts } from '@/lib/toast/use-logged-item-toasts';
 
 export interface OfflineQueueApi extends OfflineQueueState {
   enqueue(input: QueuedMealInput): Promise<void>;
@@ -31,7 +29,6 @@ const OfflineQueueContext = createContext<OfflineQueueApi | null>(null);
 export function OfflineQueueProvider({ children }: { children: ReactNode }) {
   const storage = useStorageAdapter();
   const queryClient = useQueryClient();
-  const { notifyLoggedItems } = useLoggedItemToasts();
   const [engine] = useState(
     () =>
       new OfflineQueueEngine({
@@ -47,20 +44,11 @@ export function OfflineQueueProvider({ children }: { children: ReactNode }) {
             isPlanned: item.isPlanned,
             attachedFoods: item.attachedFoods,
           });
-          const entries = await storage.createLogEntries(
+          await storage.createLogEntries(
             item.personId,
             item.date,
-            items.map((entry) => ({
-              name: entry.name,
-              ...pickNutrients(entry),
-            })),
+            items,
             item.isPlanned ? 'planned' : 'eaten',
-          );
-          notifyLoggedItems(
-            entries.map((entry, index) => ({
-              entry,
-              rationale: items[index]?.rationale,
-            })),
           );
           await queryClient.invalidateQueries();
         },

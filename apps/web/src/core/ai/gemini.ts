@@ -1,11 +1,10 @@
 import {
   NUTRIENT_KEYS,
-  parsedMealsResponseSchema,
   recalculatedNutrientsResponseSchema,
   type MealParseRequest,
+  type NutrientEntryInput,
   type NutrientKey,
   type NutrientValues,
-  type ParsedMealItem,
   type RecalculateNutrientsInput,
   type RecalculatedNutrientsResponse,
 } from '@branz/contracts';
@@ -59,7 +58,7 @@ export interface AiModelClient {
 }
 
 export interface Gemini {
-  parseMeals(input: MealParseRequest): Promise<ParsedMealItem[]>;
+  parseMeals(input: MealParseRequest): Promise<NutrientEntryInput[]>;
   recalculateNutrients(
     input: RecalculateNutrientsInput,
   ): Promise<RecalculatedNutrientsResponse>;
@@ -119,7 +118,6 @@ const parsedMealsOutputSchema = z.object({
     z.looseObject({
       name: z.string().min(1),
       qualifier: z.string().optional(),
-      rationale: z.string().trim().min(1),
     }),
   ),
 });
@@ -242,7 +240,7 @@ export function createGemini(options: GeminiOptions): Gemini {
 
   async function parseMeals(
     input: MealParseRequest,
-  ): Promise<ParsedMealItem[]> {
+  ): Promise<NutrientEntryInput[]> {
     const payload = nutrientPayload();
 
     return generate({
@@ -277,9 +275,6 @@ Naming:
   - Assembled items (sandwiches, burgers), vegetables, eggs, and fruits: the count as a number (e.g. "2", "1", "5").
   - Everything else: "small", "medium", "large", or estimated weight/volume.
 - Never put multipliers or fractions in name (no "1/2", "x2", "double"): a different portion changes the nutrient values and the qualifier, never the name.
-
-Explanation:
-- Include a concise 1-2 sentence rationale for every item explaining what you did and why: how you interpreted or grouped the input, the portion you estimated, and any assumptions behind the nutrient values.
   `,
       responseSchema: {
         type: 'object',
@@ -292,22 +287,18 @@ Explanation:
                 name: { type: 'string' },
                 qualifier: { type: 'string' },
                 ...payload.properties,
-                rationale: { type: 'string' },
               },
-              required: ['name', 'rationale', ...payload.required],
+              required: ['name', ...payload.required],
             },
           },
         },
         required: ['items'],
       },
       parse: (raw) =>
-        parsedMealsResponseSchema.parse({
-          items: parsedMealsOutputSchema.parse(raw).items.map((item) => ({
-            name: composeItemName(item.name, item.qualifier),
-            ...payload.read(item),
-            rationale: item.rationale.trim(),
-          })),
-        }).items,
+        parsedMealsOutputSchema.parse(raw).items.map((item) => ({
+          name: composeItemName(item.name, item.qualifier),
+          ...payload.read(item),
+        })),
     });
   }
 

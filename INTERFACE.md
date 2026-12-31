@@ -23,8 +23,6 @@ Primary daily logging view, guarded by `useActivePerson()` (signed-out visitors 
 - **Planned Items** ([PlannedItemsSection.tsx](./apps/web/src/components/PlannedItemsSection.tsx)): Planned entries for the selected date, above the eaten log, each with **Mark as eaten**, edit, and delete. Its empty state offers **Go into planning mode**, which enables the composer toggle, smoothly scrolls to the input, and focuses it.
 - **Daily Meal Log** ([DailyMealLog.tsx](./apps/web/src/components/DailyMealLog.tsx)): **Eaten Today** entries grouped by logged hour, titled with the selected date (`MMM DD` within the current year, `YYYY/MM/DD` otherwise) when browsing another day with per-item edit and delete. Editing opens the **Food Editor Sheet** with **Log as new item**.
 
-- **Toasts** ([ToastViewport.tsx](./apps/web/src/components/ToastViewport.tsx)): Generic transient notifications rendered from caller-provided content. Toasts queue and show one at a time, sliding down into view and sliding away when dismissed; they can be closed, swiped, or auto-dismissed. **Logged-item toasts** ([LoggedItemToastContent.tsx](./apps/web/src/components/LoggedItemToastContent.tsx)) present a created log entry styled like the logged row with its name and nutrient values, dismiss after 10 seconds, and include the model's per-item rationale as a footnote for AI-parsed entries.
-
 ### `/account` — Account ([page.tsx](./apps/web/src/app/account/page.tsx))
 
 Active-user identity page with **Logout** and **Delete user**.

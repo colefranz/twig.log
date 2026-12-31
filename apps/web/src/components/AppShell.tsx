@@ -29,11 +29,9 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { BrandMark } from '@/components/BrandMark';
-import { ToastViewport } from '@/components/ToastViewport';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { APP_HEADER_HEIGHT } from '@/lib/app-header';
 import { clearStoredUser, useActiveUser } from '@/lib/auth';
-import { useToast } from '@/lib/toast/toast-context';
 import {
   SAFE_AREA_BOTTOM,
   SAFE_AREA_LEFT,
@@ -62,7 +60,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useActiveUser();
-  const { clearToasts } = useToast();
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
 
   const normalizedPathname = normalizePathname(pathname);
@@ -81,7 +78,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const handleLogout = () => {
     setMenuAnchorEl(null);
     clearStoredUser();
-    clearToasts();
     queryClient.clear();
     router.replace('/sign-in');
   };
@@ -251,8 +247,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </BottomNavigation>
         </Paper>
       )}
-
-      <ToastViewport />
     </Box>
   );
 }

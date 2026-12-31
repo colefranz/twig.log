@@ -24,22 +24,6 @@ test('deletes a logged entry and clears its totals', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('shows a toast when logging an item as new', async ({ page }) => {
-  await seed(page, {
-    logEntries: [{ name: 'Banana', calories: 105, protein: 1, carbs: 27 }],
-  });
-
-  await page.getByRole('button', { name: 'Edit Banana' }).click();
-  await page.getByRole('button', { name: 'Log as new item' }).click();
-
-  await expect(
-    page.getByRole('status', { name: 'Logged: Banana' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit Banana' })).toHaveCount(
-    2,
-  );
-});
-
 test('keeps a previous day log out of today', async ({ page }) => {
   await seed(page, {
     catalogItems: [

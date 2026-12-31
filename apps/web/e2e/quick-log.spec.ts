@@ -8,15 +8,7 @@ test('logs a typed query through AI and updates the summary', async ({
 }) => {
   const ai = await mockAi(page, {
     parseMeals: {
-      items: [
-        {
-          name: 'Oats',
-          calories: 300,
-          protein: 10,
-          carbs: 54,
-          rationale: 'Estimated one standard bowl of oats.',
-        },
-      ],
+      items: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
     },
   });
 
@@ -25,13 +17,7 @@ test('logs a typed query through AI and updates the summary', async ({
   await page.keyboard.type('bowl of oats');
   await page.getByRole('button', { name: 'Log food' }).click();
 
-  const toast = page.getByRole('status', { name: 'Logged: Oats' });
-
   await expect(page.getByRole('button', { name: 'Edit Oats' })).toBeVisible();
-  await expect(toast).toBeVisible();
-  await expect(
-    toast.getByText('Estimated one standard bowl of oats.'),
-  ).toBeVisible();
   await expect(
     page.getByRole('progressbar', {
       name: nutrientProgress('Calories', 300, TEST_TARGETS.calories, 'kcal'),
@@ -44,15 +30,7 @@ test('logs a typed query through AI and updates the summary', async ({
 test('plans a typed query submitted with Enter', async ({ page }) => {
   await mockAi(page, {
     parseMeals: {
-      items: [
-        {
-          name: 'Soup',
-          calories: 400,
-          protein: 20,
-          carbs: 40,
-          rationale: 'Estimated one bowl of miso soup.',
-        },
-      ],
+      items: [{ name: 'Soup', calories: 400, protein: 20, carbs: 40 }],
     },
   });
 
@@ -64,9 +42,6 @@ test('plans a typed query submitted with Enter', async ({ page }) => {
 
   await expect(
     page.getByRole('button', { name: 'Mark Soup as eaten' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('status', { name: 'Planned: Soup' }),
   ).toBeVisible();
   await expect(page.getByText('(+400 planned)')).toBeVisible();
   await expect(

@@ -151,16 +151,6 @@ export type RecalculatedNutrientsResponse = z.infer<
   typeof recalculatedNutrientsResponseSchema
 >;
 
-export const parsedMealItemSchema = nutrientEntrySchema.extend({
-  rationale: z.string(),
-});
-export type ParsedMealItem = z.infer<typeof parsedMealItemSchema>;
-
-export const parsedMealsResponseSchema = z.object({
-  items: z.array(parsedMealItemSchema),
-});
-export type ParsedMealsResponse = z.infer<typeof parsedMealsResponseSchema>;
-
 export const catalogItemSchema = z.object({
   id: z.string().uuid(),
   personId: z.string().uuid(),
