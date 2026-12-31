@@ -102,6 +102,7 @@ export function CatalogSearchList({
             bgcolor: 'background.default',
             mx: -1,
             px: 1,
+            pt: 1,
           }),
       }}
     >
