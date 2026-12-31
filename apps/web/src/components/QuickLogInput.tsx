@@ -40,8 +40,8 @@ import type { AiDisabledReason } from '@/lib/ai/useAiAvailability';
 import { sortCatalogItems } from '@/lib/catalog-sort';
 import { inlineItemLabel } from '@/lib/inline-catalog';
 
-const MAX_DIMENSION = 1536;
-const JPEG_QUALITY = 0.8;
+const MAX_DIMENSION = 1024;
+const JPEG_QUALITY = 0.7;
 const MAX_IMAGES = 5;
 const SUBMIT_TRANSITION = '0.15s ease';
 

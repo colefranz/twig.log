@@ -221,6 +221,33 @@ describe('gemini', () => {
     expect(createInteractionMock).toHaveBeenCalledTimes(2);
   });
 
+  it('adds one second per attached image to the timeout', async () => {
+    createInteractionMock.mockResolvedValueOnce(
+      interaction({
+        items: [
+          {
+            name: 'Oats',
+            calories: 300,
+            confidence: 8,
+            thoughts: 'Based on known nutritional values of oats.',
+          },
+        ],
+      }),
+    );
+
+    const { gemini } = await import('./gemini');
+    const image = { data: 'aW1hZ2U=', mimeType: 'image/jpeg' };
+    await gemini.parseMeals({
+      rawText: 'oats',
+      images: [image, image, image],
+      attachedFoods: [],
+    });
+
+    expect(createInteractionMock.mock.calls[0][1]).toMatchObject({
+      timeout_ms: 5000,
+    });
+  });
+
   it('rounds and clamps parsed meals', async () => {
     createInteractionMock.mockResolvedValueOnce(
       interaction({

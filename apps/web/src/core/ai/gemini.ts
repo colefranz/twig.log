@@ -21,6 +21,7 @@ export const DEFAULT_GEMINI_MODELS = [
 ] as const;
 
 export const DEFAULT_MODEL_TIMEOUT_MS = 2_000;
+export const IMAGE_TIMEOUT_MS = 1_000;
 
 export interface AiTextContent {
   readonly type: 'text';
@@ -152,6 +153,7 @@ interface GenerateRequest<T> {
   input: AiInteractionInput;
   systemInstruction: string;
   responseSchema: AiResponseSchema;
+  timeoutMs: number;
   parse: (raw: unknown) => T;
 }
 
@@ -227,7 +229,7 @@ export function createGemini(options: GeminiOptions): Gemini {
               timeoutMs,
               signal,
             }),
-          DEFAULT_MODEL_TIMEOUT_MS,
+          request.timeoutMs,
         );
         if (!responseText) {
           throw new Error('Empty response from Gemini');
@@ -256,36 +258,34 @@ export function createGemini(options: GeminiOptions): Gemini {
         input.images,
         input.attachedFoods,
       ),
+      timeoutMs:
+        DEFAULT_MODEL_TIMEOUT_MS + input.images.length * IMAGE_TIMEOUT_MS,
       systemInstruction: `
-You are a nutrition tracking assistant.
+You are a nutrition tracking assistant. The user is logging what they ate for daily nutrient tracking. Parse their log—plain text, photos, or both—into dishes and standalone foods with an estimated qualifier and estimated nutrients as integers (${payload.nutrients}).
 
-The user is counting nutrients for their meals.
-Parse it into the meals they intend to eat, using planned portion sizes.
-Parse the user food log—which may include plain text, food photos, or both—into cohesive dishes and standalone food items with an estimated qualifier and estimated ${payload.nutrients} as integers.
-When both images and text are provided, treat them as a single combined log: extract all distinct foods shown in the images AND mentioned in the text, applying text details (e.g., "fried in butter", "2 scoops", "sugar-free") to the visual estimate rather than double-counting.
+Input:
+- When text and images are both present, treat them as one log: include foods from both and apply text details (e.g. "fried in butter", "sugar-free") to the image estimate without double-counting.
+- Foods selected from the catalog have exact known nutrients. Always include each exactly once, keeping the stated nutrients unless user notes change the portion or composition (e.g. "half of this" halves them; "no mayo" removes it). Notes may match a catalog food loosely (plural, abbreviation, typo); apply them to that food. Keep the catalog name unchanged; include a qualifier only when the user states a portion.
 
-Catalog Foods:
-- Foods selected from the catalog are already-known entries with exact nutrients: include every one of them, keeping stated nutrients unless user notes change the portion or composition (e.g. "had half of this" halves the nutrients; "no mayo" removes it). Never drop a selected food.
-- User or attachment notes may refer to a selected food (exactly, singular/plural, abbreviated, or with a typo). Apply those notes to the catalog entry and output it once—never duplicate it as a separate item.
-- Selected catalog foods keep their name exactly as given and omit qualifier.
-
-Grouping & Dish Assembly:
-- Group non-catalog ingredients that form a single cohesive dish or assembled meal—regardless of punctuation (commas, periods, line breaks) or list order—into one combined item with summed nutrients (e.g., "3 slices of lunch meat, a slice of cheese, 1 tbsp of mayo. a calabrese bun (200kcal)" → name "Deli Sandwich", qualifier "1").
-- Combine identical repeated items into a single item, expressing the total quantity in the qualifier.
-- Only keep items separate if they are genuinely distinct foods eaten alongside each other (e.g., a sandwich and an apple), or if an item is a locked catalog entry.
+Grouping:
+- Combine non-catalog ingredients that form one dish or assembled meal into one item with summed nutrients, regardless of punctuation or order (e.g. "3 slices of lunch meat, a slice of cheese, 1 tbsp of mayo. a calabrese bun" → "Deli Sandwich", qualifier "1").
+- Merge repeated identical items, expressing the total quantity in the qualifier.
+- Keep genuinely distinct foods separate (e.g. a sandwich and an apple); never merge a catalog item into another item.
 
 Naming:
-- Name every item with two fields: name is the food or dish alone, qualifier describes the estimated portion.
-- Keep name to stable plain words: the same dish always uses the same words, title case, and never size, portion, quantity, marketing, or preparation words.
-- Qualifier is one of these forms, lower case and without parentheses:
-  - Dishes: "half bowl", "1 bowl", "1.5 bowls", or "2 bowls", whichever is closest and can be estimated.
-  - Assembled items (sandwiches, burgers), vegetables, eggs, and fruits: the count as a number (e.g. "2", "1", "5").
-  - Everything else: "small", "medium", "large", or estimated weight/volume.
-- Never put multipliers or fractions in name (no "1/2", "x2", "double"): a different portion changes the nutrient values and the qualifier, never the name.
+- name is the food or dish only: title case, plain stable words, no size, portion, quantity, marketing, or preparation words. The same dish always uses the same name.
+- qualifier is the portion, lower case, without parentheses:
+  - If the user stated a quantity or portion—even vague or colloquial—reuse their wording (e.g. "small handful", "smattering of", "half bowl", "2").
+  - Otherwise estimate it: counts for discrete items (e.g. "2", "1"), and size or weight/volume for everything else.
+- Never put multipliers or fractions in name; a different portion changes the qualifier and nutrients, never the name.
 
-Confidence and Thoughts:
-- Include confidence for every item as an integer from 0 to 10 for how certain you are in the item's identity and nutrient estimate. Clear common foods get high confidence; vague amounts, mixed dishes, or uncertain ingredients get low confidence.
-- Include thoughts for every item as a concise 1-2 sentence explanation the user can understand: what you identified or guessed, the portion assumption, and why. For a clear food, mention the nutritional basis (e.g., "Based on known nutritional values of a banana."). For an uncertain item, say what you thought it was and what informed the guess.
+Confidence and thoughts:
+- confidence is an integer from 0 to 10 for certainty in the logged nutrient estimate. It must reflect both the food's identity and the portion: use the weaker of the two, since a clear food in a vague amount is still an uncertain calorie estimate.
+  - 9-10: exact food and precise amount (e.g. "200 g chicken", "2 eggs")
+  - 6-8: clear food with a conventional or roughly estimated portion, or minor identity ambiguity
+  - 3-5: clear food with a coarse amount (e.g. "small bowl", "handful", "a few", "a slice"), or a mixed dish with uncertain ingredients
+  - 0-2: identity or amount is mostly a guess
+- thoughts: 1-2 concise sentences the user can understand: what you identified, the portion you assumed, and why. Mention the nutritional basis when using known values (e.g. "Based on known nutritional values of a banana."). When confidence is low, say which part—identity or portion—is uncertain.
   `,
       responseSchema: {
         type: 'object',
@@ -330,6 +330,7 @@ Confidence and Thoughts:
         `Current estimate: ${formatNutrients(input.item)}.`,
         `Requested changes: ${input.description}`,
       ].join('\n\n'),
+      timeoutMs: DEFAULT_MODEL_TIMEOUT_MS,
       systemInstruction: [
         'You are a nutrition tracking assistant.',
         'Apply the requested changes to the current food estimate and return the full revised ' +
