@@ -8,7 +8,16 @@ test('queues an offline AI submission and logs it on reconnect', async ({
 }) => {
   await mockAi(page, {
     parseMeals: {
-      items: [{ name: 'Oats', calories: 300, protein: 10, carbs: 54 }],
+      items: [
+        {
+          name: 'Oats',
+          calories: 300,
+          protein: 10,
+          carbs: 54,
+          confidence: 8,
+          thoughts: 'Based on known nutritional values of oats.',
+        },
+      ],
     },
   });
   await seed(page);
@@ -65,7 +74,16 @@ test('queues a failed online AI request with a countdown and allows removal', as
 test('shows queued photo and food attachments', async ({ page, context }) => {
   await mockAi(page, {
     parseMeals: {
-      items: [{ name: 'Snack', calories: 105, protein: 1, carbs: 27 }],
+      items: [
+        {
+          name: 'Snack',
+          calories: 105,
+          protein: 1,
+          carbs: 27,
+          confidence: 5,
+          thoughts: 'Guessed a banana from the text and catalog match.',
+        },
+      ],
     },
   });
   await seed(page, {

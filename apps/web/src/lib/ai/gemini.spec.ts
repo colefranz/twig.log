@@ -62,6 +62,8 @@ describe('gemini', () => {
               calories: 300.4,
               protein: 10,
               carbs: 54,
+              confidence: 8,
+              thoughts: 'Based on known nutritional values of oats.',
             },
           ],
         }),
@@ -81,6 +83,8 @@ describe('gemini', () => {
         calories: 300,
         protein: 10,
         carbs: 54,
+        confidence: 8,
+        thoughts: 'Based on known nutritional values of oats.',
       },
     ]);
     expect(createInteractionMock).toHaveBeenCalledTimes(2);
@@ -130,7 +134,8 @@ describe('gemini', () => {
             {
               name: 'Oats',
               calories: 300,
-              rationale: 'Estimated one bowl.',
+              confidence: 8,
+              thoughts: 'Estimated one bowl.',
             },
           ],
         }),
@@ -153,8 +158,19 @@ describe('gemini', () => {
     createInteractionMock.mockResolvedValueOnce(
       interactionFromSteps({
         items: [
-          { name: 'Egg rice bowl', qualifier: '1 Bowl', calories: 520 },
-          { name: 'Apple (2)', calories: 190 },
+          {
+            name: 'Egg rice bowl',
+            qualifier: '1 Bowl',
+            calories: 520,
+            confidence: 7,
+            thoughts: 'Estimated a standard bowl with egg and rice.',
+          },
+          {
+            name: 'Apple (2)',
+            calories: 190,
+            confidence: 9,
+            thoughts: 'Based on known nutritional values of two apples.',
+          },
         ],
       }),
     );
@@ -214,6 +230,8 @@ describe('gemini', () => {
             calories: 300.6,
             protein: -2,
             carbs: 54.2,
+            confidence: 12.4,
+            thoughts: '  Based on known nutritional values of oats.  ',
           },
         ],
       }),
@@ -233,6 +251,8 @@ describe('gemini', () => {
         calories: 301,
         protein: 0,
         carbs: 54,
+        confidence: 10,
+        thoughts: 'Based on known nutritional values of oats.',
       },
     ]);
   });

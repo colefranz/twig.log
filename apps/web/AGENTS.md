@@ -27,3 +27,11 @@ Every page is a client component. `next build` runs a static export (`output: 'e
 Data flows through the `StorageAdapter` context, never through REST CRUD calls. AI requests run in the browser with the user's own Gemini key.
 
 `NEXT_PUBLIC_BASE_PATH` is baked into the build and must prefix manifest icons, the web manifest scope, and service-worker registration. `npm run build -w web` writes `out/sw-manifest.json`, which the service worker precaches on install.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

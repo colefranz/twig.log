@@ -138,6 +138,19 @@ describe('nutrient contracts', () => {
     expect(logEntrySchema.parse(logEntry)).toEqual(logEntry);
   });
 
+  it('round-trips optional confidence and thoughts on log entries', () => {
+    const annotated = {
+      ...logEntry,
+      confidence: 7,
+      thoughts: 'Estimated a medium portion.',
+    };
+
+    expect(logEntrySchema.parse(annotated)).toEqual(annotated);
+    expect(
+      logEntrySchema.safeParse({ ...logEntry, confidence: 11 }).success,
+    ).toBe(false);
+  });
+
   it('round-trips people and their targets', () => {
     expect(personSchema.parse(person)).toEqual(person);
   });

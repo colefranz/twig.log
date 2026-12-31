@@ -6,7 +6,7 @@ import type {
   DailyMealsResponse,
   LogEntry,
   LogEntryStatus,
-  NutrientEntryInput,
+  LoggableItem,
   PersonSummary,
   QuickLogCatalogItemsInput,
   StorageSnapshot,
@@ -45,7 +45,7 @@ export interface LogEntriesStorage {
   createLogEntries(
     personId: string,
     date: string,
-    items: NutrientEntryInput[],
+    items: readonly LoggableItem[],
     status?: LogEntryStatus,
   ): Promise<LogEntry[]>;
   updateLogEntry(

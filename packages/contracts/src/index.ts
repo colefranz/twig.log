@@ -40,6 +40,21 @@ export const nutrientEntrySchema = z.object({
 });
 export type NutrientEntryInput = z.infer<typeof nutrientEntrySchema>;
 
+export const confidenceSchema = z.number().int().min(0).max(10);
+
+export const logEntryMetadataSchema = z.object({
+  confidence: confidenceSchema.optional(),
+  thoughts: z.string().trim().min(1).optional(),
+});
+export type LogEntryMetadata = z.infer<typeof logEntryMetadataSchema>;
+
+export const parsedMealItemSchema = nutrientEntrySchema.extend({
+  confidence: confidenceSchema,
+  thoughts: z.string().trim().min(1),
+});
+export type ParsedMealItem = z.infer<typeof parsedMealItemSchema>;
+export type LoggableItem = NutrientEntryInput & LogEntryMetadata;
+
 export const logEntryStatusSchema = z.enum(['eaten', 'planned']);
 export type LogEntryStatus = z.infer<typeof logEntryStatusSchema>;
 
@@ -50,6 +65,7 @@ export const logEntrySchema = z.object({
   loggedAt: z.iso.datetime(),
   name: z.string(),
   ...nutrientShape({ defaultZero: true }),
+  ...logEntryMetadataSchema.shape,
   status: logEntryStatusSchema.default('eaten'),
   createdAt: z.string(),
 });

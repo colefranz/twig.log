@@ -5,6 +5,7 @@ import { Box, Stack, Typography } from '@mui/material';
 
 export interface NutritionItemRowProps {
   title: string;
+  titleAdornment?: ReactNode;
   subtitle: ReactNode;
   truncateTitle?: boolean;
   actions: ReactNode;
@@ -13,6 +14,7 @@ export interface NutritionItemRowProps {
 
 export function NutritionItemRow({
   title,
+  titleAdornment,
   subtitle,
   truncateTitle = false,
   actions,
@@ -23,25 +25,51 @@ export function NutritionItemRow({
       onClick={onClick}
       sx={{
         display: 'flex',
-        alignItems: 'center',
-        flex: 1,
-        gap: 1,
+        flexDirection: 'column',
+        gap: 0.5,
         minWidth: 0,
         px: 2,
         py: 1.5,
         cursor: onClick ? 'pointer' : undefined,
       }}
     >
-      <Stack spacing={0.25} sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="subtitle1" noWrap={truncateTitle}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minWidth: 0,
+        }}
+      >
+        <Typography
+          variant="subtitle1"
+          noWrap={truncateTitle}
+          sx={{ minWidth: 0, flex: 1 }}
+        >
           {title}
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        {titleAdornment}
+      </Stack>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minWidth: 0,
+        }}
+      >
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ minWidth: 0, flex: 1 }}
+        >
           {subtitle}
         </Typography>
-      </Stack>
-      <Stack direction="row" sx={{ flexShrink: 0 }}>
-        {actions}
+        <Stack direction="row" sx={{ flexShrink: 0 }}>
+          {actions}
+        </Stack>
       </Stack>
     </Box>
   );

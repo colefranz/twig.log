@@ -5,7 +5,9 @@ import {
   type CreateCatalogItemInput,
   type CreateLogEntryInput,
   type LogEntry,
+  type LogEntryMetadata,
   type LogEntryStatus,
+  type LoggableItem,
   type NutrientEntryInput,
   type NutrientValues,
   type QuickLogCatalogItemsInput,
@@ -51,7 +53,7 @@ export interface Journal {
   logMany(
     personId: string,
     date: string,
-    items: readonly NutrientEntryInput[],
+    items: readonly LoggableItem[],
     status?: LogEntryStatus,
   ): Promise<LogEntry[]>;
   quickLog(
@@ -86,7 +88,7 @@ export interface Journal {
 
 export type JournalDependencies = Pick<Storage, 'journal' | 'clock'>;
 
-interface MealDraft extends NutrientValues {
+interface MealDraft extends NutrientValues, LogEntryMetadata {
   personId: string;
   loggedDate: string;
   loggedAt: string;
@@ -111,6 +113,15 @@ function combineDateAndTime(date: string, now: Date): string {
   return dayjs(`${date}T${dayjs(now).format('HH:mm:ss')}`).toISOString();
 }
 
+function pickLogEntryMetadata(source: LogEntryMetadata): LogEntryMetadata {
+  return {
+    ...(source.confidence !== undefined
+      ? { confidence: source.confidence }
+      : {}),
+    ...(source.thoughts !== undefined ? { thoughts: source.thoughts } : {}),
+  };
+}
+
 function createStoredLogEntry(id: string, draft: MealDraft): StoredLogEntry {
   return {
     id,
@@ -119,6 +130,7 @@ function createStoredLogEntry(id: string, draft: MealDraft): StoredLogEntry {
     loggedAt: draft.loggedAt,
     name: draft.name.trim(),
     ...pickNutrients(draft),
+    ...pickLogEntryMetadata(draft),
     status: draft.status,
     createdAt: draft.timestamp,
     updatedAt: draft.timestamp,
@@ -134,6 +146,7 @@ function toLogEntry(entry: StoredLogEntry): LogEntry {
     loggedAt: entry.loggedAt ?? entry.createdAt,
     name: entry.name,
     ...pickNutrients(entry),
+    ...pickLogEntryMetadata(entry),
     status: entry.status,
     createdAt: entry.createdAt,
   };
@@ -372,6 +385,7 @@ export function createJournal({
             loggedAt,
             name: item.name,
             ...pickNutrients(item),
+            ...pickLogEntryMetadata(item),
             status,
             timestamp: clock.nextTimestamp(),
           });

@@ -1,10 +1,11 @@
 import {
   NUTRIENT_KEYS,
+  parsedMealItemSchema,
   recalculatedNutrientsResponseSchema,
   type MealParseRequest,
-  type NutrientEntryInput,
   type NutrientKey,
   type NutrientValues,
+  type ParsedMealItem,
   type RecalculateNutrientsInput,
   type RecalculatedNutrientsResponse,
 } from '@branz/contracts';
@@ -58,7 +59,7 @@ export interface AiModelClient {
 }
 
 export interface Gemini {
-  parseMeals(input: MealParseRequest): Promise<NutrientEntryInput[]>;
+  parseMeals(input: MealParseRequest): Promise<ParsedMealItem[]>;
   recalculateNutrients(
     input: RecalculateNutrientsInput,
   ): Promise<RecalculatedNutrientsResponse>;
@@ -118,9 +119,15 @@ const parsedMealsOutputSchema = z.object({
     z.looseObject({
       name: z.string().min(1),
       qualifier: z.string().optional(),
+      confidence: z.number(),
+      thoughts: z.string().trim().min(1),
     }),
   ),
 });
+
+function clampConfidence(value: number): number {
+  return Math.min(10, Math.max(0, Math.round(value)));
+}
 
 function composeItemName(name: string, qualifier: string | undefined): string {
   const label = qualifier?.trim().toLowerCase();
@@ -240,7 +247,7 @@ export function createGemini(options: GeminiOptions): Gemini {
 
   async function parseMeals(
     input: MealParseRequest,
-  ): Promise<NutrientEntryInput[]> {
+  ): Promise<ParsedMealItem[]> {
     const payload = nutrientPayload();
 
     return generate({
@@ -275,6 +282,10 @@ Naming:
   - Assembled items (sandwiches, burgers), vegetables, eggs, and fruits: the count as a number (e.g. "2", "1", "5").
   - Everything else: "small", "medium", "large", or estimated weight/volume.
 - Never put multipliers or fractions in name (no "1/2", "x2", "double"): a different portion changes the nutrient values and the qualifier, never the name.
+
+Confidence and Thoughts:
+- Include confidence for every item as an integer from 0 to 10 for how certain you are in the item's identity and nutrient estimate. Clear common foods get high confidence; vague amounts, mixed dishes, or uncertain ingredients get low confidence.
+- Include thoughts for every item as a concise 1-2 sentence explanation the user can understand: what you identified or guessed, the portion assumption, and why. For a clear food, mention the nutritional basis (e.g., "Based on known nutritional values of a banana."). For an uncertain item, say what you thought it was and what informed the guess.
   `,
       responseSchema: {
         type: 'object',
@@ -287,18 +298,24 @@ Naming:
                 name: { type: 'string' },
                 qualifier: { type: 'string' },
                 ...payload.properties,
+                confidence: { type: 'integer' },
+                thoughts: { type: 'string' },
               },
-              required: ['name', ...payload.required],
+              required: ['name', 'confidence', 'thoughts', ...payload.required],
             },
           },
         },
         required: ['items'],
       },
       parse: (raw) =>
-        parsedMealsOutputSchema.parse(raw).items.map((item) => ({
-          name: composeItemName(item.name, item.qualifier),
-          ...payload.read(item),
-        })),
+        parsedMealsOutputSchema.parse(raw).items.map((item) =>
+          parsedMealItemSchema.parse({
+            name: composeItemName(item.name, item.qualifier),
+            ...payload.read(item),
+            confidence: clampConfidence(item.confidence),
+            thoughts: item.thoughts,
+          }),
+        ),
     });
   }
 

@@ -58,6 +58,40 @@ describe('createJournal', () => {
     expect(day).not.toHaveProperty('nutrientStates');
   });
 
+  it('stores confidence and thoughts from parsed meals, preserving them on edit', async () => {
+    const { people, journal } = createTestJournal();
+    const person = await people.create({ name: 'Cole' });
+    const [entry] = await journal.logMany(person.id, '2026-11-29', [
+      {
+        name: 'Cashews',
+        ...nutrients({ calories: 180, protein: 5, carbs: 10 }),
+        confidence: 3,
+        thoughts: 'Guessed a small handful based on the vague amount.',
+      },
+    ]);
+
+    expect(entry).toMatchObject({
+      confidence: 3,
+      thoughts: 'Guessed a small handful based on the vague amount.',
+    });
+    expect(
+      (await journal.day(person.id, '2026-11-29')).entries[0],
+    ).toMatchObject({
+      confidence: 3,
+      thoughts: 'Guessed a small handful based on the vague amount.',
+    });
+
+    const edited = await journal.edit(person.id, entry.id, {
+      name: 'Cashews',
+      ...nutrients({ calories: 200, protein: 6, carbs: 11 }),
+    });
+
+    expect(edited).toMatchObject({
+      confidence: 3,
+      thoughts: 'Guessed a small handful based on the vague amount.',
+    });
+  });
+
   it('projects eaten entries into the catalog and revives tombstoned items', async () => {
     const { people, journal } = createTestJournal();
     const person = await people.create({ name: 'Cole' });
