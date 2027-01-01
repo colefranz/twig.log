@@ -1,8 +1,9 @@
 'use client';
 
 import { pickNutrients, type CatalogItem } from '@branz/contracts';
-import { Search as SearchIcon } from '@mui/icons-material';
+import { Close as CloseIcon, Search as SearchIcon } from '@mui/icons-material';
 import {
+  IconButton,
   InputAdornment,
   List,
   ListItemButton,
@@ -15,6 +16,7 @@ import {
 } from '@mui/material';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NutrientValues } from '@/components/NutrientValues';
+import { useBackDismiss } from '@/hooks/useBackDismiss';
 import type { AccentColor } from '@/lib/accent';
 import { APP_HEADER_TOP } from '@/lib/app-header';
 import { sortCatalogItems } from '@/lib/catalog-sort';
@@ -88,6 +90,14 @@ export function CatalogSearchList({
     setResultsHeight(null);
   };
 
+  const dismissSearch = () => {
+    setQuery('');
+    blurSearch();
+    inputRef.current?.blur();
+  };
+
+  useBackDismiss(isFocused && isCompact, dismissSearch);
+
   return (
     <Stack
       ref={containerRef}
@@ -124,9 +134,7 @@ export function CatalogSearchList({
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
-            setQuery('');
-            blurSearch();
-            inputRef.current?.blur();
+            dismissSearch();
           }
         }}
         placeholder="Search catalog"
@@ -136,6 +144,19 @@ export function CatalogSearchList({
             startAdornment: (
               <InputAdornment position="start">
                 <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+            endAdornment: (isFocused || query !== '') && (
+              <InputAdornment position="end">
+                <IconButton
+                  size="small"
+                  edge="end"
+                  aria-label="Close search"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={dismissSearch}
+                >
+                  <CloseIcon fontSize="small" />
+                </IconButton>
               </InputAdornment>
             ),
           },
@@ -161,7 +182,7 @@ export function CatalogSearchList({
                   key={item.id}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
-                    setQuery('');
+                    dismissSearch();
                     onSelect(item);
                   }}
                   sx={{ gap: 1, alignItems: 'flex-start', py: 1 }}

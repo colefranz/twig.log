@@ -103,3 +103,64 @@ test('adds a catalog item from search', async ({ page }) => {
     2,
   );
 });
+
+test.describe('catalog search on mobile', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('closes on back navigation without leaving the page', async ({
+    page,
+  }) => {
+    await seed(page, {
+      catalogItems: [
+        { name: 'Oats', calories: 300, protein: 10, carbs: 54 },
+        { name: 'Banana', calories: 105, protein: 1, carbs: 27 },
+      ],
+    });
+    await page.getByRole('link', { name: 'Catalog' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Food Catalog' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByText('Daily Nutrients')).toBeVisible();
+
+    const search = page.getByRole('textbox', { name: 'Search catalog' });
+    const results = page.getByRole('list', { name: 'Catalog search results' });
+
+    await search.click();
+    await expect(results).toBeVisible();
+
+    await page.goBack();
+    await expect(results).toHaveCount(0);
+    await expect(page).toHaveURL(/\/home\/?$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/catalog\/?$/);
+  });
+
+  test('closes with the close button and leaves no history entry', async ({
+    page,
+  }) => {
+    await seed(page, {
+      catalogItems: [{ name: 'Banana', calories: 105, protein: 1, carbs: 27 }],
+    });
+    await page.getByRole('link', { name: 'Catalog' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Food Catalog' }),
+    ).toBeVisible();
+    await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByText('Daily Nutrients')).toBeVisible();
+
+    const search = page.getByRole('textbox', { name: 'Search catalog' });
+    const results = page.getByRole('list', { name: 'Catalog search results' });
+
+    await search.fill('ban');
+    await expect(results).toBeVisible();
+    await page.getByRole('button', { name: 'Close search' }).click();
+
+    await expect(results).toHaveCount(0);
+    await expect(search).toHaveValue('');
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/catalog\/?$/);
+  });
+});
